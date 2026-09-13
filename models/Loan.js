@@ -28,8 +28,46 @@ const loanSchema = new mongoose.Schema({
     address: {
       type: String,
       trim: true
-    }
+    },
+
+    externalGuarantors: [
+      {
+        fullName: {
+          type: String,
+          trim: true,
+        },
+        email: {
+          type: String,
+          lowercase: true,
+          trim: true,
+        },
+        status: {
+          type: String,
+          enum: ["pending", "accepted", "declined"],
+          default: "pending"
+        },
+        approvalToken: {
+          type: String,   // random token sent in the email link
+          select: false   // excluded from normal queries
+        },
+        tokenExpiresAt: {
+          type: Date
+        },
+        invitedAt: {
+          type: Date,
+          default: Date.now
+        },
+        respondedAt: {
+          type: Date
+        },
+        respondedFromIp: {
+          type: String   // light audit trail since there's no login
+        }
+      }
+    ]
   },
+
+
 
   initiatedBy: {
     type: mongoose.Schema.Types.ObjectId,

@@ -131,6 +131,7 @@
             right: 0 !important;
             left: auto !important;
             min-width: 230px !important;
+            max-width: 90vw !important;
             background: white;
             border-radius: 14px !important;
             border: none !important;
@@ -154,6 +155,7 @@
             font-weight: 700; border-radius: 10px; padding: .55rem 1.1rem;
             font-size: .88rem; display: flex; align-items: center; gap: .5rem;
             box-shadow: 0 2px 8px rgba(0,0,0,.12); transition: all .2s; cursor: pointer;
+            white-space: nowrap;
         }
         .btn-export:hover { background: rgba(255,255,255,.92); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0,0,0,.15); }
         .btn-export .caret { font-size: .7rem; transition: transform .2s; }
@@ -163,14 +165,15 @@
         .stat-card {
             background: white; border-radius: 16px; padding: 1.5rem;
             box-shadow: 0 8px 20px rgba(30,58,138,.08); transition: transform .3s, box-shadow .3s;
-            height: 100%; border: 1px solid rgba(30,58,138,.05);
+            height: 100%; border: 1px solid rgba(30,58,138,.05); min-width: 0;
         }
         .stat-card:hover { transform: translateY(-5px); box-shadow: 0 15px 35px rgba(30,58,138,.15); }
         .stat-icon { width: 60px; height: 60px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; margin-bottom: 1rem; }
-        .stat-sub { font-size: .78rem; font-weight: 700; margin-top: .3rem; }
+        .stat-sub { font-size: .78rem; font-weight: 700; margin-top: .3rem; word-break: break-word; overflow-wrap: break-word; }
+        .stat-card h3 { font-size: clamp(1.05rem, 3.6vw, 1.5rem); word-break: break-word; overflow-wrap: break-word; line-height: 1.25; }
 
         /* ══════════ CARDS ══════════ */
-        .card { border: none; border-radius: 16px; box-shadow: 0 8px 20px rgba(30,58,138,.08); background: white; border: 1px solid rgba(30,58,138,.05); }
+        .card { border: none; border-radius: 16px; box-shadow: 0 8px 20px rgba(30,58,138,.08); background: white; border: 1px solid rgba(30,58,138,.05); max-width: 100%; }
         .card-header { background: linear-gradient(135deg, rgba(30,58,138,.03) 0%, rgba(59,130,246,.03) 100%); border-bottom: 2px solid rgba(30,58,138,.1); padding: 1.25rem; border-radius: 16px 16px 0 0 !important; }
 
         /* ══════════ FILTER TABS ══════════ */
@@ -184,21 +187,28 @@
         .filter-tab.active { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); color: white; border-color: transparent; }
 
         /* ══════════ TABLE ══════════ */
+        .table-responsive { -webkit-overflow-scrolling: touch; max-width: 100%; }
         .table { font-size: .9rem; }
         .table th { font-weight: 600; color: var(--primary); border-bottom: 2px solid rgba(30,58,138,.1); white-space: nowrap; }
+        .table td.num-cell { white-space: nowrap; }
         .badge { padding: .4rem .8rem; border-radius: 8px; font-weight: 600; font-size: .75rem; }
 
         /* ══════════ MODALS ══════════ */
         .modal-content { border-radius: 16px; border: none; }
         .modal-header { border-radius: 16px 16px 0 0; }
         .loan-details-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
-        .detail-item { padding: 1rem; background: linear-gradient(135deg, rgba(30,58,138,.03) 0%, rgba(59,130,246,.03) 100%); border-radius: 10px; border: 1px solid rgba(30,58,138,.1); }
+        .detail-item { padding: 1rem; background: linear-gradient(135deg, rgba(30,58,138,.03) 0%, rgba(59,130,246,.03) 100%); border-radius: 10px; border: 1px solid rgba(30,58,138,.1); min-width: 0; }
         .detail-label { font-size: .75rem; color: #6b7280; margin-bottom: .25rem; }
-        .detail-value { font-size: 1.05rem; font-weight: 700; color: var(--primary); }
+        .detail-value { font-size: 1.05rem; font-weight: 700; color: var(--primary); word-break: break-word; overflow-wrap: break-word; }
         .alert-info-custom    { background: linear-gradient(135deg,#dbeafe 0%,#bfdbfe 100%); border: 2px solid #3b82f6; border-radius: 12px; padding: 1rem; color: #1e40af; }
         .alert-warning-custom { background: linear-gradient(135deg,#fef3c7 0%,#fde68a 100%); border: 2px solid #f59e0b; border-radius: 12px; padding: 1rem; color: #92400e; }
         .alert-success-custom { background: linear-gradient(135deg,#d1fae5 0%,#a7f3d0 100%); border: 2px solid #10b981; border-radius: 12px; padding: 1rem; color: #065f46; }
         .alert-danger-custom  { background: linear-gradient(135deg,#fee2e2 0%,#fecaca 100%); border: 2px solid #ef4444; border-radius: 12px; padding: 1rem; color: #991b1b; }
+
+        /* ══════════ GUARANTOR STATUS ══════════ */
+        .g-pending  { background: rgba(245,158,11,.12); color: #b45309; border: 1px solid rgba(245,158,11,.3); }
+        .g-accepted { background: rgba(16,185,129,.12); color: #059669; border: 1px solid rgba(16,185,129,.3); }
+        .g-declined { background: rgba(239,68,68,.12);  color: #dc2626; border: 1px solid rgba(239,68,68,.3); }
 
         /* ══════════ INTEREST PREVIEW BOX ══════════ */
         .interest-preview-box {
@@ -211,10 +221,10 @@
         }
         .interest-preview-box .preview-row {
             display: flex; justify-content: space-between; align-items: center;
-            padding: .2rem 0;
+            padding: .2rem 0; gap: .5rem; flex-wrap: wrap;
         }
         .interest-preview-box .preview-label { color: #6b7280; font-weight: 600; }
-        .interest-preview-box .preview-val   { font-weight: 800; }
+        .interest-preview-box .preview-val   { font-weight: 800; word-break: break-word; }
         .interest-rate-changed-badge {
             display: inline-flex; align-items: center; gap: 4px;
             font-size: .65rem; font-weight: 800;
@@ -270,12 +280,35 @@
             margin-top: .75rem; font-size: .82rem;
         }
 
+        /* ══════════ ADMIN ROLLOVER MODAL ══════════ */
+        .rollover-preview-box {
+            background: linear-gradient(135deg, rgba(124,58,237,.06) 0%, rgba(139,92,246,.06) 100%);
+            border: 1.5px solid rgba(124,58,237,.2);
+            border-radius: 10px;
+            padding: .75rem 1rem;
+            margin-top: .75rem;
+            font-size: .82rem;
+        }
+        .btn-rollover-admin {
+            background: linear-gradient(135deg,#7c3aed 0%,#8b5cf6 100%);
+            color: white; border: none;
+        }
+        .btn-rollover-admin:hover { opacity: .92; color: white; }
+        .btn-rollover-admin:disabled { opacity: .5; cursor: not-allowed; }
+
         /* ══════════ RESPONSIVE ══════════ */
         @media (max-width: 992px) {
             .sidebar { transform: translateX(-100%); }
             .sidebar.active { transform: translateX(0); }
             .top-navbar { left: 0; }
             .main-content { margin-left: 0; padding: 1rem; }
+        }
+
+        @media (max-width: 768px) {
+            .loan-details-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; }
+            .detail-item { padding: .8rem; }
+            .detail-value { font-size: .95rem; }
+            .modal-header h5 { font-size: 1rem; }
         }
 
         @media (max-width: 576px) {
@@ -286,6 +319,7 @@
             .welcome-card h2 { font-size: 1.05rem; }
             .welcome-card p  { font-size: .8rem; }
             .col-md-4.text-md-end { text-align: left !important; margin-top: .5rem; }
+            .export-wrapper, .export-wrapper .btn-export { width: 100%; justify-content: center; }
 
             .row.g-3.mb-4 > [class*="col-"] {
                 flex: 0 0 50% !important;
@@ -294,7 +328,7 @@
             }
             .stat-card { padding: .875rem .75rem; }
             .stat-icon { width: 40px; height: 40px; font-size: 1.1rem; margin-bottom: .5rem; }
-            .stat-card h3 { font-size: 1.1rem; }
+            .stat-card h3 { font-size: 1.05rem; }
             .stat-card p  { font-size: .7rem; }
             .stat-sub     { font-size: .65rem; }
 
@@ -317,6 +351,11 @@
             .card-header .d-flex { flex-wrap: wrap; }
             .card-header input[type="search"] { max-width: 100% !important; width: 100%; }
             .card-header select { max-width: 100% !important; width: 100%; }
+
+            .loan-details-grid { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .6rem; }
+            .detail-item { padding: .7rem; }
+            .detail-value { font-size: .9rem; }
+            .modal-dialog { margin: .5rem; }
 
             .powered-by { display: none; }
         }
@@ -510,6 +549,7 @@
                             <th>Interest</th>
                             <th>Duration</th>
                             <th>Due In</th>
+                            <th>Guarantors</th>
                             <th>Status</th>
                             <th>Actions</th>
                         </tr>
@@ -531,6 +571,9 @@
                             ? (loan.user.firstName + ' ' + loan.user.lastName)
                             : (loan.external && loan.external.borrowerName ? loan.external.borrowerName : 'External');
                         const isRolloverBlocked = !!(loan.user && loan.user.rolloverBlocked);
+                        const extGuarantorsRow = (loan.external && loan.external.externalGuarantors) || [];
+                        const memberGuarantorsRow = loan.guarantors || [];
+                        const gRowStatusClass = (s) => s === 'accepted' ? 'g-accepted' : s === 'declined' ? 'g-declined' : 'g-pending';
                     %>
                         <tr class="loan-row"
                             data-status="<%= statusLower %>"
@@ -560,9 +603,9 @@
                                 </span>
                             </td>
 
-                            <td class="fw-bold text-primary">₦<%= loan.amount.toLocaleString() %></td>
+                            <td class="fw-bold text-primary num-cell">₦<%= loan.amount.toLocaleString() %></td>
 
-                            <td>
+                            <td class="num-cell">
                                 <% if (loan.outstandingBalance && loan.outstandingBalance > 0) { %>
                                     <span class="fw-bold text-danger">₦<%= loan.outstandingBalance.toLocaleString() %></span>
                                 <% } else { %>
@@ -576,9 +619,9 @@
                                 <% } %>
                             </td>
 
-                            <td><span class="badge bg-info-subtle text-info"><%= loan.interestRate %>%</span></td>
+                            <td class="num-cell"><span class="badge bg-info-subtle text-info"><%= loan.interestRate %>%</span></td>
 
-                            <td><%= loan.duration ? loan.duration.duration : (loan.externalDuration || 'N/A') %> mo</td>
+                            <td class="num-cell"><%= loan.duration ? loan.duration.duration : (loan.externalDuration || 'N/A') %> mo</td>
 
                             <td>
                                 <% 
@@ -600,6 +643,25 @@
                             </td>
 
                             <td>
+                                <% if (memberGuarantorsRow.length || extGuarantorsRow.length) { %>
+                                    <div class="d-flex flex-column gap-1" style="min-width:140px;">
+                                        <% memberGuarantorsRow.forEach(g => { %>
+                                            <span class="badge <%= gRowStatusClass(g.status) %>" style="font-size:.65rem;white-space:normal;">
+                                                <i class="fas fa-user"></i> <%= g.guarantor ? (g.guarantor.firstName + ' ' + g.guarantor.lastName) : 'Member' %> · <%= (g.status||'pending').charAt(0).toUpperCase() + (g.status||'pending').slice(1) %>
+                                            </span>
+                                        <% }) %>
+                                        <% extGuarantorsRow.forEach(g => { %>
+                                            <span class="badge <%= gRowStatusClass(g.status) %>" style="font-size:.65rem;white-space:normal;">
+                                                <i class="fas fa-user-shield"></i> <%= g.fullName || 'Unnamed' %> (Ext) · <%= (g.status||'pending').charAt(0).toUpperCase() + (g.status||'pending').slice(1) %>
+                                            </span>
+                                        <% }) %>
+                                    </div>
+                                <% } else { %>
+                                    <span class="text-muted small">—</span>
+                                <% } %>
+                            </td>
+
+                            <td>
                                 <span class="badge <%= statusBadgeClass %>">
                                     <%= (loan.status || '').replace('_', ' ').toUpperCase() %>
                                 </span>
@@ -613,6 +675,9 @@
                                     <% if (statusLower === 'approved' || statusLower === 'overdue') { %>
                                         <button class="btn btn-warning" onclick="sendReminder('<%= loan._id %>')" title="Send Reminder">
                                             <i class="fas fa-bell"></i>
+                                        </button>
+                                        <button class="btn btn-rollover-admin rolloverLoanBtn" data-loan='<%- JSON.stringify(loan) %>' title="<%= isRolloverBlocked ? 'Rollover blocked for this member' : 'Rollover Loan' %>" <%= isRolloverBlocked ? 'disabled' : '' %>>
+                                            <i class="fas fa-sync-alt"></i>
                                         </button>
                                     <% } %>
                                 </div>
@@ -728,12 +793,18 @@
                     <div><strong>Reason:</strong> <span id="loanRejectionReason"></span></div>
                     <div id="rejectionDetailsRow" style="display:none;"><strong>Details:</strong> <span id="loanRejectionDetails"></span></div>
                 </div>
-                <h6 class="fw-bold mb-2 mt-3" style="color:var(--primary);">Guarantors</h6>
+                <h6 class="fw-bold mb-2 mt-3" style="color:var(--primary);">Guarantors (Members)</h6>
                 <div id="guarantorList"></div>
+
+                <div id="externalGuarantorSection" style="display:none;">
+                    <h6 class="fw-bold mb-2 mt-3" style="color:var(--primary);"><i class="fas fa-user-shield me-1"></i>External Guarantors</h6>
+                    <div id="externalGuarantorList"></div>
+                </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                 <button type="button" class="btn btn-outline-primary" id="printOfferBtnModal" onclick="printLoanOffer()" style="display:none;"><i class="fas fa-print me-2"></i>Print Offer</button>
+                <button type="button" class="btn btn-rollover-admin" id="rolloverBtnModal" onclick="openAdminRolloverModal()" style="display:none;"><i class="fas fa-sync-alt me-2"></i>Rollover</button>
                 <button type="button" class="btn btn-danger"  id="rejectBtnModal"  onclick="rejectLoanFromModal()" style="display:none;"><i class="fas fa-times me-2"></i>Reject</button>
                 <button type="button" class="btn btn-success" id="approveBtnModal" onclick="approveLoan()"          style="display:none;"><i class="fas fa-check me-2"></i>Approve Loan</button>
             </div>
@@ -893,6 +964,84 @@
     </div>
 </div>
 
+<!-- ══ ADMIN ROLLOVER MODAL ══ -->
+<div class="modal fade" id="adminRolloverModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header" style="background:linear-gradient(135deg,#7c3aed 0%,#8b5cf6 100%);color:white;">
+                <h5 class="modal-title fw-bold"><i class="fas fa-sync-alt me-2"></i>Rollover Loan</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+
+                <div class="alert-info-custom mb-3" id="ar_infoBox">
+                    <small><i class="fas fa-info-circle me-2"></i>Rolling over adds a rollover fee to the outstanding balance and extends the due date. This request requires sign-off from <strong>two other admins</strong> before it takes effect.</small>
+                </div>
+
+                <div class="card mb-3" style="background:linear-gradient(135deg,rgba(124,58,237,.06),rgba(139,92,246,.06));">
+                    <div class="card-body">
+                        <h6 class="fw-bold mb-2">Loan Summary</h6>
+                        <div class="row g-2">
+                            <div class="col-6"><small class="text-muted">Borrower:</small><br><strong id="ar_memberName"></strong></div>
+                            <div class="col-6"><small class="text-muted">Current Outstanding:</small><br><strong id="ar_currentBalance"></strong></div>
+                            <div class="col-6"><small class="text-muted">Rollover Rate:</small><br><strong id="ar_rolloverRate"></strong></div>
+                            <div class="col-6"><small class="text-muted">Rollover Fee:</small><br><strong class="text-danger" id="ar_rolloverFee"></strong></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rollover-preview-box">
+                    <div class="preview-row d-flex justify-content-between">
+                        <span class="preview-label text-muted fw-semibold">New Outstanding Balance</span>
+                        <span class="preview-val fw-bold" style="color:#7c3aed;" id="ar_newBalance">—</span>
+                    </div>
+                    <div class="preview-row d-flex justify-content-between mt-1">
+                        <span class="preview-label text-muted fw-semibold">New Due Date <small>(est.)</small></span>
+                        <span class="preview-val fw-bold" id="ar_newDueDate">—</span>
+                    </div>
+                </div>
+
+                <div class="form-text text-muted mt-2" id="ar_countNote"></div>
+
+                <!-- ══ PENDING-ALREADY STATE ══ -->
+                <div id="ar_pendingState" style="display:none;" class="alert-warning-custom mt-3">
+                    <small><i class="fas fa-hourglass-half me-2"></i><span id="ar_pendingText"></span></small>
+                </div>
+
+                <!-- ══ APPROVER SELECTION ══ -->
+                <div id="ar_approverSection" style="display:none;">
+                    <h6 class="fw-bold mb-2 mt-3" style="color:#7c3aed;">Select 2 Approvers</h6>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Approver 1</label>
+                            <select class="form-select form-select-sm" id="ar_approver1" onchange="validateApproverSelection()">
+                                <option value="">Loading admins...</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Approver 2</label>
+                            <select class="form-select form-select-sm" id="ar_approver2" onchange="validateApproverSelection()">
+                                <option value="">Loading admins...</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-text text-danger" id="ar_approverError" style="display:none;font-size:.75rem;"></div>
+                </div>
+
+                <div class="alert-warning-custom mt-3">
+                    <small><i class="fas fa-exclamation-triangle me-2"></i>This action is logged. The rollover will only be applied once both selected admins approve it from the Approvals page.</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-rollover-admin" id="ar_confirmBtn" onclick="submitRolloverRequest()">
+                    <i class="fas fa-paper-plane me-2"></i>Submit for Approval
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- ══ INLINE TOAST ══ -->
 <div id="appToast" style="
     position:fixed; bottom:80px; right:20px; z-index:99999;
@@ -971,7 +1120,14 @@ const loansData = <%- JSON.stringify(loans.map(l => ({
         borrowerName: l.external.borrowerName || '',
         email:        l.external.email        || '',
         phone:        l.external.phone        || '',
-        address:      l.external.address      || ''
+        address:      l.external.address      || '',
+        externalGuarantors: (l.external.externalGuarantors || []).map(g => ({
+            fullName:    g.fullName || '',
+            email:       g.email    || '',
+            status:      g.status   || 'pending',
+            invitedAt:   g.invitedAt   || null,
+            respondedAt: g.respondedAt || null
+        }))
     } : null,
     guarantors: (l.guarantors || []).map(g => ({
         status: g.status || 'pending',
@@ -1245,7 +1401,7 @@ if (loan.totalPenalty > 0 || loan.penaltyPercentage > 0 || loan.penaltyWaived) {
     const gList = document.getElementById('guarantorList');
     gList.innerHTML = '';
     if (!loan.guarantors || loan.guarantors.length === 0) {
-        gList.innerHTML = '<p class="text-muted mb-0">No guarantors attached.</p>';
+        gList.innerHTML = '<p class="text-muted mb-0">No member guarantors attached.</p>';
     } else {
         loan.guarantors.forEach(g => {
             const gua    = g.guarantor;
@@ -1273,6 +1429,36 @@ if (loan.totalPenalty > 0 || loan.penaltyPercentage > 0 || loan.penaltyWaived) {
         });
     }
 
+    // ── External Guarantors (non-members) ──
+    const extGSec  = document.getElementById('externalGuarantorSection');
+    const extGList = document.getElementById('externalGuarantorList');
+    const extGuarantors = (loan.external && loan.external.externalGuarantors) || [];
+    if (extGuarantors.length) {
+        extGSec.style.display = '';
+        extGList.innerHTML = extGuarantors.map(g => {
+            const gSt    = g.status || 'pending';
+            const gBadge = gSt === 'accepted' ? 'bg-success' : gSt === 'declined' ? 'bg-danger' : 'bg-warning';
+            return `
+                <div class="card mb-2">
+                    <div class="card-body py-2">
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2" style="font-size:.82rem;">
+                            <div>
+                                <strong>${g.fullName || 'Unnamed'}</strong>
+                                <span class="badge ${gBadge} ms-1" style="font-size:.65rem;">${gSt.toUpperCase()}</span><br>
+                                <span class="text-muted">Email: ${g.email || 'N/A'}</span>
+                            </div>
+                            <div class="text-end text-muted" style="font-size:.75rem;">
+                                ${g.respondedAt ? `Responded: ${new Date(g.respondedAt).toDateString()}` : (g.invitedAt ? `Invited: ${new Date(g.invitedAt).toDateString()}` : '')}
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+        }).join('');
+    } else {
+        extGSec.style.display = 'none';
+        extGList.innerHTML = '';
+    }
+
     const isPending = loan.status === 'pending';
     document.getElementById('approveBtnModal').style.display = isPending ? 'inline-block' : 'none';
     document.getElementById('rejectBtnModal').style.display  = isPending ? 'inline-block' : 'none';
@@ -1280,12 +1466,32 @@ if (loan.totalPenalty > 0 || loan.penaltyPercentage > 0 || loan.penaltyWaived) {
     const canPrintOffer = ['approved', 'overdue', 'paid', 'rolled_over'].includes(loan.status);
     document.getElementById('printOfferBtnModal').style.display = canPrintOffer ? 'inline-block' : 'none';
 
+    // ── Rollover button visibility (approved/overdue loans only) ──
+    const rolloverBtnModal = document.getElementById('rolloverBtnModal');
+    const canRolloverStatus = ['approved', 'overdue'].includes(loan.status);
+    if (canRolloverStatus) {
+        rolloverBtnModal.style.display = 'inline-block';
+        const blocked = isInt && loan.user.rolloverBlocked;
+        rolloverBtnModal.disabled = blocked;
+        rolloverBtnModal.title = blocked ? 'Rollover blocked for this member' : '';
+    } else {
+        rolloverBtnModal.style.display = 'none';
+        rolloverBtnModal.disabled = false;
+        rolloverBtnModal.title = '';
+    }
+
     new bootstrap.Modal(document.getElementById('viewLoanModal')).show();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.viewLoanBtn').forEach(btn => {
         btn.addEventListener('click', () => viewLoan(JSON.parse(btn.dataset.loan)));
+    });
+    document.querySelectorAll('.rolloverLoanBtn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            selectedLoan = JSON.parse(btn.dataset.loan);
+            openAdminRolloverModal();
+        });
     });
     computeStats();
     computeFilterCounts();
@@ -1326,6 +1532,153 @@ async function toggleRolloverBlock() {
         showToast(`Error: ${err.message}`, 'danger');
     } finally {
         checkbox.disabled = false;
+    }
+}
+
+/* ══════════════════════════════════════
+   ADMIN-INITIATED ROLLOVER
+   Uses the existing POST /api/loans/rollover endpoint.
+══════════════════════════════════════ */
+let _eligibleApprovers = null;
+
+async function loadEligibleApprovers() {
+    if (_eligibleApprovers) return _eligibleApprovers;
+    try {
+        const res  = await fetch('/api/admin/eligible-approvers');
+        const data = await res.json();
+        _eligibleApprovers = data.admins || [];
+    } catch {
+        _eligibleApprovers = [];
+    }
+    return _eligibleApprovers;
+}
+
+function populateApproverSelects(admins) {
+    const opts = admins.map(a => `<option value="${a._id}">${a.firstName} ${a.lastName}</option>`).join('');
+    ['ar_approver1', 'ar_approver2'].forEach(id => {
+        document.getElementById(id).innerHTML = `<option value="">Select admin...</option>${opts}`;
+    });
+}
+
+function validateApproverSelection() {
+    const v1 = document.getElementById('ar_approver1').value;
+    const v2 = document.getElementById('ar_approver2').value;
+    const errEl = document.getElementById('ar_approverError');
+    const btn   = document.getElementById('ar_confirmBtn');
+
+    if (v1 && v2 && v1 === v2) {
+        errEl.textContent = 'Please choose two different admins.';
+        errEl.style.display = 'block';
+        btn.disabled = true;
+        return false;
+    }
+    errEl.style.display = 'none';
+    btn.disabled = !(v1 && v2);
+    return !!(v1 && v2);
+}
+
+async function openAdminRolloverModal() {
+    if (!selectedLoan) return;
+    const loan  = selectedLoan;
+    const isInt = !!loan.user;
+    const name  = isInt
+        ? `${loan.user.firstName} ${loan.user.lastName}`
+        : (loan.external?.borrowerName || 'External Borrower');
+
+    if (isInt && loan.user.rolloverBlocked) {
+        showToast(`Rollover is blocked for ${name}. Remove the block first.`, 'danger');
+        return;
+    }
+    if (!['approved', 'overdue'].includes(loan.status)) {
+        showToast('Only approved or overdue loans can be rolled over.', 'danger');
+        return;
+    }
+
+    document.getElementById('ar_memberName').textContent = name;
+
+    const currentBalance = loan.outstandingBalance || loan.totalRepay || 0;
+    const rolloverPct    = loan.rolloverPercentage || 0;
+    const rolloverFee    = parseFloat(((currentBalance * rolloverPct) / 100).toFixed(2));
+    const newBalance     = parseFloat((currentBalance + rolloverFee).toFixed(2));
+
+    document.getElementById('ar_currentBalance').textContent = fmt(currentBalance);
+    document.getElementById('ar_rolloverRate').textContent   = rolloverPct + '%';
+    document.getElementById('ar_rolloverFee').textContent    = fmt(rolloverFee);
+    document.getElementById('ar_newBalance').textContent     = fmt(newBalance);
+
+    const durationMonths = loan.duration ? loan.duration.duration : (loan.externalDuration || 1);
+    const newDue = new Date();
+    newDue.setDate(newDue.getDate() + Number(durationMonths || 1) * 30); // ← was newDue.setMonth(...)
+    document.getElementById('ar_newDueDate').textContent = newDue.toDateString();
+
+    document.getElementById('ar_countNote').textContent =
+        `This will be rollover #${(loan.rolloverCount || 0) + 1} for this loan.`;
+
+    // Reset UI state
+    document.getElementById('ar_pendingState').style.display    = 'none';
+    document.getElementById('ar_approverSection').style.display = 'none';
+    document.getElementById('ar_confirmBtn').style.display      = 'inline-block';
+    document.getElementById('ar_confirmBtn').disabled           = true;
+    document.getElementById('ar_approver1').value = '';
+    document.getElementById('ar_approver2').value = '';
+
+    const viewModalEl = document.getElementById('viewLoanModal');
+    const viewModalInstance = bootstrap.Modal.getInstance(viewModalEl);
+    if (viewModalInstance) viewModalInstance.hide();
+
+    new bootstrap.Modal(document.getElementById('adminRolloverModal')).show();
+
+    // ── Check for an existing pending request ──
+    try {
+        const res  = await fetch(`/api/loans/${loan._id}/rollover-approval-status`);
+        const data = await res.json();
+        if (data.approval) {
+            const names = data.approval.approvers.map(a =>
+                `${a.user.firstName} ${a.user.lastName} (${a.status})`
+            ).join(', ');
+            document.getElementById('ar_pendingText').textContent =
+                `A rollover request is already pending approval from: ${names}.`;
+            document.getElementById('ar_pendingState').style.display    = '';
+            document.getElementById('ar_confirmBtn').style.display      = 'none';
+            return;
+        }
+    } catch { /* fall through to allow request */ }
+
+    // ── No pending request — show approver pickers ──
+    document.getElementById('ar_approverSection').style.display = '';
+    const admins = await loadEligibleApprovers();
+    populateApproverSelects(admins);
+}
+
+async function submitRolloverRequest() {
+    if (!selectedLoan) return;
+    if (!validateApproverSelection()) return;
+
+    const approverIds = [
+        document.getElementById('ar_approver1').value,
+        document.getElementById('ar_approver2').value
+    ];
+
+    const btn = document.getElementById('ar_confirmBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Submitting...';
+
+    try {
+        const res  = await fetch(`/api/loans/${selectedLoan._id}/request-rollover`, {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body:    JSON.stringify({ approverIds })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to submit rollover request.');
+
+        showToast(data.message || 'Rollover request submitted.', 'success');
+        bootstrap.Modal.getInstance(document.getElementById('adminRolloverModal')).hide();
+    } catch (err) {
+        showToast(`Error: ${err.message}`, 'danger');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-paper-plane me-2"></i>Submit for Approval';
     }
 }
 
@@ -1379,7 +1732,7 @@ function computeDefaultDueDate(disburseDateStr) {
     if (!disburseDateStr) return '';
     const months = getDurationMonths();
     const d = new Date(disburseDateStr + 'T00:00:00');
-    d.setMonth(d.getMonth() + months);
+    d.setDate(d.getDate() + months * 30); // ← was d.setMonth(d.getMonth() + months)
     return d.toISOString().split('T')[0];
 }
 
@@ -1516,19 +1869,30 @@ function printLoanOffer() {
     const fmtDate  = d => d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : '—';
     const today    = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
-    const guarantorRows = (loan.guarantors || []).length
-        ? loan.guarantors.map((g, i) => {
-            const gua   = g.guarantor;
-            const gname = gua ? `${gua.firstName} ${gua.lastName}` : 'N/A';
-            return `
-                <tr>
-                    <td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;">${i + 1}</td>
-                    <td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;">${gname}</td>
-                    <td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;">${gua?.membershipID || 'N/A'}</td>
-                    <td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;text-transform:capitalize;">${g.status || 'pending'}</td>
-                </tr>`;
-        }).join('')
-        : `<tr><td colspan="4" style="padding:8px 10px;color:#94a3b8;">No guarantors on record.</td></tr>`;
+    const memberGuarantorRows = (loan.guarantors || []).map((g, i) => {
+        const gua   = g.guarantor;
+        const gname = gua ? `${gua.firstName} ${gua.lastName}` : 'N/A';
+        return `
+            <tr>
+                <td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;">${i + 1}</td>
+                <td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;">${gname}</td>
+                <td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;">${gua?.membershipID || 'N/A'}</td>
+                <td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;text-transform:capitalize;">Member</td>
+                <td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;text-transform:capitalize;">${g.status || 'pending'}</td>
+            </tr>`;
+    });
+    const extGuarantorRows = ((loan.external && loan.external.externalGuarantors) || []).map((g, i) => `
+        <tr>
+            <td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;">${memberGuarantorRows.length + i + 1}</td>
+            <td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;">${g.fullName || 'N/A'}</td>
+            <td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;">${g.email || 'N/A'}</td>
+            <td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;text-transform:capitalize;">External</td>
+            <td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;text-transform:capitalize;">${g.status || 'pending'}</td>
+        </tr>`);
+    const allGuarantorRows = [...memberGuarantorRows, ...extGuarantorRows];
+    const guarantorRows = allGuarantorRows.length
+        ? allGuarantorRows.join('')
+        : `<tr><td colspan="5" style="padding:8px 10px;color:#94a3b8;">No guarantors on record.</td></tr>`;
 
     // ── Chairman signature block ──
     const chairmanSignatureBlock = (chairmanData && chairmanData.signatureUrl)
@@ -1607,7 +1971,7 @@ thead th{background:#f1f5f9;text-align:left;padding:6px 10px;font-size:11px;text
       <li>Repayment of the total amount above (${fmtMoney(loan.totalRepay)}) is due in full by ${fmtDate(loan.dueDate)}.</li>
       <li>Late repayment attracts a daily penalty as defined in the cooperative's loan policy${loan.penaltyPercentage ? ` (${loan.penaltyPercentage}% per day)` : ''}.</li>
       <li>Rollover is available subject to admin approval and payment of accrued interest at the time of request.</li>
-      <li>This loan is guaranteed by the member(s) listed below, who accepted responsibility at the time of application.</li>
+      <li>This loan is guaranteed by the guarantor(s) listed below, who accepted responsibility at the time of application.</li>
     </ul>
   </div>
 </div>
@@ -1615,7 +1979,7 @@ thead th{background:#f1f5f9;text-align:left;padding:6px 10px;font-size:11px;text
 <div class="section">
   <h2>Guarantors</h2>
   <table>
-    <thead><tr><th>#</th><th>Name</th><th>Membership ID</th><th>Status</th></tr></thead>
+    <thead><tr><th>#</th><th>Name</th><th>ID / Email</th><th>Type</th><th>Status</th></tr></thead>
     <tbody>${guarantorRows}</tbody>
   </table>
 </div>
@@ -1796,6 +2160,10 @@ function buildExportRows(data) {
         const gNames  = (l.guarantors || []).map(g => g.guarantor
             ? `${g.guarantor.firstName} ${g.guarantor.lastName} [${g.guarantor.membershipID || 'N/A'}] (${g.status})`
             : 'N/A').join('; ');
+        const extGNames = ((l.external && l.external.externalGuarantors) || []).map(g =>
+            `${g.fullName || 'N/A'} <${g.email || 'N/A'}> (${g.status || 'pending'})`
+        ).join('; ');
+        const allGuarantorNames = [gNames, extGNames].filter(Boolean).join(' | ') || 'None';
         const createdDate = new Date(l.createdAt);
         const repayDate   = new Date(createdDate);
         repayDate.setMonth(repayDate.getMonth() + (l.duration?.duration || l.externalDuration || 0));
@@ -1835,7 +2203,9 @@ function buildExportRows(data) {
             'Rollover Rate (%)':       l.rolloverPercentage || 0,
             'Rolled Into Loan ID':     l.rolledIntoLoan    || '—',
             'Expected Repay Date':     repayDate.toDateString(),
-            'Guarantors':              gNames || 'None',
+            'Guarantors (Members)':    gNames || 'None',
+            'External Guarantors':     extGNames || 'None',
+            'All Guarantors':          allGuarantorNames,
             'Rollover Blocked':        isInt ? (l.user.rolloverBlocked ? 'Yes' : 'No') : '—',
         };
     });
@@ -1851,7 +2221,7 @@ function exportToExcel(useFilter) {
         {wch:16},{wch:14},{wch:16},{wch:18},{wch:16},{wch:20},{wch:16},
         {wch:14},{wch:18},{wch:18},{wch:18},{wch:16},{wch:14},{wch:16},
         {wch:18},{wch:18},{wch:18},{wch:16},{wch:24},{wch:24},{wch:14},
-        {wch:16},{wch:22},{wch:14},{wch:14},{wch:20},{wch:20},{wch:40},{wch:16}
+        {wch:16},{wch:22},{wch:14},{wch:14},{wch:20},{wch:20},{wch:40},{wch:40},{wch:48},{wch:16}
     ];
     const range = XLSX.utils.decode_range(ws['!ref']);
     for (let C = range.s.c; C <= range.e.c; C++) {
@@ -1913,6 +2283,11 @@ function exportToPDF(useFilter) {
     const stColor = { approved:'#059669', pending:'#d97706', rejected:'#dc2626', overdue:'#dc2626', paid:'#1e3a8a', rolled_over:'#7c3aed' };
     const stBg    = { approved:'#d1fae5', pending:'#fef3c7', rejected:'#fee2e2', overdue:'#fee2e2', paid:'#dbeafe', rolled_over:'#ede9fe' };
     const counts  = ['pending','approved','overdue','rejected','paid','rolled_over'].reduce((o,k)=>{ o[k]=data.filter(l=>l.status===k).length; return o; }, {});
+    const gChipPdf = (s) => {
+        const sc = s==='accepted'?'#d1fae5':s==='declined'?'#fee2e2':'#fef3c7';
+        const st = s==='accepted'?'#059669':s==='declined'?'#dc2626':'#b45309';
+        return `background:${sc};color:${st};padding:1px 5px;border-radius:8px;font-size:8px;font-weight:700;text-transform:uppercase;`;
+    };
     const rows = data.map((l, i) => {
         const isInt   = !!l.user;
         const name    = isInt ? `${l.user.firstName} ${l.user.lastName}` : (l.external?.borrowerName || 'External');
@@ -1927,6 +2302,9 @@ function exportToPDF(useFilter) {
         const blockTag  = (isInt && l.user.rolloverBlocked) ? `<br><span style="color:#dc2626;font-size:9px;font-weight:700;">⛔ Rollover Blocked</span>` : '';
         const dueInfo   = getDueInfo(l);
         const dueColor  = dueInfo.days !== '' && dueInfo.days < 0 ? '#dc2626' : (dueInfo.days !== '' && dueInfo.days <= 3 ? '#d97706' : '#6b7280');
+        const memberG = (l.guarantors || []).map(g => g.guarantor ? `${g.guarantor.firstName} ${g.guarantor.lastName}<br><span style="${gChipPdf(g.status)}">${g.status||'pending'}</span>` : '').filter(Boolean);
+        const extG    = ((l.external && l.external.externalGuarantors) || []).map(g => `${g.fullName || 'N/A'} (Ext)<br><span style="${gChipPdf(g.status)}">${g.status||'pending'}</span>`);
+        const guarantorCell = [...memberG, ...extG].join('<br><br>') || '—';
         return `<tr style="background:${rowBg};">
             <td style="text-align:center;color:#9ca3af;font-size:11px;">${i+1}</td>
             <td><strong style="font-size:12px;">${name}</strong><br><span style="color:#9ca3af;font-size:10px;">${id}</span><br><span style="font-size:10px;color:#1e3a8a;">${accType}</span>${blockTag}</td>
@@ -1939,6 +2317,7 @@ function exportToPDF(useFilter) {
             <td style="font-size:10px;color:#6b7280;">${new Date(l.createdAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</td>
             <td style="font-size:10px;color:#6b7280;">${fmtD(l.dueDate)}</td>
             <td style="font-size:10px;color:${dueColor};font-weight:700;">${dueInfo.label}</td>
+            <td style="font-size:9px;">${guarantorCell}</td>
         </tr>`;
     }).join('');
     const html = `<!DOCTYPE html>
@@ -1959,7 +2338,7 @@ thead th{padding:8px 9px;text-align:left;font-size:9px;font-weight:700;text-tran
 thead th:first-child{text-align:center;width:28px;}
 tbody td{padding:7px 9px;border-bottom:1px solid #f1f5f9;vertical-align:middle;}
 .footer{padding:14px 28px;font-size:10px;color:#9ca3af;border-top:2px solid #e2e8f0;display:flex;justify-content:space-between;margin-top:6px;}
-@media print{@page{size:A4 landscape;margin:7mm;}.no-print{display:none;}}
+@media print{@page{size:A3 landscape;margin:7mm;}.no-print{display:none;}}
 </style></head><body>
 <div class="header">
     <h1>Club De Stars Cooperative — Loan Report</h1>
@@ -1983,7 +2362,7 @@ tbody td{padding:7px 9px;border-bottom:1px solid #f1f5f9;vertical-align:middle;}
     <th>#</th><th>Borrower</th><th style="text-align:right;">Amount</th>
     <th style="text-align:right;">Outstanding</th><th style="text-align:right;">Paid</th>
     <th style="text-align:center;">Rate</th><th style="text-align:center;">Duration</th>
-    <th style="text-align:center;">Status</th><th>Date Applied</th><th>Due Date</th><th>Due In</th>
+    <th style="text-align:center;">Status</th><th>Date Applied</th><th>Due Date</th><th>Due In</th><th>Guarantors</th>
 </tr></thead>
 <tbody>${rows}</tbody>
 </table>

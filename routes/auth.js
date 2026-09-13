@@ -17,6 +17,7 @@ const MemberType = require("../models/MemberType");
 const ExtraCharge = require("../models/ExtraCharge");
 const Role = require("../models/Role");
 const Permission = require("../models/Permission");
+const CompanyLedger = require("../models/CompanyLedger");
 
 const multer = require('multer');
 const fs = require('fs');
@@ -98,8 +99,8 @@ router.post(
         idNumber,
         referralCode,
         password,
-        paymentMethod, // ← ADD THIS
-        payerName,     // ← ADD THIS
+        paymentMethod,
+        payerName,
       } = req.body;
 
       const normalizedEmail = email.toLowerCase();
@@ -183,6 +184,11 @@ router.post(
           message: "Member role not configured.",
         });
       }
+      
+      let referringUser = null;
+      if (referralCode && referralCode.trim() && !isSuperAdmin) {
+        referringUser = await User.findOne({ referralCode: referralCode.trim() });
+      }
 
       // ── Create user ───────────────────────────────────────────────────────
       const newUser = await User.create({
@@ -202,19 +208,20 @@ router.post(
         signature,
         membershipID,
         referralCode: newReferralCode,
+        referredBy: referringUser ? referringUser._id : null,
         password: hashedPassword,
         status:             isSuperAdmin ? "active"  : "pending",
         registrationStatus: isSuperAdmin ? "paid"    : "pending",
         role: isSuperAdmin ? superAdminRole._id : memberRole._id,
       });
 
-      // ── Handle referral ───────────────────────────────────────────────────
-      if (referralCode && !isSuperAdmin) {
-        const referringUser = await User.findOne({ referralCode });
-        if (referringUser) {
-          referringUser.referredUsers.push(newUser._id);
-          await referringUser.save();
-        }
+      // ── Track referral ────────────────────────────────────────────────────
+      // Just bookkeeping here (who referred whom). The ₦1,000 referral bonus
+      // itself is credited later, in the admin approve-member route, once the
+      // new member is actually approved — not at signup.
+      if (referringUser) {
+        referringUser.referredUsers.push(newUser._id);
+        await referringUser.save();
       }
 
       // ── Auto login ────────────────────────────────────────────────────────
@@ -347,6 +354,7 @@ router.post(
   }
 );
 
+
 // ========== VERIFY PAYMENT ==========
 router.get("/payment/verify", async (req, res) => {
   const { reference } = req.query;
@@ -354,7 +362,6 @@ router.get("/payment/verify", async (req, res) => {
   if (!reference) return res.redirect("/signup?payment=failed");
 
   try {
-    // Verify transaction with Paystack
     const verifyRes = await fetch(`https://api.paystack.co/transaction/verify/${reference}`, {
       headers: {
         Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
@@ -370,12 +377,10 @@ router.get("/payment/verify", async (req, res) => {
 
     const transaction = data.data;
 
-    // Find the payment and populate user
     const payment = await Payment.findOne({ reference }).populate("user");
 
     if (!payment) return res.redirect("/signup?error=payment-not-found");
 
-    // Map Paystack 'success' to our schema 'paid'
     const isPaid = transaction.status === "success";
 
     payment.status = isPaid ? "success" : "failed";
@@ -383,13 +388,26 @@ router.get("/payment/verify", async (req, res) => {
     payment.verifiedAt = isPaid ? new Date() : null;
     await payment.save();
 
-    // Update user registrationStatus
     if (payment.user) {
       payment.user.registrationStatus = isPaid ? "paid" : "failed";
       await payment.user.save();
     }
 
-    // Redirect user accordingly
+    // ── Record to company ledger (registration fee revenue) ──────────────
+    if (isPaid && payment.paymentType === "registration_fee") {
+      await CompanyLedger.create({
+        type:        "registration_fee",
+        direction:   "in",
+        amount:      payment.amount,
+        relatedUser: payment.user?._id,
+        description: `Registration fee received via Paystack (${payment.reference})`,
+        meta: {
+          reference: payment.reference,
+          channel:   "paystack",
+        },
+      });
+    }
+
     if (isPaid) {
       return res.redirect("/login");
     } else {
@@ -400,7 +418,6 @@ router.get("/payment/verify", async (req, res) => {
     res.redirect("/signup?payment=failed");
   }
 });
-
 
 router.post("/payment/registration/manual", async (req, res) => {
   try {
@@ -981,9 +998,6 @@ router.post("/login", (req, res, next) => {
   })(req, res, next);
 });
 
-
-
-
 // LOGOUT ROUTE 
 router.get("/logout", (req, res) => {
   req.logout((err) => {
@@ -1249,30 +1263,6 @@ router.post(
 router.get('/api/ping', (req, res) => {
     res.json({ ok: true });
 });
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 

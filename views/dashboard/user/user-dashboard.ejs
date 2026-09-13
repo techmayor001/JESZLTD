@@ -370,6 +370,47 @@ button,input,select,textarea{font-family:inherit;}
 }
 .no-loan-cta:hover{background:rgba(79,142,247,.18);}
 
+.loan-action-row{display:flex;gap:8px;margin-top:12px;}
+.loan-action-btn{flex:1;padding:11px;border-radius:10px;font-size:13px;font-weight:500;cursor:pointer;transition:var(--tr);border:none;}
+.btn-rollover{background:var(--bg-card2);border:1px solid var(--border2);color:var(--muted);}
+.btn-rollover:hover{color:var(--text);}
+.btn-liquidate:hover{background:rgba(34,199,138,.16);}
+
+
+
+
+/* ══ ROLLOVER MODAL (ported from loan.ejs) ══ */
+.summary-row{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;}
+.summary-label{color:var(--muted);}
+.summary-divider{border:none;border-top:1px solid var(--border);margin:6px 0;}
+.summary-total{font-weight:500;}
+
+.bank-box{
+  background:var(--bg-card2);border:1px solid var(--border);
+  border-radius:10px;padding:12px;margin-bottom:12px;
+}
+.bank-row{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;}
+.bank-label{color:var(--muted);}
+.bank-value{font-weight:500;font-family:'DM Mono',monospace;}
+
+.rollover-summary{
+  background:var(--bg-card2);border:1px solid var(--border);
+  border-radius:10px;padding:14px;margin-bottom:14px;
+}
+.rs-amount{font-size:clamp(22px,4vw,28px);font-weight:300;letter-spacing:-.3px;color:var(--accent);margin-bottom:2px;}
+.rs-label{font-size:11px;color:var(--muted);}
+
+.method-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+.method-card{
+  border:1px solid var(--border2);border-radius:10px;padding:12px 10px;
+  cursor:pointer;transition:var(--tr);text-align:center;background:var(--bg-card2);
+}
+.method-card:hover{border-color:var(--accent);}
+.method-card.selected{border-color:var(--accent);background:rgba(79,142,247,.08);}
+.method-card i{font-size:18px;margin-bottom:6px;display:block;}
+.method-card-label{font-size:12px;font-weight:500;}
+.method-card-sub{font-size:10px;color:var(--muted);margin-top:2px;}
+
 /* ══ COPYABLE ACCOUNT NUMBER ══ */
 .acct-copy-row{
   display:inline-flex;align-items:center;gap:6px;
@@ -597,6 +638,69 @@ button,input,select,textarea{font-family:inherit;}
   .main{margin:0;padding:0;}
 }
 </style>
+
+<style>
+.poll-section{margin-top:14px;}
+.poll-section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.poll-section-title{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
+.poll-section-title i{color:var(--amber);margin-right:6px;}
+
+.poll-card{
+  background:var(--bg-card);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:16px 18px;margin-bottom:12px;
+  transition:background .3s,border-color .3s;
+}
+.poll-card.closed{opacity:.7;}
+.poll-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:6px;}
+.poll-title{font-size:14px;font-weight:600;line-height:1.4;}
+.poll-badge{
+  flex-shrink:0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
+  padding:3px 9px;border-radius:20px;background:rgba(245,166,35,.1);
+  color:var(--amber);border:1px solid rgba(245,166,35,.2);white-space:nowrap;
+}
+.poll-badge.closed{background:var(--bg-card2);color:var(--muted);border-color:var(--border2);}
+.poll-desc{font-size:12.5px;color:var(--text2);line-height:1.6;margin-bottom:12px;}
+.poll-deadline{font-size:11px;color:var(--muted);margin-bottom:10px;display:flex;align-items:center;gap:5px;}
+
+.poll-votebar{
+  display:flex;height:8px;border-radius:5px;overflow:hidden;
+  background:var(--bar-bg);margin-bottom:8px;
+}
+.poll-votebar-support{background:linear-gradient(90deg,var(--green),#1ba876);transition:width .5s ease;}
+.poll-votebar-against{background:linear-gradient(90deg,var(--red),#c0392b);transition:width .5s ease;}
+
+.poll-counts{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:12px;}
+.poll-counts span strong{color:var(--text);font-weight:600;}
+.poll-counts .support-label strong{color:var(--green);}
+.poll-counts .against-label strong{color:var(--red);}
+
+.poll-actions{display:flex;gap:8px;}
+.poll-vote-btn{
+  flex:1;padding:10px;border-radius:10px;font-size:13px;font-weight:500;
+  cursor:pointer;transition:var(--tr);border:1px solid transparent;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.poll-vote-btn.support{background:rgba(34,199,138,.1);border-color:rgba(34,199,138,.2);color:var(--green);}
+.poll-vote-btn.support:hover{background:rgba(34,199,138,.18);}
+.poll-vote-btn.against{background:rgba(240,82,82,.1);border-color:rgba(240,82,82,.2);color:var(--red);}
+.poll-vote-btn.against:hover{background:rgba(240,82,82,.18);}
+.poll-vote-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.poll-vote-btn.voted{border-width:2px;}
+
+.poll-voted-tag{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  padding:10px;border-radius:10px;font-size:12px;font-weight:500;
+  background:var(--bg-card2);border:1px solid var(--border2);color:var(--muted);
+}
+.poll-voted-tag.support{color:var(--green);}
+.poll-voted-tag.against{color:var(--red);}
+
+.poll-empty{
+  text-align:center;padding:24px 12px;color:var(--muted);font-size:12.5px;
+  background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);
+}
+</style>
+
 </head>
 <body>
 
@@ -778,7 +882,7 @@ button,input,select,textarea{font-family:inherit;}
 
   <div class="notice-bar">
     <i class="fas fa-calendar-check"></i>
-    <span style="color: red;">Regular withdrawal window: <strong>Dec 1–10</strong> · On-demand withdrawal at <strong><%= forceWithdrawalPenalty %>% charge</strong> · Max <strong>50% of balance</strong> per request · Minimum balance of <strong>₦10,000</strong> must be maintained</span>
+    <span style="color: red;">Regular withdrawal window: <strong>Dec 1–10</strong> · On-demand withdrawal at <strong><%= forceWithdrawalPenalty %>% charge</strong> · Max <strong>50% of chosen balance</strong> per request · Minimum combined balance of <strong>₦10,000</strong> must be maintained</span>
   </div>
 
   <% if (loanIsOverdue) { %>
@@ -908,8 +1012,22 @@ button,input,select,textarea{font-family:inherit;}
         <span style="color:var(--red);font-weight:500;">+₦<%= loanTotalPenalty.toLocaleString() %></span>
       </div>
       <% } %>
-      <button class="loan-pay-btn" onclick="openModal('loanPaymentModal')">
-        Make a Payment <i class="fas fa-arrow-right" style="font-size:11px;margin-left:4px;"></i>
+      <div class="loan-action-row">
+        <button class="loan-action-btn loan-pay-btn" style="margin-top:0;" onclick="openModal('loanPaymentModal')">
+          <i class="fas fa-credit-card" style="margin-right:6px;font-size:11px;"></i>Make Payment
+        </button>
+        <button
+          class="loan-action-btn btn-rollover"
+          onclick="openRolloverFlow()"
+          <%= (typeof rolloverPending !== 'undefined' && rolloverPending) || user.rolloverBlocked ? 'disabled' : '' %>
+          title="<%= user.rolloverBlocked ? 'Rollover blocked by admin' : ((typeof rolloverPending !== 'undefined' && rolloverPending) ? 'Rollover pending admin approval' : '') %>"
+          style="<%= (typeof rolloverPending !== 'undefined' && rolloverPending) || user.rolloverBlocked ? 'opacity:.5;cursor:not-allowed;' : '' %>">
+          <i class="fas fa-<%= user.rolloverBlocked ? 'ban' : ((typeof rolloverPending !== 'undefined' && rolloverPending) ? 'clock' : 'sync-alt') %>" style="margin-right:6px;font-size:11px;"></i>
+          <%= user.rolloverBlocked ? 'Blocked' : ((typeof rolloverPending !== 'undefined' && rolloverPending) ? 'Pending' : 'Rollover') %>
+        </button>
+      </div>
+      <button class="loan-action-btn btn-liquidate" onclick="openLiquidationFlow()" style="width:100%;margin-top:8px;background:rgba(34,199,138,.08);border:1px solid rgba(34,199,138,.2);color:var(--green);">
+        <i class="fas fa-water" style="margin-right:6px;font-size:11px;"></i>Liquidate from Savings
       </button>
     </div>
     <% } else { %>
@@ -925,6 +1043,68 @@ button,input,select,textarea{font-family:inherit;}
     </div>
     <% } %>
   </div>
+
+
+  <div class="poll-section">
+  <div class="poll-section-header">
+    <div class="poll-section-title"><i class="fas fa-bullhorn"></i>Admin Polls</div>
+  </div>
+
+  <% if (!polls || polls.length === 0) { %>
+    <div class="poll-empty">No active polls right now.</div>
+  <% } else { %>
+    <% polls.forEach(function(poll){ %>
+      <%
+        const total       = (poll.supportCount || 0) + (poll.againstCount || 0);
+        const supportPct  = total > 0 ? Math.round((poll.supportCount / total) * 100) : 0;
+        const againstPct  = total > 0 ? 100 - supportPct : 0;
+        const isClosed    = poll.status === 'closed';
+      %>
+      <div class="poll-card <%= isClosed ? 'closed' : '' %>" data-poll-id="<%= poll._id %>">
+        <div class="poll-head">
+          <div class="poll-title"><%= poll.title %></div>
+          <div class="poll-badge <%= isClosed ? 'closed' : '' %>">
+            <%= isClosed ? 'Closed' : 'Active' %>
+          </div>
+        </div>
+        <div class="poll-desc"><%= poll.description %></div>
+        <% if (poll.closesAt) { %>
+          <div class="poll-deadline">
+            <i class="fas fa-clock"></i>
+            Closes <%= new Date(poll.closesAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) %>
+          </div>
+        <% } %>
+
+        <div class="poll-votebar">
+          <div class="poll-votebar-support" style="width:<%= supportPct %>%"></div>
+          <div class="poll-votebar-against" style="width:<%= againstPct %>%"></div>
+        </div>
+        <div class="poll-counts">
+          <span class="support-label">Support <strong><%= poll.supportCount || 0 %></strong> (<%= supportPct %>%)</span>
+          <span class="against-label">Against <strong><%= poll.againstCount || 0 %></strong> (<%= againstPct %>%)</span>
+        </div>
+
+        <% if (poll.userVote) { %>
+          <div class="poll-voted-tag <%= poll.userVote %>">
+            <i class="fas fa-check-circle"></i>
+            You voted: <%= poll.userVote === 'support' ? 'Support' : 'Against' %>
+          </div>
+        <% } else if (isClosed) { %>
+          <div class="poll-voted-tag"><i class="fas fa-lock"></i> Voting closed</div>
+        <% } else { %>
+          <div class="poll-actions">
+            <button class="poll-vote-btn support" onclick="castPollVote('<%= poll._id %>','support',this)">
+              <i class="fas fa-thumbs-up"></i> Support
+            </button>
+            <button class="poll-vote-btn against" onclick="castPollVote('<%= poll._id %>','against',this)">
+              <i class="fas fa-thumbs-down"></i> Against
+            </button>
+          </div>
+        <% } %>
+      </div>
+    <% }); %>
+  <% } %>
+</div>
 
 </main>
 
@@ -953,36 +1133,46 @@ button,input,select,textarea{font-family:inherit;}
       <button class="modal-close" onclick="closeModal('withdrawModal')"><i class="fas fa-times"></i></button>
     </div>
     <div class="modal-body">
-      <div class="modal-warn"><i class="fas fa-calendar-alt" style="margin-right:6px;"></i>Regular window: <strong>Dec 1–10</strong> · On-demand withdrawal at <strong><%= forceWithdrawalPenalty %>% fee</strong> · Max <strong>50% of balance</strong> per request · Max <strong>2 per year</strong></div>
+      <div class="modal-warn"><i class="fas fa-calendar-alt" style="margin-right:6px;"></i>Regular window: <strong>Dec 1–10</strong> · On-demand withdrawal at <strong><%= forceWithdrawalPenalty %>% fee</strong> · Max <strong>50% of chosen balance</strong> per request · Max <strong>2 per year</strong></div>
       <div class="lock-warning" id="minBalanceNotice">
         <div class="lock-warning-icon"><i class="fas fa-lock"></i></div>
         <div class="lock-warning-text">
           <strong>Account Lock Warning</strong>
-          A minimum balance of <strong>₦10,000</strong> must be maintained. If your balance drops below this after a withdrawal, your account will be <strong>automatically deactivated</strong>.
+          A minimum combined balance of <strong>₦10,000</strong> (savings + ROI) must be maintained. If your combined balance drops below this after a withdrawal, your account will be <strong>automatically deactivated</strong>.
         </div>
       </div>
+
+      <div class="form-group">
+        <label class="form-label">Withdraw From</label>
+        <select class="form-control" id="withdrawSource" onchange="updateWithdrawalFee()">
+          <option value="balance">Savings Balance (₦<%= accountBalance.toLocaleString() %>)</option>
+          <option value="roi">ROI Earnings (₦<%= accumulativeROI.toLocaleString() %>)</option>
+          <option value="both">Both — Combined (₦<%= totalBalance.toLocaleString() %>)</option>
+        </select>
+      </div>
+
       <div class="form-group">
         <label class="form-label">Type</label>
         <select class="form-control" id="withdrawalType" onchange="updateWithdrawalFee()">
           <option value="">Select type…</option>
           <option value="regular">Regular (Dec 1–10 only, no fee)</option>
-          <option value="ondemand">On-demand (<%= forceWithdrawalPenalty %>% fee · max 50% of balance)</option>
+          <option value="ondemand">On-demand (<%= forceWithdrawalPenalty %>% fee · max 50% of chosen balance)</option>
         </select>
       </div>
       <div class="form-group">
         <label class="form-label">Amount (₦)</label>
-        <input type="number" class="form-control" id="withdrawAmount" placeholder="0.00" max="<%= user.account?.balance || 0 %>" oninput="updateWithdrawalFee()">
-        <div class="form-hint" id="withdrawAvailableHint">Available: ₦<%= (user.account?.balance || 0).toLocaleString() %> · Min. balance retained: ₦10,000</div>
+        <input type="number" class="form-control" id="withdrawAmount" placeholder="0.00" max="<%= totalBalance || 0 %>" oninput="updateWithdrawalFee()">
+        <div class="form-hint" id="withdrawAvailableHint">Available: ₦<%= (accountBalance || 0).toLocaleString() %> · Min. combined balance retained: ₦10,000</div>
       </div>
       <div class="modal-danger" id="overCapAlertBox" style="display:none;">
         <i class="fas fa-exclamation-triangle" style="margin-right:6px;"></i>
         <strong>Amount exceeds 50% limit.</strong><br>
-        On-demand withdrawals are capped at <strong>50% of your balance</strong>. Maximum allowed: <span id="overCapMax">₦0</span>.
+        On-demand withdrawals are capped at <strong>50% of the balance you selected above</strong>. Maximum allowed: <span id="overCapMax">₦0</span>.
       </div>
       <div class="modal-danger" id="lockAlertBox" style="display:none;">
         <i class="fas fa-exclamation-triangle" style="margin-right:6px;"></i>
         <strong>Your account will be deactivated.</strong><br>
-        This withdrawal will bring your balance below <strong>₦10,000</strong>. Your account will be <strong>automatically locked (deactivated)</strong> after this transaction. Contact the administrator to reactivate.
+        This withdrawal will bring your combined balance (savings + ROI) below <strong>₦10,000</strong>. Your account will be <strong>automatically locked (deactivated)</strong> after this transaction. Contact the administrator to reactivate.
       </div>
       <div id="withdrawalFeeInfo" style="display:none;">
         <div class="fee-breakdown">
@@ -1022,7 +1212,7 @@ button,input,select,textarea{font-family:inherit;}
     <div class="modal-body">
       <div class="modal-danger">
         <strong style="display:block;font-size:14px;margin-bottom:6px;">⚠️ Your account will be locked after this withdrawal.</strong>
-        <span id="confirmDeactivationMsg">This withdrawal will reduce your balance below ₦10,000. Your account will be <strong>automatically deactivated</strong> once this transaction is processed. You must contact the cooperative administrator to reactivate your account.</span>
+        <span id="confirmDeactivationMsg">This withdrawal will reduce your combined balance below ₦10,000. Your account will be <strong>automatically deactivated</strong> once this transaction is processed. You must contact the cooperative administrator to reactivate your account.</span>
       </div>
       <div style="background:var(--bg-card2);border:1px solid var(--border);border-radius:10px;padding:14px;font-size:12px;">
         <div style="display:flex;justify-content:space-between;padding:4px 0;"><span style="color:var(--muted);">Requested amount</span><span id="confirmAmount" style="font-weight:500;">₦0</span></div>
@@ -1030,7 +1220,7 @@ button,input,select,textarea{font-family:inherit;}
         <div id="confirmPhase1Row" style="display:none;justify-content:space-between;padding:4px 0;"><span style="color:var(--muted);">Phase 1 — immediate payout</span><span id="confirmPhase1Amt" style="color:var(--green);font-weight:500;">₦0</span></div>
         <div id="confirmPhase2Row" style="display:none;justify-content:space-between;padding:4px 0;"><span style="color:var(--muted);">Phase 2 — within 30 days</span><span id="confirmPhase2Amt" style="color:var(--accent);font-weight:500;">₦0</span></div>
         <div id="confirmNetRow" style="display:none;justify-content:space-between;padding:4px 0;border-top:1px solid var(--border);margin-top:4px;padding-top:8px;"><span style="color:var(--muted);font-weight:600;">Total you receive</span><span id="confirmNetAmt" style="color:var(--green);font-weight:600;">₦0</span></div>
-        <div style="display:flex;justify-content:space-between;padding:4px 0;"><span style="color:var(--muted);">Balance after deduction</span><span id="confirmBalAfter" style="color:var(--red);font-weight:500;">₦0</span></div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0;"><span style="color:var(--muted);">Combined balance after</span><span id="confirmBalAfter" style="color:var(--red);font-weight:500;">₦0</span></div>
         <div style="display:flex;justify-content:space-between;padding:4px 0;"><span style="color:var(--muted);">Account status after</span><span style="color:var(--red);font-weight:600;">Deactivated</span></div>
       </div>
     </div>
@@ -1288,12 +1478,319 @@ button,input,select,textarea{font-family:inherit;}
   </div>
 </div>
 
+<div class="modal-backdrop" id="errorModal">
+  <div class="modal-box"><div class="modal-handle"></div>
+    <div class="result-modal">
+      <div class="result-icon error"><i class="fas fa-times"></i></div>
+      <div class="result-title" id="errorModalTitle">Something went wrong</div>
+      <div class="result-msg" id="errorModalMsg">Please try again.</div>
+      <button class="btn btn-ghost" onclick="closeModal('errorModal')" style="max-width:200px;margin:0 auto;">Close</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ════ ROLLOVER MODAL ════ -->
+<div class="modal-backdrop" id="rolloverModal">
+  <div class="modal-box"><div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-title">
+        <i class="fas fa-sync-alt" style="color:var(--accent);margin-right:8px;font-size:14px;"></i>
+        Loan Rollover
+      </span>
+      <button class="modal-close" onclick="closeModal('rolloverModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="rollover-summary">
+        <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;">Your Loan Breakdown</div>
+        <div class="summary-row" style="padding:5px 0;">
+          <span class="summary-label">Principal (borrowed)</span>
+          <span id="rv_principalAmt" style="font-weight:500;">₦0</span>
+        </div>
+        <div class="summary-row" style="padding:5px 0;">
+          <span class="summary-label">
+            <i class="fas fa-check-circle" style="color:var(--accent);font-size:10px;margin-right:4px;"></i>
+            Interest <span style="color:var(--accent);font-size:10px;">(must pay to rollover)</span>
+          </span>
+          <span id="rv_interestAmt" style="font-weight:600;color:var(--accent);">₦0</span>
+        </div>
+        <div class="summary-row" id="rv_penaltyBreakRow" style="padding:5px 0;display:none;">
+          <span class="summary-label">Penalty accrued</span>
+          <span id="rv_penaltyBreakAmt" style="font-weight:500;color:var(--red);">₦0</span>
+        </div>
+        <div class="summary-row" style="padding:5px 0;align-items:center;">
+          <span class="summary-label" style="font-size:11px;">Interest rate after rollover</span>
+          <span style="display:flex;align-items:center;gap:5px;font-size:12px;">
+            <span id="rv_currentRateDisplay" style="color:var(--muted);">0%</span>
+            <i class="fas fa-arrow-right" style="font-size:9px;color:var(--muted);"></i>
+            <span id="rv_rolloverRateDisplay" style="color:var(--amber);font-size:11px;">+0%</span>
+            <i class="fas fa-arrow-right" style="font-size:9px;color:var(--muted);"></i>
+            <span id="rv_newRateDisplay" style="font-weight:700;color:var(--accent);">0%</span>
+          </span>
+        </div>
+        <hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">
+        <div class="summary-row" style="padding:3px 0;">
+          <span style="font-weight:500;font-size:13px;">Total outstanding</span>
+          <span id="rv_outstandingAmt" style="font-weight:600;font-size:13px;">₦0</span>
+        </div>
+      </div>
+
+      <div id="rv_penaltyOptionWrap" style="display:none;margin-bottom:14px;">
+        <div style="background:rgba(240,82,82,.06);border:1px solid rgba(240,82,82,.18);border-radius:10px;padding:12px 14px;">
+          <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;">
+            <input type="checkbox" id="rv_payPenalty" onchange="updateRolloverSummary()"
+                   style="width:15px;height:15px;flex-shrink:0;margin-top:2px;accent-color:var(--amber);">
+            <div>
+              <div style="font-size:13px;font-weight:500;color:var(--text);margin-bottom:2px;">
+                Also pay penalty — <span id="rv_penaltyCheckAmt" style="color:var(--red);">₦0</span>
+              </div>
+              <div style="font-size:11px;color:var(--muted);line-height:1.5;">
+                Optional. Paying the penalty now clears it from your loan and reduces your new rollover balance.
+                If you skip it, the penalty carries forward and your new balance will be higher.
+              </div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Payment Method</label>
+        <div class="method-grid">
+          <div class="method-card" id="rv_methodManual" onclick="selectRolloverMethod('manual')">
+            <i class="fas fa-university" style="color:var(--amber);"></i>
+            <div class="method-card-label">Manual Transfer</div>
+            <div class="method-card-sub">Bank transfer proof</div>
+          </div>
+          <div class="method-card" id="rv_methodPaystack" onclick="selectRolloverMethod('paystack')">
+            <i class="fas fa-bolt" style="color:var(--green);"></i>
+            <div class="method-card-label">Paystack</div>
+            <div class="method-card-sub">Pay instantly online</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="rv_manualSection" style="display:none;">
+        <div class="bank-box">
+          <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;">Transfer to</div>
+          <div class="bank-row"><span class="bank-label">Bank</span><span class="bank-value"><%= bankName %></span></div>
+          <div class="bank-row"><span class="bank-label">Account No.</span><span class="bank-value"><%= accountNumber %></span></div>
+          <div class="bank-row"><span class="bank-label">Account Name</span><span class="bank-value"><%= accountName %></span></div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Your Name on Receipt</label>
+          <input type="text" class="form-control" id="rv_payerName" placeholder="Name shown on bank transfer">
+          <div class="form-hint">Helps admin match your payment faster.</div>
+        </div>
+      </div>
+
+      <div id="rv_summaryWrap" style="display:none;margin-top:14px;">
+        <div style="background:var(--bg-card3);border:1px solid var(--border);border-radius:9px;padding:12px;margin-bottom:14px;">
+          <div style="font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;">Payment Summary</div>
+          <div class="summary-row" style="padding:4px 0;">
+            <span class="summary-label">Interest (required)</span>
+            <span id="rv_payInterestLine" style="color:var(--accent);font-weight:500;">₦0</span>
+          </div>
+          <div class="summary-row" id="rv_payPenaltyLine" style="padding:4px 0;display:none;">
+            <span class="summary-label">Penalty (opted in)</span>
+            <span id="rv_payPenaltyAmt" style="color:var(--amber);font-weight:500;">₦0</span>
+          </div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:6px 0;">
+          <div class="summary-row" style="padding:4px 0;">
+            <span style="font-weight:600;">Total to Pay</span>
+            <span id="rv_totalToPay" style="font-weight:700;font-size:15px;color:var(--text);">₦0</span>
+          </div>
+        </div>
+        <div style="background:var(--bg-card3);border:1px solid var(--border);border-radius:9px;padding:12px;">
+          <div style="font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;">After Rollover (preview)</div>
+          <div class="summary-row">
+            <span class="summary-label">New loan base</span>
+            <span id="rv_newBase">₦0</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-label">Interest at new rate (<span id="rv_rolloverPctLabel">0</span>%)</span>
+            <span id="rv_rolloverFeeAmt" style="color:var(--amber);">₦0</span>
+          </div>
+          <div class="summary-row" style="margin-top:4px;">
+            <span style="font-weight:500;">New loan total</span>
+            <span id="rv_newTotal" style="font-weight:600;color:var(--accent);">₦0</span>
+          </div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">
+          <div class="summary-row" style="padding:3px 0;">
+            <span class="summary-label">New interest rate</span>
+            <span id="rv_previewNewRate" style="font-weight:700;color:var(--amber);">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <input type="hidden" id="rv_hiddenLoanId">
+      <input type="hidden" id="rv_hiddenInterest">
+      <input type="hidden" id="rv_hiddenPenalty">
+      <input type="hidden" id="rv_hiddenRolloverPct">
+      <input type="hidden" id="rv_hiddenPrincipal">
+      <input type="hidden" id="rv_hiddenMemberRate">
+      <input type="hidden" id="rv_hiddenNewInterestRate">
+      <input type="hidden" id="rv_selectedMethod" value="">
+
+      <div id="rv_error" class="modal-danger" style="display:none;margin-top:14px;margin-bottom:0;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('rolloverModal')">Cancel</button>
+      <button class="btn btn-primary" id="rv_submitBtn" onclick="submitRolloverRequest()" disabled>
+        <i class="fas fa-paper-plane" style="margin-right:5px;font-size:11px;"></i>Submit Rollover Request
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Rollover Success -->
+<div class="modal-backdrop" id="rolloverSuccessModal">
+  <div class="modal-box"><div class="modal-handle"></div>
+    <div class="result-modal">
+      <div class="result-icon success"><i class="fas fa-sync-alt"></i></div>
+      <div class="result-title">Rollover Request Submitted</div>
+      <div class="result-msg" id="rvs_msg">
+        Admin will confirm your payment and complete the rollover shortly.
+      </div>
+      <button class="btn btn-primary" onclick="location.reload()" style="max-width:200px;margin:0 auto;">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ LIQUIDATION MODAL ════ -->
+<div class="modal-backdrop" id="liquidationModal">
+  <div class="modal-box"><div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-title">
+        <i class="fas fa-water" style="color:var(--green);margin-right:8px;font-size:14px;"></i>
+        Liquidate Loan from Savings
+      </span>
+      <button class="modal-close" onclick="closeModal('liquidationModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+
+      <div class="modal-info">
+        <i class="fas fa-info-circle" style="margin-right:6px;"></i>
+        This immediately deducts your total loan balance from the source you choose below and closes the loan. This action cannot be undone.
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Liquidate From</label>
+        <select class="form-control" id="liqSource" onchange="openLiquidationFlow()">
+          <option value="balance">Savings Balance</option>
+          <option value="roi">ROI Earnings</option>
+          <option value="both">Both — Combined</option>
+        </select>
+      </div>
+
+      <div id="liq_loading" style="text-align:center;padding:30px 0;color:var(--muted);font-size:13px;">
+        <i class="fas fa-spinner fa-spin" style="margin-right:6px;"></i>Loading loan details…
+      </div>
+
+      <div id="liq_content" style="display:none;">
+        <div class="rollover-summary">
+          <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;">Amount to be Liquidated</div>
+          <div class="summary-row" style="padding:5px 0;">
+            <span class="summary-label">Principal</span>
+            <span id="liq_principal" style="font-weight:500;">₦0</span>
+          </div>
+          <div class="summary-row" style="padding:5px 0;">
+            <span class="summary-label">Interest</span>
+            <span id="liq_interest" style="font-weight:500;">₦0</span>
+          </div>
+          <div class="summary-row" id="liq_penaltyRow" style="padding:5px 0;display:none;">
+            <span class="summary-label">Penalty</span>
+            <span id="liq_penalty" style="font-weight:500;color:var(--red);">₦0</span>
+          </div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">
+          <div class="summary-row" style="padding:3px 0;">
+            <span style="font-weight:600;font-size:14px;">Total to liquidate</span>
+            <span id="liq_total" style="font-weight:700;font-size:15px;color:var(--green);">₦0</span>
+          </div>
+        </div>
+
+        <div style="background:var(--bg-card3);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:12px;">
+          <div style="display:flex;justify-content:space-between;padding:4px 0;"><span style="color:var(--muted);" id="liq_balBeforeLabel">Available balance (selected source)</span><span id="liq_balBefore" style="font-weight:500;">₦0</span></div>
+          <div style="display:flex;justify-content:space-between;padding:4px 0;"><span style="color:var(--muted);">Combined balance after liquidation</span><span id="liq_balAfter" style="font-weight:500;">₦0</span></div>
+        </div>
+
+        <!-- Ineligible state -->
+        <div id="liq_ineligibleBox" class="modal-danger" style="display:none;">
+          <strong style="display:block;margin-bottom:4px;">Insufficient balance in selected source</strong>
+          <span id="liq_shortfallMsg"></span>
+        </div>
+
+        <!-- Deactivation warning -->
+        <div id="liq_deactivateWarn" class="lock-warning" style="display:none;">
+          <div class="lock-warning-icon"><i class="fas fa-lock"></i></div>
+          <div class="lock-warning-text">
+            <strong>Account will be deactivated</strong>
+            This will bring your combined balance below ₦10,000. Your account will be automatically deactivated. Contact the administrator to reactivate.
+          </div>
+        </div>
+
+        <input type="hidden" id="liq_hiddenLoanId">
+      </div>
+
+      <div id="liq_error" class="modal-danger" style="display:none;margin-top:14px;margin-bottom:0;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('liquidationModal')">Cancel</button>
+      <button class="btn btn-success" id="liq_submitBtn" onclick="submitLiquidation()" disabled style="display:none;">
+        <i class="fas fa-water" style="margin-right:5px;font-size:11px;"></i>Confirm Liquidation
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Second-step hard confirm (mirrors withdrawConfirmModal pattern) -->
+<div class="modal-backdrop" id="liquidationConfirmModal">
+  <div class="modal-box"><div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-title" style="color:var(--red);"><i class="fas fa-exclamation-triangle" style="margin-right:8px;font-size:14px;"></i>Final Confirmation</span>
+      <button class="modal-close" onclick="closeModal('liquidationConfirmModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-danger">
+        <strong style="display:block;font-size:14px;margin-bottom:6px;">⚠️ This cannot be undone.</strong>
+        <span id="liqConfirmMsg">₦0 will be deducted immediately and your loan will be marked as fully repaid.</span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('liquidationConfirmModal')">Go Back</button>
+      <button class="btn btn-danger" onclick="proceedWithLiquidation()"><i class="fas fa-water" style="margin-right:5px;font-size:12px;"></i>Yes, Liquidate Now</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="liquidationSuccessModal">
+  <div class="modal-box"><div class="modal-handle"></div>
+    <div class="result-modal">
+      <div class="result-icon success"><i class="fas fa-check"></i></div>
+      <div class="result-title">Loan Liquidated</div>
+      <div class="result-msg" id="liqSuccessMsg">Your loan has been repaid from the balance you selected.</div>
+      <button class="btn btn-primary" onclick="location.reload()" style="max-width:200px;margin:0 auto;">Done</button>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop" id="liquidationFailedModal">
+  <div class="modal-box"><div class="modal-handle"></div>
+    <div class="result-modal">
+      <div class="result-icon error"><i class="fas fa-times"></i></div>
+      <div class="result-title">Liquidation Failed</div>
+      <div class="result-msg" id="liqFailedMsg">Please try again.</div>
+      <button class="btn btn-danger" onclick="closeModal('liquidationFailedModal')" style="max-width:200px;margin:0 auto;">Close</button>
+    </div>
+  </div>
+</div>
+
 <!-- ════ SCRIPTS ════ -->
 <script>
 const USER_STATUS               = "<%= user.status %>";
 const USER_HAS_LOAN             = <%= loan ? "true" : "false" %>;
 const USER_IS_GUARANTOR         = <%= user.guarantorRequests?.some(g=>g.status==="accepted") ? "true" : "false" %>;
 const USER_BALANCE              = <%= user.account?.balance || 0 %>;
+const USER_ROI                  = <%= accumulativeROI || 0 %>;
+const USER_TOTAL                = <%= totalBalance || 0 %>;
 const ONDEMAND_FEE_PERCENT      = <%= forceWithdrawalPenalty %>;
 const ONDEMAND_COUNT_THIS_YEAR  = <%= forcefulWithdrawalCount || 0 %>;
 const MAX_ONDEMAND_PER_YEAR     = 2;
@@ -1389,25 +1886,40 @@ function copyAccountNumber(number, el){
 /* ── helpers ── */
 const fmt = n => '₦' + Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 
+/* ── Withdraw source pool resolution ── */
+function poolForSource(src){
+  return src === 'balance' ? USER_BALANCE : src === 'roi' ? USER_ROI : USER_TOTAL;
+}
+
+/* Deactivation is always judged on the COMBINED total (savings + ROI),
+   regardless of which pool the withdrawal is drawn from. */
 function willDeactivate(type, amount){
-  return (USER_BALANCE - amount) < MIN_BALANCE;
+  return (USER_TOTAL - amount) < MIN_BALANCE;
 }
 
 /* ── Live fee/payout preview ── */
 function updateWithdrawalFee(){
   const type    = document.getElementById('withdrawalType').value;
+  const source  = document.getElementById('withdrawSource').value || 'balance';
   const input   = document.getElementById('withdrawAmount');
   const box     = document.getElementById('withdrawalFeeInfo');
   const lockAl  = document.getElementById('lockAlertBox');
   const capAl   = document.getElementById('overCapAlertBox');
   const amount  = Number(input.value) || 0;
-  const half    = parseFloat((USER_BALANCE / 2).toFixed(2));
+  const pool    = poolForSource(source);
+  const half    = parseFloat((pool / 2).toFixed(2));
   const rate    = ONDEMAND_FEE_PERCENT / 100;
+
   box.style.display    = 'none';
   lockAl.style.display = 'none';
   capAl.style.display  = 'none';
+
+  const sourceLabel = source === 'both' ? 'balance + ROI' : source === 'roi' ? 'ROI' : 'savings';
+  document.getElementById('withdrawAvailableHint').textContent =
+    'Available (' + sourceLabel + '): ' + fmt(pool) + ' · Min. combined balance retained: ₦10,000';
+
   if(!type || amount <= 0) return;
-  if(amount > USER_BALANCE){ input.value = USER_BALANCE; return updateWithdrawalFee(); }
+  if(amount > pool){ input.value = pool; return updateWithdrawalFee(); }
   if(type === 'ondemand' && ONDEMAND_COUNT_THIS_YEAR >= MAX_ONDEMAND_PER_YEAR){
     openModal('withdrawLimitModal');
     document.getElementById('withdrawalType').value = '';
@@ -1440,31 +1952,33 @@ function updateWithdrawalFee(){
 
 function confirmWithdrawal(){
   const type   = document.getElementById('withdrawalType').value;
+  const source = document.getElementById('withdrawSource').value || 'balance';
   const amount = Number(document.getElementById('withdrawAmount').value);
+  const pool   = poolForSource(source);
   const errMsg = document.getElementById('withdrawErrorMsg');
   try {
     if(!type)                  throw new Error('Select a withdrawal type.');
     if(!amount || amount <= 0) throw new Error('Enter a valid amount.');
-    if(amount > USER_BALANCE)  throw new Error('Insufficient balance.');
+    if(amount > pool)          throw new Error('Insufficient balance in the selected source.');
     if(type === 'ondemand'){
       if(ONDEMAND_COUNT_THIS_YEAR >= MAX_ONDEMAND_PER_YEAR){ openModal('withdrawLimitModal'); return; }
-      const half = parseFloat((USER_BALANCE / 2).toFixed(2));
-      if(amount > half) throw new Error('On-demand withdrawals cannot exceed 50% of your balance (' + fmt(half) + ').');
+      const half = parseFloat((pool / 2).toFixed(2));
+      if(amount > half) throw new Error('On-demand withdrawals cannot exceed 50% of the balance you selected (' + fmt(half) + ').');
     }
     if(USER_HAS_LOAN) throw new Error('You cannot withdraw while you have an active loan.');
-    if(USER_IS_GUARANTOR === 'true' && amount >= USER_BALANCE) throw new Error('Guarantors cannot withdraw their full balance.');
+    if(USER_IS_GUARANTOR === 'true' && amount >= USER_TOTAL) throw new Error('Guarantors cannot withdraw their full balance.');
     if(type === 'regular'){
       const d = new Date();
       if(d.getMonth() !== 11 || d.getDate() < 1 || d.getDate() > 10)
         throw new Error('Regular withdrawals are only allowed Dec 1–10.');
     }
     if(willDeactivate(type, amount)){
-      const balAfter   = Math.max(0, USER_BALANCE - amount);
+      const balAfter   = Math.max(0, USER_TOTAL - amount);
       const isOnDemand = type === 'ondemand';
       const penaltyAmt = isOnDemand ? parseFloat((amount * ONDEMAND_FEE_PERCENT / 100).toFixed(2)) : 0;
       const netAmt     = parseFloat((amount - penaltyAmt).toFixed(2));
       document.getElementById('confirmDeactivationMsg').innerHTML =
-        'This withdrawal will reduce your balance to <strong>' + fmt(balAfter) + '</strong>, ' +
+        'This withdrawal will reduce your combined balance to <strong>' + fmt(balAfter) + '</strong>, ' +
         'which is below the <strong>₦10,000 minimum</strong>. Your account will be ' +
         '<strong>automatically deactivated</strong> once processed. ' +
         'Contact the cooperative administrator to reactivate.';
@@ -1500,11 +2014,12 @@ function confirmWithdrawal(){
 
 async function proceedWithWithdrawal(){
   const type   = document.getElementById('withdrawalType').value;
+  const source = document.getElementById('withdrawSource').value || 'balance';
   const amount = Number(document.getElementById('withdrawAmount').value);
   const errMsg = document.getElementById('withdrawErrorMsg');
   closeModal('withdrawConfirmModal');
   try {
-    const res  = await fetch('/withdraw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,amount})});
+    const res  = await fetch('/withdraw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,amount,source})});
     const data = await res.json();
     if(!res.ok) throw new Error(data.message || 'Withdrawal failed.');
     const successEl = document.getElementById('withdrawSuccessMsg');
@@ -1513,10 +2028,10 @@ async function proceedWithWithdrawal(){
       if(type === 'ondemand'){
         const feeLine   = s.penaltyAmount > 0 ? 'Fee (' + s.penaltyRate + '%): <strong style="color:var(--red);">' + fmt(s.penaltyAmount) + '</strong> · ' : '';
         const netLine   = 'You receive: <strong style="color:var(--green);">' + fmt(s.phase1Amount) + '</strong> (immediate)';
-        const deactLine = data.deactivated ? '<br><br>⚠️ <strong>Account deactivated</strong> — balance below ₦10,000. Contact the administrator.' : '';
+        const deactLine = data.deactivated || data.willDeactivate ? '<br><br>⚠️ <strong>Account deactivated</strong> — combined balance below ₦10,000. Contact the administrator.' : '';
         successEl.innerHTML = 'On-demand withdrawal submitted.<br><span style="font-size:12px;color:var(--muted);line-height:1.8;">Gross: <strong>' + fmt(s.grossAmount) + '</strong> · ' + feeLine + netLine + '</span>' + deactLine;
-      } else if(data.deactivated){
-        successEl.innerHTML = 'Withdrawal submitted.<br><br>⚠️ <strong>Account deactivated</strong> — balance below ₦10,000. Contact the administrator.';
+      } else if(data.deactivated || data.willDeactivate){
+        successEl.innerHTML = 'Withdrawal submitted.<br><br>⚠️ <strong>Account deactivated</strong> — combined balance below ₦10,000. Contact the administrator.';
       } else {
         successEl.textContent = 'Request submitted — expected within 5 minutes.';
       }
@@ -1628,17 +2143,42 @@ async function submitLoanPayment(){
   const loanId = document.getElementById('loanSelect').value;
   const method = document.getElementById('loanPaymentMethod').value;
   if(!loanId || !method){ openModal('loanPaymentFailedModal'); return; }
+
   const btn = document.getElementById('submitLoanPayment');
+
+  /* ── Resolve the entered amount for whichever method was chosen ── */
+  const amount = method === 'paystack'
+    ? Number(document.getElementById('loanPaystackAmount').value)
+    : Number(document.getElementById('loanCoopAmount').value);
+
+  /* ── Block overpayment: amount must not exceed principal + interest + penalty combined ── */
+  const selectedLoan = loansData.find(l => l._id === loanId);
+  const outstanding  = selectedLoan ? Number(selectedLoan.outstandingBalance || selectedLoan.totalRepay || 0) : 0;
+
+  if(!amount || amount <= 0){
+    showError('Invalid Amount', 'Enter a valid payment amount.');
+    return;
+  }
+  if(amount > outstanding){
+    showError(
+      'Amount Too High',
+      'The amount you entered (₦' + amount.toLocaleString() + ') is more than your total amount owed ' +
+      '(₦' + outstanding.toLocaleString() + ', including principal, interest, and any penalty). ' +
+      'Please check the figure and try again.'
+    );
+    return;
+  }
+
   btn.disabled = true; btn.textContent = 'Processing…';
   try {
     if(method === 'paystack'){
-      const res  = await fetch('/loan/payment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({loanId,amount:document.getElementById('loanPaystackAmount').value})});
+      const res  = await fetch('/loan/payment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({loanId,amount})});
       const data = await res.json();
       if(data.authorization_url){ window.location.href = data.authorization_url; return; }
       throw new Error('Paystack init failed');
     }
     if(method === 'cooperative'){
-      const res = await fetch('/loan/payment/manual',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({loanId,amount:document.getElementById('loanCoopAmount').value,payerName:document.getElementById('loanPayerName').value})});
+      const res = await fetch('/loan/payment/manual',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({loanId,amount,payerName:document.getElementById('loanPayerName').value})});
       if(!res.ok) throw new Error('Manual payment failed');
       closeModal('loanPaymentModal'); openModal('loanPaymentSuccessModal');
       setTimeout(function(){ location.reload(); }, 2500);
@@ -1690,6 +2230,357 @@ document.addEventListener('click', function(e){
 });
 
 loadLoans();
+
+
+
+
+
+
+/* ── Generic error helper (used by rollover) ── */
+function showError(title, msg){
+  document.getElementById('errorModalTitle').textContent = title;
+  document.getElementById('errorModalMsg').textContent   = msg;
+  openModal('errorModal');
+}
+
+/* ══════════════════════════════════
+   ROLLOVER FLOW
+══════════════════════════════════ */
+let rolloverState = null;
+const ROLLOVER_BLOCKED = <%- user.rolloverBlocked ? 'true' : 'false' %>;
+
+async function openRolloverFlow(){
+  if(ROLLOVER_BLOCKED){
+    showError('Rollover Blocked', 'Rollover has been disabled on your account. Please settle your loan in full or contact admin to resolve this.');
+    return;
+  }
+  const btn = document.querySelector('[onclick="openRolloverFlow()"]');
+  if(btn){ btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-right:6px;font-size:11px;"></i>Loading…'; }
+  try{
+    const res  = await fetch('/club-de-star-cooperative/rollover-status');
+    const data = await res.json();
+    if(!res.ok){ showError('Rollover Unavailable', data.message || 'No active loan found.'); return; }
+    if(data.rolloverPending){
+      showError('Already Submitted', 'A rollover request is already pending admin approval.');
+      return;
+    }
+    rolloverState = data;
+    populateRolloverModal(data);
+    openModal('rolloverModal');
+  } catch(e){
+    showError('Error','Could not load rollover info. Please try again.');
+  } finally {
+    if(btn){ btn.disabled = false; btn.innerHTML = '<i class="fas fa-sync-alt" style="margin-right:6px;font-size:11px;"></i>Rollover'; }
+  }
+}
+
+function populateRolloverModal(data){
+  const principal       = Number(data.principalAmount    || 0);
+  const interest        = Number(data.interestOwed       || 0);
+  const penalty         = Number(data.totalPenalty       || 0);
+  const outstanding     = Number(data.outstandingBalance || 0);
+  const rolloverPct     = Number(data.rolloverPct        || 0);
+  const memberInterest  = Number(data.memberInterestRate || 0);
+  const newInterestRate = Number(data.newInterestRate    || 0);
+
+  document.getElementById('rv_hiddenLoanId').value          = data.loanId;
+  document.getElementById('rv_hiddenInterest').value        = interest;
+  document.getElementById('rv_hiddenPenalty').value         = penalty;
+  document.getElementById('rv_hiddenRolloverPct').value     = rolloverPct;
+  document.getElementById('rv_hiddenPrincipal').value       = principal;
+  document.getElementById('rv_hiddenMemberRate').value      = memberInterest;
+  document.getElementById('rv_hiddenNewInterestRate').value = newInterestRate;
+
+  document.getElementById('rv_principalAmt').textContent    = '₦' + principal.toLocaleString();
+  document.getElementById('rv_interestAmt').textContent     = '₦' + interest.toLocaleString();
+  document.getElementById('rv_outstandingAmt').textContent  = '₦' + outstanding.toLocaleString();
+  document.getElementById('rv_rolloverPctLabel').textContent = newInterestRate;
+
+  document.getElementById('rv_currentRateDisplay').textContent  = memberInterest + '%';
+  document.getElementById('rv_rolloverRateDisplay').textContent = '+' + rolloverPct + '%';
+  document.getElementById('rv_newRateDisplay').textContent      = newInterestRate + '%';
+
+  const hasPenalty = penalty > 0;
+  document.getElementById('rv_penaltyBreakRow').style.display   = hasPenalty ? 'flex' : 'none';
+  document.getElementById('rv_penaltyBreakAmt').textContent     = '₦' + penalty.toLocaleString();
+  document.getElementById('rv_penaltyOptionWrap').style.display = hasPenalty ? 'block' : 'none';
+  document.getElementById('rv_penaltyCheckAmt').textContent     = '₦' + penalty.toLocaleString();
+  document.getElementById('rv_payPenalty').checked              = false;
+
+  selectRolloverMethod(null);
+  document.getElementById('rv_payerName').value           = '';
+  document.getElementById('rv_error').style.display       = 'none';
+  document.getElementById('rv_summaryWrap').style.display = 'none';
+  document.getElementById('rv_submitBtn').disabled        = true;
+}
+
+function selectRolloverMethod(method){
+  document.getElementById('rv_selectedMethod').value = method || '';
+  document.getElementById('rv_methodManual').classList.toggle('selected', method === 'manual');
+  document.getElementById('rv_methodPaystack').classList.toggle('selected', method === 'paystack');
+  document.getElementById('rv_manualSection').style.display = method === 'manual' ? 'block' : 'none';
+  document.getElementById('rv_submitBtn').disabled = !method;
+  if(method){
+    document.getElementById('rv_summaryWrap').style.display = 'block';
+    updateRolloverSummary();
+  }
+}
+
+function updateRolloverSummary(){
+  const interest        = parseFloat(document.getElementById('rv_hiddenInterest').value)        || 0;
+  const penalty         = parseFloat(document.getElementById('rv_hiddenPenalty').value)         || 0;
+  const rolloverPct     = parseFloat(document.getElementById('rv_hiddenRolloverPct').value)     || 0;
+  const principal       = parseFloat(document.getElementById('rv_hiddenPrincipal').value)       || 0;
+  const newInterestRate = parseFloat(document.getElementById('rv_hiddenNewInterestRate').value) || 0;
+  const payPenalty      = document.getElementById('rv_payPenalty').checked;
+
+  const totalToPay     = interest + (payPenalty ? penalty : 0);
+  const newBase        = payPenalty ? principal : (principal + penalty);
+  const newInterestAmt = parseFloat((newBase * (newInterestRate / 100)).toFixed(2));
+  const newTotal       = parseFloat((newBase + newInterestAmt).toFixed(2));
+
+  document.getElementById('rv_payInterestLine').textContent = '₦' + interest.toLocaleString();
+
+  const penaltyPayLine = document.getElementById('rv_payPenaltyLine');
+  if(payPenalty && penalty > 0){
+    penaltyPayLine.style.display = 'flex';
+    document.getElementById('rv_payPenaltyAmt').textContent = '₦' + penalty.toLocaleString();
+  } else {
+    penaltyPayLine.style.display = 'none';
+  }
+
+  document.getElementById('rv_totalToPay').textContent     = '₦' + totalToPay.toLocaleString();
+  document.getElementById('rv_newBase').textContent        = '₦' + newBase.toLocaleString();
+  document.getElementById('rv_rolloverFeeAmt').textContent = '₦' + newInterestAmt.toLocaleString();
+  document.getElementById('rv_newTotal').textContent       = '₦' + newTotal.toLocaleString();
+  document.getElementById('rv_previewNewRate').textContent = newInterestRate + '%';
+}
+
+async function submitRolloverRequest(){
+  const btn        = document.getElementById('rv_submitBtn');
+  const errDiv     = document.getElementById('rv_error');
+  const loanId     = document.getElementById('rv_hiddenLoanId').value;
+  const interest   = parseFloat(document.getElementById('rv_hiddenInterest').value);
+  const penalty    = parseFloat(document.getElementById('rv_hiddenPenalty').value);
+  const payPenalty = document.getElementById('rv_payPenalty').checked;
+  const payerName  = document.getElementById('rv_payerName').value.trim();
+  const method     = document.getElementById('rv_selectedMethod').value;
+
+  errDiv.style.display = 'none';
+
+  if(!loanId){ errDiv.textContent = 'Invalid session. Please close and try again.'; errDiv.style.display = 'block'; return; }
+  if(!interest || interest <= 0){ errDiv.textContent = 'Interest amount is missing. Please close and try again.'; errDiv.style.display = 'block'; return; }
+  if(!method){ errDiv.textContent = 'Please select a payment method.'; errDiv.style.display = 'block'; return; }
+  if(method === 'manual' && !payerName){ errDiv.textContent = 'Please enter your name as it appears on the bank receipt.'; errDiv.style.display = 'block'; return; }
+
+  const totalToPay = interest + (payPenalty ? penalty : 0);
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-right:5px;"></i>Processing…';
+
+  try{
+    if(method === 'paystack'){
+      const initRes  = await fetch('/club-de-star-cooperative/rollover-paystack-init',{
+        method:  'POST',
+        headers: {'Content-Type':'application/json'},
+        body:    JSON.stringify({ amount: totalToPay, loanId })
+      });
+      const initData = await initRes.json();
+      if(!initRes.ok || !initData.authorization_url){
+        throw new Error(initData.message || 'Could not initiate Paystack payment.');
+      }
+      sessionStorage.setItem('pendingRollover', JSON.stringify({
+        loanId, interestAmount: interest, penaltyAmount: payPenalty ? penalty : 0,
+        payPenalty, payerName, paystackRef: initData.reference,
+      }));
+      window.location.href = initData.authorization_url;
+      return;
+    }
+
+    const res  = await fetch('/club-de-star-cooperative/rollover-request',{
+      method:  'POST',
+      headers: {'Content-Type':'application/json'},
+      body:    JSON.stringify({
+        loanId, interestAmount: interest, penaltyAmount: payPenalty ? penalty : 0,
+        payPenalty, payerName, paymentMethod: 'manual',
+      })
+    });
+    const data = await res.json();
+
+    if(res.ok && data.status){
+      const s = data.summary;
+      document.getElementById('rvs_msg').innerHTML =
+        `Paid: <strong>₦${Number(s.totalPaid).toLocaleString()}</strong> ` +
+        `(interest: ₦${Number(s.interestPaid).toLocaleString()}` +
+        `${s.penaltyPaid > 0 ? ` + penalty: ₦${Number(s.penaltyPaid).toLocaleString()}` : ''})` +
+        `<br>New loan total: <strong>₦${Number(s.newTotalRepay).toLocaleString()}</strong>` +
+        `<br>New interest rate: <strong>${Number(s.newInterestRate)}%</strong>` +
+        `<br><br>Admin will confirm your bank transfer and complete the rollover.`;
+      closeModal('rolloverModal');
+      setTimeout(() => openModal('rolloverSuccessModal'), 300);
+    } else {
+      errDiv.textContent   = data.message || 'Submission failed. Please try again.';
+      errDiv.style.display = 'block';
+    }
+  } catch(e){
+    errDiv.textContent   = e.message || 'Network error. Please try again.';
+    errDiv.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-paper-plane" style="margin-right:5px;font-size:11px;"></i>Submit Rollover Request';
+  }
+}
+
+/* ── Handle Paystack return ── */
+(function checkPaystackReturn(){
+  const pending = sessionStorage.getItem('pendingRollover');
+  if(!pending) return;
+  const params = new URLSearchParams(window.location.search);
+  const ref    = params.get('reference') || params.get('ref') || params.get('trxref');
+  if(!ref) return;
+  sessionStorage.removeItem('pendingRollover');
+  const data = JSON.parse(pending);
+  fetch('/club-de-star-cooperative/rollover-request',{
+    method:  'POST',
+    headers: {'Content-Type':'application/json'},
+    body:    JSON.stringify({ ...data, paymentMethod: 'paystack', paystackRef: ref })
+  }).then(r => r.json()).then(d => {
+    if(d.status){
+      const s = d.summary;
+      document.getElementById('rvs_msg').innerHTML =
+        `Paid via Paystack: <strong>₦${Number(s.totalPaid).toLocaleString()}</strong>` +
+        `<br>New loan total: <strong>₦${Number(s.newTotalRepay).toLocaleString()}</strong>` +
+        `<br>New interest rate: <strong>${Number(s.newInterestRate)}%</strong>` +
+        `<br><br>Admin will complete your rollover shortly.`;
+      openModal('rolloverSuccessModal');
+    }
+  }).catch(() => {});
+})();
+
+
+
+
+
+
+
+
+
+
+/* ══════════════════════════════════
+   LIQUIDATION FLOW
+══════════════════════════════════ */
+let liquidationState = null;
+
+async function openLiquidationFlow(){
+  const source = document.getElementById('liqSource')?.value || 'balance';
+  openModal('liquidationModal');
+  document.getElementById('liq_loading').style.display = 'block';
+  document.getElementById('liq_content').style.display = 'none';
+  document.getElementById('liq_submitBtn').style.display = 'none';
+  document.getElementById('liq_error').style.display = 'none';
+
+  try{
+    const res  = await fetch('/club-de-star-cooperative/liquidation-status?source=' + encodeURIComponent(source));
+    const data = await res.json();
+    if(!res.ok){
+      document.getElementById('liq_loading').style.display = 'none';
+      document.getElementById('liq_error').textContent = data.message || 'No active loan found.';
+      document.getElementById('liq_error').style.display = 'block';
+      return;
+    }
+    liquidationState = data;
+    populateLiquidationModal(data);
+  } catch(e){
+    document.getElementById('liq_loading').style.display = 'none';
+    document.getElementById('liq_error').textContent = 'Could not load liquidation info. Please try again.';
+    document.getElementById('liq_error').style.display = 'block';
+  }
+}
+
+function populateLiquidationModal(data){
+  document.getElementById('liq_loading').style.display = 'none';
+  document.getElementById('liq_content').style.display = 'block';
+
+  document.getElementById('liq_hiddenLoanId').value = data.loanId;
+  document.getElementById('liq_principal').textContent = '₦' + data.principal.toLocaleString();
+  document.getElementById('liq_interest').textContent  = '₦' + data.interest.toLocaleString();
+  document.getElementById('liq_total').textContent     = '₦' + data.outstanding.toLocaleString();
+
+  const sourceLabel = data.source === 'both' ? 'balance + ROI' : data.source === 'roi' ? 'ROI' : 'savings';
+  document.getElementById('liq_balBeforeLabel').textContent = 'Available balance (' + sourceLabel + ')';
+  document.getElementById('liq_balBefore').textContent = '₦' + Number(data.available || 0).toLocaleString();
+
+  const penaltyRow = document.getElementById('liq_penaltyRow');
+  if(data.penalty > 0){
+    penaltyRow.style.display = 'flex';
+    document.getElementById('liq_penalty').textContent = '+₦' + data.penalty.toLocaleString();
+  } else {
+    penaltyRow.style.display = 'none';
+  }
+
+  const ineligibleBox   = document.getElementById('liq_ineligibleBox');
+  const deactivateWarn  = document.getElementById('liq_deactivateWarn');
+  const submitBtn       = document.getElementById('liq_submitBtn');
+  const balAfterEl      = document.getElementById('liq_balAfter');
+
+  if(!data.eligible){
+    ineligibleBox.style.display = 'block';
+    document.getElementById('liq_shortfallMsg').textContent =
+      'Your ' + sourceLabel + ' balance (₦' + Number(data.available || 0).toLocaleString() + ') is short by ₦' +
+      Number(data.shortfall || 0).toLocaleString() + ' of the ₦' + data.outstanding.toLocaleString() + ' owed.';
+    deactivateWarn.style.display = 'none';
+    balAfterEl.textContent = '—';
+    submitBtn.style.display = 'none';
+  } else {
+    ineligibleBox.style.display = 'none';
+    balAfterEl.textContent = '₦' + Number(data.combinedAfter || 0).toLocaleString();
+    deactivateWarn.style.display = data.willDeactivate ? 'flex' : 'none';
+    submitBtn.style.display = 'inline-block';
+    submitBtn.disabled = false;
+  }
+}
+
+function submitLiquidation(){
+  if(!liquidationState || !liquidationState.eligible) return;
+  const sourceLabel = liquidationState.source === 'both' ? 'balance and ROI' : liquidationState.source === 'roi' ? 'ROI' : 'savings';
+  document.getElementById('liqConfirmMsg').textContent =
+    '₦' + liquidationState.outstanding.toLocaleString() + ' will be deducted from your ' + sourceLabel + ' immediately' +
+    (liquidationState.willDeactivate ? ', your account will be deactivated (combined balance falls below ₦10,000),' : '') +
+    ' and your loan will be marked as fully repaid.';
+  closeModal('liquidationModal');
+  openModal('liquidationConfirmModal');
+}
+
+async function proceedWithLiquidation(){
+  closeModal('liquidationConfirmModal');
+  const source  = document.getElementById('liqSource')?.value || 'balance';
+  const failMsg = document.getElementById('liqFailedMsg');
+  try{
+    const res  = await fetch('/loan/liquidate', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ source })
+    });
+    const data = await res.json();
+    if(!res.ok || !data.success){
+      failMsg.textContent = data.message || 'Could not complete liquidation.';
+      openModal('liquidationFailedModal');
+      return;
+    }
+    const s = data.summary;
+    document.getElementById('liqSuccessMsg').innerHTML =
+      'Liquidated <strong>₦' + s.totalLiquidated.toLocaleString() + '</strong> ' +
+      '(principal ₦' + s.principal.toLocaleString() + ' + interest ₦' + s.interest.toLocaleString() +
+      (s.penalty > 0 ? ' + penalty ₦' + s.penalty.toLocaleString() : '') + ').' +
+      (s.balanceUsed > 0 ? '<br>From savings: <strong>₦' + s.balanceUsed.toLocaleString() + '</strong>' : '') +
+      (s.roiUsed > 0 ? '<br>From ROI: <strong>₦' + s.roiUsed.toLocaleString() + '</strong>' : '') +
+      (s.deactivated ? '<br><br>⚠️ <strong>Account deactivated</strong> — combined balance below ₦10,000. Contact the administrator.' : '');
+    openModal('liquidationSuccessModal');
+  } catch(e){
+    failMsg.textContent = 'Network error. Please try again.';
+    openModal('liquidationFailedModal');
+  }
+}
 </script>
 
 
@@ -1754,6 +2645,45 @@ loadLoans();
 
     resetTimers(); // start on page load
 })();
+
+
+
+async function castPollVote(pollId, choice, btn){
+  const card = document.querySelector('.poll-card[data-poll-id="' + pollId + '"]');
+  const actionsWrap = card.querySelector('.poll-actions');
+  actionsWrap.querySelectorAll('button').forEach(b => b.disabled = true);
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+  try {
+    const res  = await fetch('/cds-cooperative/polls/' + pollId + '/vote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ choice })
+    });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.message || 'Vote failed.');
+
+    const total       = data.totalVotes || 0;
+    const supportPct  = total > 0 ? Math.round((data.supportCount / total) * 100) : 0;
+    const againstPct  = total > 0 ? 100 - supportPct : 0;
+
+    card.querySelector('.poll-votebar-support').style.width = supportPct + '%';
+    card.querySelector('.poll-votebar-against').style.width = againstPct + '%';
+    card.querySelector('.support-label').innerHTML = 'Support <strong>' + data.supportCount + '</strong> (' + supportPct + '%)';
+    card.querySelector('.against-label').innerHTML = 'Against <strong>' + data.againstCount + '</strong> (' + againstPct + '%)';
+
+    actionsWrap.outerHTML =
+      '<div class="poll-voted-tag ' + choice + '"><i class="fas fa-check-circle"></i> You voted: ' +
+      (choice === 'support' ? 'Support' : 'Against') + '</div>';
+  } catch(e){
+    actionsWrap.querySelectorAll('button').forEach(b => b.disabled = false);
+    btn.innerHTML = choice === 'support'
+      ? '<i class="fas fa-thumbs-up"></i> Support'
+      : '<i class="fas fa-thumbs-down"></i> Against';
+    alert(e.message);
+  }
+}
+
 </script>
 </body>
 </html>

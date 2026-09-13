@@ -536,16 +536,19 @@ button,input,select,textarea{font-family:inherit;}
 
   const now2 = new Date();
   const joinDate = new Date(user.createdAt);
-  const isEligibleForLoan = (unit, value) => {
-    if (unit === "daily") return true;
-    let elapsed;
-    switch(unit) {
-      case "weeks":  elapsed = Math.floor((now2 - joinDate) / (1000*60*60*24*7)); break;
-      case "months": elapsed = (now2.getFullYear() - joinDate.getFullYear()) * 12 + (now2.getMonth() - joinDate.getMonth()); break;
-      default: elapsed = 0;
-    }
-    return elapsed >= value;
-  };
+const isEligibleForLoan = (unit, value) => {
+  if (unit === "daily") return true;
+  let elapsed;
+  switch(unit) {
+    case "minutes": elapsed = Math.floor((now2 - joinDate) / (1000*60)); break;
+    case "hours":   elapsed = Math.floor((now2 - joinDate) / (1000*60*60)); break;
+    case "days":    elapsed = Math.floor((now2 - joinDate) / (1000*60*60*24)); break;
+    case "weeks":   elapsed = Math.floor((now2 - joinDate) / (1000*60*60*24*7)); break;
+    case "months":  elapsed = (now2.getFullYear() - joinDate.getFullYear()) * 12 + (now2.getMonth() - joinDate.getMonth()); break;
+    default: elapsed = 0;
+  }
+  return elapsed >= value;
+};
   const eligibleLoan = loanSettings.find(ls => ls.status === "active" && isEligibleForLoan(ls.eligibilityUnit, ls.eligibilityValue));
   const canApply = !!eligibleLoan && !loan;
 
@@ -959,10 +962,11 @@ button,input,select,textarea{font-family:inherit;}
         <div class="form-group">
           <label class="form-label">Amount (₦)</label>
           <input type="number" name="amount" id="paymentAmount" class="form-control"
-                 value="<%= loan ? Math.ceil((loan.outstandingBalance || loan.totalRepay) / 12) : 0 %>"
-                 min="<%= loan ? Math.ceil((loan.outstandingBalance || loan.totalRepay) / 12) : 0 %>"
-                 max="<%= loan ? (loan.outstandingBalance || loan.totalRepay) : 0 %>" required>
-          <div class="form-hint">Minimum: ₦<%= loan ? Math.ceil((loan.outstandingBalance || loan.totalRepay) / 12).toLocaleString() : '0' %></div>
+              value="<%= loan ? Math.ceil(loan.outstandingBalance || loan.totalRepay) : 0 %>"
+              min="<%= loan ? Math.ceil((loan.outstandingBalance || loan.totalRepay) / 12) : 0 %>"
+              max="<%= loan ? (loan.outstandingBalance || loan.totalRepay) : 0 %>"
+              oninput="checkPaymentAmount(this)" required>
+            <div class="form-hint" id="paymentAmountHint">Full amount owed: ₦<%= loan ? Math.ceil(loan.outstandingBalance || loan.totalRepay).toLocaleString() : '0' %> · Minimum: ₦<%= loan ? Math.ceil((loan.outstandingBalance || loan.totalRepay) / 12).toLocaleString() : '0' %></div>
         </div>
         <input type="hidden" name="loanId" value="<%= loan ? loan._id : '' %>">
         <div class="modal-warn" style="margin-bottom:0;">
@@ -1869,6 +1873,59 @@ window.addEventListener('load', function(){
 
     resetTimers(); // start on page load
 })();
+
+
+
+
+
+
+
+/* Server-rendered ceiling: principal + interest + any outstanding penalty, all together */
+const OUTSTANDING_BALANCE = <%- loan ? (loan.outstandingBalance || loan.totalRepay) : 0 %>;
+
+function checkPaymentAmount(input){
+  const hint = document.getElementById('paymentAmountHint');
+  const val  = parseFloat(input.value);
+
+  if(val > OUTSTANDING_BALANCE){
+    input.classList.add('input-error');
+    hint.textContent = '⚠ This exceeds your total amount owed (₦' + OUTSTANDING_BALANCE.toLocaleString() + '). Please check the figure.';
+    hint.classList.add('hint-error');
+  } else {
+    input.classList.remove('input-error');
+    hint.textContent = 'Minimum: ₦' + Math.ceil(OUTSTANDING_BALANCE / 12).toLocaleString();
+    hint.classList.remove('hint-error');
+  }
+}
+
+async function submitLoanPayment(){
+  const amount = parseFloat(document.getElementById('paymentAmount').value);
+  const loanId = document.querySelector('#loanPaymentForm input[name="loanId"]').value;
+
+  if(!amount || amount <= 0){
+    showError('Invalid Amount','Enter a valid payment amount.');
+    return;
+  }
+
+  /* ── Block overpayment: amount must not exceed principal + interest + penalty combined ── */
+  if(amount > OUTSTANDING_BALANCE){
+    showError(
+      'Amount Too High',
+      'The amount you entered (₦' + amount.toLocaleString() + ') is more than your total amount owed ' +
+      '(₦' + OUTSTANDING_BALANCE.toLocaleString() + ', including principal, interest, and any penalty). ' +
+      'Please check the figure and try again.'
+    );
+    return;
+  }
+
+  try{
+    const res    = await fetch('/loan/payment',{ method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ amount, loanId })});
+    const result = await res.json();
+    if(result.authorization_url){ window.location.href = result.authorization_url; return; }
+    if(result.status){ closeModal('paymentModal'); setTimeout(() => location.reload(), 1500); }
+    else throw new Error(result.message || 'Payment failed.');
+  } catch(e){ showError('Payment Failed', e.message); }
+}
 </script>
 </body>
 </html>

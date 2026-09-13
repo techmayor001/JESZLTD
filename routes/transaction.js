@@ -47,7 +47,10 @@ router.post("/deposit/init", async (req, res) => {
     });
 
     const data = await paystackRes.json();
-    if (!data.status || !data.data) throw new Error("Failed to initialize payment with Paystack.");
+    if (!data.status || !data.data) {
+      console.error("Paystack rejected the request:", data); // <-- add this
+      throw new Error(data.message || "Failed to initialize payment with Paystack.");
+    }
 
     await Payment.create({
       user:        user._id,
@@ -220,6 +223,28 @@ router.post("/loan/payment", async (req, res) => {
       return res.status(400).json({ status: false, message: "Loan ID is required." });
     }
 
+    // ── Fetch loan and enforce ceiling BEFORE initializing Paystack ──────────
+    const loan = await Loan.findOne({
+      _id:    loanId,
+      user:   user._id,
+      status: { $in: ["approved", "overdue"] }
+    });
+
+    if (!loan) {
+      return res.status(404).json({ status: false, message: "Loan not found or inactive." });
+    }
+
+    // Total owed = principal + interest + any outstanding penalty, all together
+    const totalOwed = Number(loan.outstandingBalance || loan.totalRepay || 0);
+    const requestedAmount = Number(amount);
+
+    if (requestedAmount > totalOwed) {
+      return res.status(400).json({
+        status: false,
+        message: `The amount entered (₦${requestedAmount.toLocaleString()}) is more than your total amount owed (₦${totalOwed.toLocaleString()}, including principal, interest, and any penalty). Please check the figure and try again.`
+      });
+    }
+
     const paystackRes = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST",
       headers: {
@@ -228,23 +253,17 @@ router.post("/loan/payment", async (req, res) => {
       },
       body: JSON.stringify({
         email: user.email,
-        amount: amount * 100,
-        metadata: { userId: user._id, loanId, type: "loan repayment" },
+        amount: requestedAmount * 100,
+        metadata: { userId: user._id, loanId, amount: requestedAmount * 100, type: "loan repayment" },
         callback_url: `${process.env.BASE_URL}/loan/verify`,
       }),
     });
 
-    const data = await paystackRes.json();
-    if (!data.status || !data.data) throw new Error("Failed to initialize payment with Paystack.");
-
-    await Payment.create({
-      user: user._id,
-      email: user.email,
-      loanId, // <-- save loanId here
-      amount: amount * 100,
-      reference: data.data.reference,
-      status: "pending",
-    });
+  const data = await paystackRes.json();
+if (!data.status || !data.data) {
+  console.error("Paystack rejected the request:", data);
+  throw new Error(data.message || "Failed to initialize payment with Paystack.");
+}
 
     res.json({ status: true, authorization_url: data.data.authorization_url });
   } catch (err) {
@@ -269,23 +288,29 @@ router.get("/loan/verify", async (req, res) => {
     );
 
     const data = await verifyRes.json();
-    if (!data.status || !data.data)
+
+    if (!data.status || !data.data || data.data.status !== "success")
       return res.redirect("/cds-cooperative/dashboard?loan=failed");
 
-    const payment = await Payment.findOne({ reference }).populate("user");
-    if (!payment)
-      return res.redirect("/cds-cooperative/dashboard?loan=not-found");
-
-    // 🔒 Prevent double execution
-    if (payment.status === "paid")
+    const existingPayment = await Payment.findOne({ reference });
+    if (existingPayment)
       return res.redirect("/cds-cooperative/dashboard?loan=success");
 
-    payment.status = data.data.status === "success" ? "paid" : "failed";
-    payment.paystackResponse = data.data;
-    await payment.save();
-
-    if (payment.status !== "paid")
+    const { userId, loanId, amount: metaAmount } = data.data.metadata || {};
+    if (!userId || !loanId || !metaAmount)
       return res.redirect("/cds-cooperative/dashboard?loan=failed");
+
+    const payment = await Payment.create({
+      user: userId,
+      email: data.data.customer?.email,
+      loanId,
+      amount: metaAmount,
+      reference,
+      status: "paid",
+      paystackResponse: data.data,
+    });
+
+    await payment.populate("user");
 
     // ===== FETCH LOAN =====
     const loan = await Loan.findOne({
@@ -298,28 +323,44 @@ router.get("/loan/verify", async (req, res) => {
 
     const paidAmount = payment.amount / 100;
 
-    // =========================================================
-    // SPLIT paidAmount into loan portion and penalty portion
-    //
-    // paidAmount may contain both — e.g. user pays 642.97 to
-    // clear a loan where totalRepay=618 and totalPenalty=24.97.
-    //
-    //   loanPortion    = Math.min(paidAmount, totalRepay)  → 618
-    //   penaltyPortion = paidAmount - loanPortion          → 24.97
-    //
-    // For a partial payment (e.g. user pays 300):
-    //   loanPortion    = 300
-    //   penaltyPortion = 0   (penalty only recorded on full clearance)
-    // =========================================================
+    const owedPenalty = Number(loan.totalPenalty || 0);
+    const totalOwedAtPaymentTime = parseFloat((loan.totalRepay + owedPenalty).toFixed(2));
 
     const loanPortion    = Math.min(paidAmount, loan.totalRepay);
-    const penaltyPortion = parseFloat((paidAmount - loanPortion).toFixed(2));
+    const penaltyPortion = Math.min(
+      parseFloat((paidAmount - loanPortion).toFixed(2)),
+      owedPenalty
+    );
+    const overpaidAmount = parseFloat((paidAmount - loanPortion - penaltyPortion).toFixed(2));
 
     // Reduce balances
     loan.totalRepay         = parseFloat((loan.totalRepay - loanPortion).toFixed(2));
-    loan.outstandingBalance = Math.max(parseFloat(((loan.outstandingBalance || 0) - loanPortion).toFixed(2)), 0);
+    loan.outstandingBalance = Math.max(parseFloat(((loan.outstandingBalance || 0) - loanPortion - penaltyPortion).toFixed(2)), 0);
     loan.paidAmount         = parseFloat(((loan.paidAmount || 0) + loanPortion).toFixed(2));
     loan.amount              = Math.max(parseFloat(((loan.amount || 0) - loanPortion).toFixed(2)), 0);
+    loan.totalPenalty       = Math.max(parseFloat((owedPenalty - penaltyPortion).toFixed(2)), 0);
+
+    // ── Flag any genuine overpayment for admin review — do NOT auto-credit it anywhere ──
+    if (overpaidAmount > 0) {
+      loan.overpaymentFlag = true;
+      loan.overpaymentAmount = parseFloat(((loan.overpaymentAmount || 0) + overpaidAmount).toFixed(2));
+
+      await AdminActionLog.create({
+        admin:       null,
+        adminRole:   "system",
+        actionType:  "loan_overpayment_detected",
+        targetUser:  payment.user._id,
+        targetModel: "Loan",
+        targetId:    loan._id,
+        description: `Member ${payment.user.firstName} ${payment.user.lastName} paid ₦${paidAmount.toLocaleString()} against a total owed of ₦${totalOwedAtPaymentTime.toLocaleString()} — excess of ₦${overpaidAmount.toLocaleString()} requires manual review.`,
+        status: "flagged",
+        meta: { reference, paidAmount, totalOwedAtPaymentTime, overpaidAmount }
+      });
+
+      console.warn(
+        `⚠️ Overpayment detected → ₦${overpaidAmount} on Loan ${loan._id} by ${payment.user.email}. Flagged for admin review, not auto-credited.`
+      );
+    }
 
     // =========================================================
     // COMPANY LEDGER — loan portion only (base repayment)
@@ -333,7 +374,7 @@ router.get("/loan/verify", async (req, res) => {
     if (!existingLedger) {
       await CompanyLedger.create({
         type:        "loan_repayment",
-        amount:      loanPortion,        // e.g. 618 — never includes penalty
+        amount:      loanPortion,
         direction:   "in",
         relatedUser: payment.user._id,
         relatedLoan: loan._id,
@@ -354,30 +395,18 @@ router.get("/loan/verify", async (req, res) => {
 
     // =========================================================
     // FULLY CLEARED → record penalty portion separately
-    //
-    // penaltyPortion comes from the split above (paidAmount - loanPortion).
-    // As a safety fallback we also cross-check against loan.totalPenalty.
-    //
-    // Company ledger for this loan (using your example data):
-    //   loan_repayment  →  618      ✅
-    //   penalty_income  →   24.97   ✅
-    //                     ──────
-    //   Total           →  642.97   ✅  matches paidAmount exactly
+    // (only the amount actually owed as penalty — never inflated
+    // by leftover overpayment)
     // =========================================================
 
     if (loan.totalRepay === 0) {
 
-      // Use the split amount; fall back to cron-tracked totalPenalty if needed
-      const penaltyProfit = penaltyPortion > 0
-        ? penaltyPortion
-        : (loan.totalPenalty || (loan.penaltyHistory || []).reduce((sum, p) => sum + (p.penaltyAmount || 0), 0));
-
-      if (penaltyProfit > 0) {
+      if (penaltyPortion > 0) {
 
         const extraCharge = await ExtraCharge.create({
           member:      payment.user._id,
           chargeType:  "loan-penalty",
-          amount:      penaltyProfit,
+          amount:      penaltyPortion,
           relatedLoan: loan._id,
           reason:      "Overdue penalty settlement",
           status:      "paid",
@@ -386,7 +415,7 @@ router.get("/loan/verify", async (req, res) => {
 
         await CompanyLedger.create({
           type:        "penalty_income",
-          amount:      penaltyProfit,
+          amount:      penaltyPortion,
           direction:   "in",
           relatedLoan: loan._id,
           relatedUser: payment.user._id,
@@ -421,7 +450,6 @@ router.get("/loan/verify", async (req, res) => {
     return res.redirect("/cds-cooperative/dashboard?loan=failed");
   }
 });
-
 
 router.post("/loan/payment/manual", async (req, res) => {
   try {

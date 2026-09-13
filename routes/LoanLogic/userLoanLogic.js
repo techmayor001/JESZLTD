@@ -11,6 +11,8 @@ const Transaction = require("../../models/Transaction");
 const CompanyLedger = require("../../models/CompanyLedger");
 const CompanyAccount = require("../../models/companyRoiSchema");
 const Role = require("../../models/Role");
+const Account = require("../../models/Account");
+const Withdrawal = require("../../models/Withdrawal");
 
 
 
@@ -730,4 +732,294 @@ router.post('/club-de-star-cooperative/guarantorRequest/decline', async (req, re
     }
 });
 
+
+
+
+
+
+
+
+
+const MIN_BALANCE = 10_000;
+
+function calculateLoanOutstanding(loan) {
+  // ...unchanged, same as your original function...
+  const principal = Number(loan.amount || 0);
+  const totalRepay = Number(loan.totalRepay || 0);
+  const penaltyRate = Number(loan.penaltyPercentage || 0);
+
+  let penalty = 0;
+  const isOverdue = loan.status === "overdue" ||
+    (loan.dueDate && new Date() > new Date(loan.dueDate));
+
+  if (isOverdue && loan.dueDate && penaltyRate > 0) {
+    const msPerDay = 1000 * 60 * 60 * 24;
+    const daysOverdue = Math.max(
+      0,
+      Math.floor((Date.now() - new Date(loan.dueDate).getTime()) / msPerDay)
+    );
+    penalty = parseFloat(((totalRepay * penaltyRate) / 100 * daysOverdue).toFixed(2));
+  } else if (loan.totalPenalty) {
+    penalty = Number(loan.totalPenalty);
+  }
+
+  const outstanding = Number(loan.outstandingBalance || (totalRepay + penalty)) || 0;
+
+  return {
+    principal,
+    interest: parseFloat((totalRepay - principal).toFixed(2)),
+    penalty,
+    outstanding: parseFloat(outstanding.toFixed(2)),
+    isOverdue,
+  };
+}
+
+/* ─── STATUS (preview) ─── */
+router.get("/club-de-star-cooperative/liquidation-status", async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const source = req.query.source || "balance"; // "balance" | "roi" | "both"
+
+    if (!["balance", "roi", "both"].includes(source)) {
+      return res.status(400).json({ message: "Invalid liquidation source" });
+    }
+
+    const user = await User.findById(userId).populate("account");
+    if (!user || !user.account) {
+      return res.status(404).json({ message: "User account not found" });
+    }
+
+    const loan = await Loan.findOne({
+      user: userId,
+      status: { $in: ["approved", "overdue"] },
+    });
+
+    if (!loan) {
+      return res.status(400).json({ message: "No active loan found." });
+    }
+
+    const balance = Number(user.account.balance || 0);
+    const roi     = Number(user.account.accumulativeROI || 0);
+    const totalPool = parseFloat((balance + roi).toFixed(2));
+
+    const available =
+      source === "balance" ? balance :
+      source === "roi"     ? roi     :
+      totalPool;
+
+    const { principal, interest, penalty, outstanding, isOverdue } =
+      calculateLoanOutstanding(loan);
+
+    const eligible = available >= outstanding;
+    const combinedAfter = eligible ? parseFloat((totalPool - outstanding).toFixed(2)) : null;
+
+    return res.status(200).json({
+      loanId: loan._id,
+      principal,
+      interest,
+      penalty,
+      outstanding,
+      source,
+      balance,
+      roi,
+      totalPool,
+      available,
+      eligible,
+      shortfall: eligible ? 0 : parseFloat((outstanding - available).toFixed(2)),
+      combinedAfter,
+      willDeactivate: eligible ? combinedAfter < MIN_BALANCE : false,
+      isOverdue,
+    });
+  } catch (err) {
+    console.error("Liquidation status error:", err);
+    return res.status(500).json({ message: "Could not load liquidation info." });
+  }
+});
+
+/* ─── LIQUIDATE (action) ─── */
+router.post("/loan/liquidate", async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const source = req.body.source || "balance";
+
+    if (!["balance", "roi", "both"].includes(source)) {
+      return res.status(400).json({ message: "Invalid liquidation source" });
+    }
+
+    const user = await User.findById(userId).populate("account");
+    if (!user || !user.account) {
+      return res.status(404).json({ message: "User account not found" });
+    }
+
+    const loan = await Loan.findOne({
+      user: userId,
+      status: { $in: ["approved", "overdue"] },
+    });
+
+    if (!loan) {
+      return res.status(400).json({ message: "You have no active loan to liquidate" });
+    }
+
+    const account = user.account;
+    const balance = Number(account.balance || 0);
+    const roi     = Number(account.accumulativeROI || 0);
+    const totalPool = parseFloat((balance + roi).toFixed(2));
+
+    const available =
+      source === "balance" ? balance :
+      source === "roi"     ? roi     :
+      totalPool;
+
+    const { principal, interest, penalty, outstanding, isOverdue } =
+      calculateLoanOutstanding(loan);
+
+    if (available < outstanding) {
+      const shortfall = parseFloat((outstanding - available).toFixed(2));
+      return res.status(400).json({
+        eligible: false,
+        message:
+          `Insufficient ${source === "both" ? "combined balance" : source === "roi" ? "ROI" : "savings"} to liquidate this loan. ` +
+          `Available (₦${available.toLocaleString()}) is short by ₦${shortfall.toLocaleString()} ` +
+          `of the total amount owed (₦${outstanding.toLocaleString()}, including ` +
+          `principal, interest${penalty > 0 ? ", and penalty" : ""}).`,
+        summary: { available, outstanding, shortfall, principal, interest, penalty, source },
+      });
+    }
+
+    /* Split deduction — balance first, spill into ROI for "both" */
+    let balanceUsed = 0;
+    let roiUsed     = 0;
+
+    if (source === "balance") {
+      balanceUsed = outstanding;
+    } else if (source === "roi") {
+      roiUsed = outstanding;
+    } else {
+      balanceUsed = Math.min(outstanding, balance);
+      roiUsed     = parseFloat((outstanding - balanceUsed).toFixed(2));
+    }
+
+    const combinedAfter  = parseFloat((totalPool - outstanding).toFixed(2));
+    const willDeactivate = combinedAfter < MIN_BALANCE;
+
+    const updateQuery = { _id: account._id };
+    if (balanceUsed > 0) updateQuery.balance = { $gte: balanceUsed };
+    if (roiUsed > 0)     updateQuery.accumulativeROI = { $gte: roiUsed };
+
+    const incFields = {};
+    if (balanceUsed > 0) incFields.balance = -balanceUsed;
+    if (roiUsed > 0)     incFields.accumulativeROI = -roiUsed;
+
+    const updatedAccount = await Account.findOneAndUpdate(
+      updateQuery,
+      { $inc: incFields },
+      { new: true }
+    );
+
+    if (!updatedAccount) {
+      return res.status(400).json({
+        message:
+          "Insufficient balance. A concurrent transaction may have changed your balance — please try again.",
+      });
+    }
+
+    let updatedLoan;
+    try {
+      updatedLoan = await Loan.findByIdAndUpdate(
+        loan._id,
+        {
+          status: "repaid",
+          outstandingBalance: 0,
+          repaidAt: new Date(),
+          repaymentMethod: "liquidation",
+        },
+        { new: true }
+      );
+      if (!updatedLoan) throw new Error("Loan not found during liquidation");
+    } catch (loanErr) {
+      // refund whichever fields were actually debited
+      const refundInc = {};
+      if (balanceUsed > 0) refundInc.balance = balanceUsed;
+      if (roiUsed > 0)     refundInc.accumulativeROI = roiUsed;
+      await Account.findByIdAndUpdate(account._id, { $inc: refundInc });
+      console.error("Liquidation loan-close failed, refunded account:", loanErr);
+      return res.status(500).json({
+        message: "Liquidation could not be completed. Nothing was deducted — please try again.",
+      });
+    }
+
+    const reference = `LIQ-${crypto.randomUUID()}`;
+
+    const withdrawal = await Withdrawal.create({
+      user: userId,
+      amount: outstanding,
+      reference,
+      bankName: user.bankDetails?.bankName || "N/A",
+      accountName: user.bankDetails?.accountName || "N/A",
+      accountNumber: user.bankDetails?.accountNumber || "N/A",
+      type: "liquidation",
+      source,                 // NEW
+      balanceDeducted: balanceUsed,  // NEW
+      roiDeducted: roiUsed,          // NEW
+      penaltyRate: 0,
+      penaltyAmount: 0,
+      netAmount: outstanding,
+      payoutType: "immediate",
+      phase1Amount: outstanding,
+      phase2Amount: 0,
+      triggeredDeactivation: willDeactivate,
+      status: "success",
+      processedAt: new Date(),
+      loanLiquidated: loan._id,
+      liquidationBreakdown: { principal, interest, penalty, source, balanceUsed, roiUsed },
+    });
+
+    const transaction = await Transaction.create({
+      user: userId,
+      type: "loan_repayment",
+      amount: outstanding,
+      status: "successful",
+      method: "liquidation",
+      reference,
+      description:
+        `Loan liquidated from ${source === "both" ? "balance + ROI" : source} — principal ₦${principal.toLocaleString()} + ` +
+        `interest ₦${interest.toLocaleString()}` +
+        `${penalty > 0 ? ` + penalty ₦${penalty.toLocaleString()}` : ""} = ` +
+        `₦${outstanding.toLocaleString()} debited.`,
+    });
+
+    if (willDeactivate) {
+      await User.findByIdAndUpdate(userId, { status: "inactive" });
+    }
+
+    return res.status(200).json({
+      eligible: true,
+      success: true,
+      message: willDeactivate
+        ? "Loan liquidated successfully. Your account has been deactivated as your combined balance is now below ₦10,000."
+        : "Loan liquidated successfully.",
+      withdrawalId: withdrawal._id,
+      transactionId: transaction._id,
+      summary: {
+        principal,
+        interest,
+        penalty,
+        totalLiquidated: outstanding,
+        source,
+        balanceUsed,
+        roiUsed,
+        balanceAfter: parseFloat((balance - balanceUsed).toFixed(2)),
+        roiAfter:     parseFloat((roi - roiUsed).toFixed(2)),
+        combinedAfter,
+        deactivated: willDeactivate,
+        wasOverdue: isOverdue,
+      },
+    });
+  } catch (err) {
+    console.error("Liquidation Error:", err);
+    return res.status(500).json({
+      message: err.message || "Unable to process liquidation",
+    });
+  }
+});
 module.exports = router;

@@ -14,7 +14,7 @@ const operatingLedgerSchema = new Schema({
       "other_income",
 
       // ── Expenses ────────────────────────
-      "staff_payment",     // meta: { staffName, staffRole, paymentPeriod }
+      "staff_payment",     
       "expense",
       "manual_debit",
       "other_expense"

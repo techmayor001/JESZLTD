@@ -12,6 +12,8 @@ const Account = require("../models/Account");
 const Payment = require("../models/Payment");
 const Transaction = require("../models/Transaction");
 const CompanyROI = require("../models/companyRoiSchema");
+const Approval = require("../models/Approval");
+const Poll = require("../models/Poll");
 
 
 const KiddiesTransaction = require("../models/Kiddies/kiddiesTransaction");
@@ -726,6 +728,60 @@ async function sendWelcomeEmail({ email, firstName, membershipID, memberTypeName
   }
 }
 
+async function sendReferralBonusEmail({ email, firstName, referredName, bonusAmount, membershipID, dashboardUrl }) {
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "api-key": process.env.BREVO_API_KEY,
+    },
+    body: JSON.stringify({
+      sender: {
+        name: process.env.BREVO_SENDER_NAME || "Club De Stars Cooperative",
+        email: process.env.BREVO_SENDER_EMAIL,
+      },
+      to: [{ email }],
+      subject: `🎉 You've earned a ₦${bonusAmount.toLocaleString()} Referral Bonus!`,
+      htmlContent: `
+        <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:32px 24px;background:#f8fafc;">
+          <div style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);border-radius:16px;padding:28px;text-align:center;">
+            <h1 style="color:#fff;font-size:20px;margin:0;">CLUB DE STARS</h1>
+            <p style="color:#dbeafe;font-size:12px;margin:4px 0 0;">Multipurpose Cooperative Society Ltd</p>
+          </div>
+          <div style="background:#fff;border-radius:16px;padding:28px;margin-top:16px;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+            <h2 style="color:#111827;font-size:18px;margin:0 0 12px;">
+              🎉 Nice one, ${firstName || "there"}!
+            </h2>
+            <p style="color:#4b5563;font-size:14px;line-height:1.6;">
+              ${referredName} joined Club De Stars using your referral, and their membership has now been approved. As a thank-you, we've credited your account with a referral bonus.
+            </p>
+            <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:18px;margin:20px 0;text-align:center;">
+              <p style="color:#6b7280;font-size:12px;margin:0 0 4px;text-transform:uppercase;letter-spacing:.05em;">Bonus Credited</p>
+              <p style="color:#1d4ed8;font-size:28px;font-weight:800;margin:0;">₦${bonusAmount.toLocaleString()}</p>
+            </div>
+            <p style="color:#4b5563;font-size:14px;line-height:1.6;">
+              This has been added directly to your savings balance. Keep sharing your referral code — every approved member earns you another bonus.
+            </p>
+            <div style="text-align:center;margin:24px 0;">
+              <a href="${dashboardUrl}" style="display:inline-block;background:#1d4ed8;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 28px;border-radius:8px;">
+                View Your Balance
+              </a>
+            </div>
+          </div>
+          <p style="text-align:center;color:#9ca3af;font-size:11px;margin-top:16px;">
+            Club De Stars Multipurpose Cooperative Society Ltd · Powered by JESZ LTD
+          </p>
+        </div>
+      `,
+    }),
+  });
+
+  if (!res.ok) {
+    const errBody = await res.text();
+    throw new Error(`Brevo send failed: ${res.status} ${errBody}`);
+  }
+}
+
 router.get(
   '/admin/manage-members',
   ensureAdmin("view_members"),
@@ -895,6 +951,8 @@ router.get(
   }
 );
 
+const REFERRAL_BONUS_AMOUNT = 1000;
+
 router.post(
   '/admin/members/approve/:id',
   ensureAdmin("approve_members"),
@@ -970,6 +1028,80 @@ router.post(
         account.accountType = type._id;
         account.monthlyROI  = type.interestRate || 0;
         await account.save();
+      }
+
+      // ── 6.5. Credit referral bonus to the referrer (one-time, idempotent) ──
+      if (user.referredBy && !user.referralBonusCredited) {
+        try {
+          const referrer = await User.findById(user.referredBy);
+
+          if (referrer) {
+            const referrerAccount = await Account.findOne({
+              ownerType: "User",
+              ownerId:   referrer._id,
+            });
+
+            if (referrerAccount) {
+              referrerAccount.balance += REFERRAL_BONUS_AMOUNT;
+              await referrerAccount.save();
+
+              const reference = `REFERRAL-${referrer._id}-${user._id}-${Date.now()}`;
+
+              const referralTransaction = await Transaction.create({
+                user:        referrer._id,
+                type:        "referral_bonus",
+                amount:      REFERRAL_BONUS_AMOUNT,
+                status:      "successful",
+                description: `Referral bonus for referring ${user.firstName} ${user.lastName} (${newMembershipID})`,
+                reference,
+                method:      "referral",
+              });
+
+              // ── Record the payout as an outflow in the company ledger ──
+              await CompanyLedger.create({
+                type:                "referral_bonus",
+                direction:           "out",
+                amount:              REFERRAL_BONUS_AMOUNT,
+                relatedUser:         referrer._id,
+                relatedTransaction:  referralTransaction._id,
+                description:         `Referral bonus paid to ${referrer.firstName} ${referrer.lastName} (${referrer.membershipID}) for referring ${user.firstName} ${user.lastName} (${newMembershipID})`,
+                meta: {
+                  reference,
+                  referredUser: user._id,
+                },
+              });
+
+              user.referralBonusCredited = true;
+              await user.save();
+
+              console.log(
+                `[REFERRAL BONUS] ₦${REFERRAL_BONUS_AMOUNT} credited to ${referrer.email} (${referrer.membershipID}) for referring ${user.email}`
+              );
+
+                            // ── Notify the referrer by email (non-blocking) ──
+              try {
+                await sendReferralBonusEmail({
+                  email:        referrer.email,
+                  firstName:    referrer.firstName,
+                  referredName: `${user.firstName} ${user.lastName}`,
+                  bonusAmount:  REFERRAL_BONUS_AMOUNT,
+                  membershipID: referrer.membershipID,
+                  dashboardUrl: process.env.DASHBOARD_URL || "https://jesltd.com/login",
+                });
+              } catch (mailErr) {
+                console.error("Referral bonus email failed to send:", mailErr);
+              }
+
+            } else {
+              console.error(`[REFERRAL BONUS] No account found for referrer ${referrer._id}`);
+            }
+          } else {
+            console.error(`[REFERRAL BONUS] Referrer ${user.referredBy} not found for user ${user._id}`);
+          }
+        } catch (refErr) {
+          // Never let a referral-bonus failure block the member's own approval
+          console.error("Referral bonus credit error:", refErr);
+        }
       }
 
       // ── 7. Send welcome email (non-blocking failure) ───────────────────────
@@ -2634,6 +2766,21 @@ router.get("/admin/manage-deposit", ensureAdmin("view_deposits"), async (req, re
       );
       if (isLoanByPrefix) return false;
 
+      // Exclude registration fees — UNLESS they're still awaiting approval.
+      // A settled (paid/success) registration fee is not a savings deposit
+      // and shouldn't inflate this table or its stats. A still-pending
+      // manual registration transfer needs to stay visible so an admin
+      // can approve/reject it here.
+      const isRegistrationFee =
+        payment.type === "registration_fee" ||
+        payment.paymentType === "registration_fee";
+
+      if (isRegistrationFee) {
+        const isSettled =
+          payment.status === "paid" || payment.status === "success";
+        if (isSettled) return false;
+      }
+
       // Determine manual vs Paystack
       const hasManualPrefix = MANUAL_PREFIXES.some((prefix) =>
         payment.reference.startsWith(prefix)
@@ -2753,7 +2900,6 @@ router.get("/admin/manage-deposit", ensureAdmin("view_deposits"), async (req, re
     res.status(500).send("Internal Server Error");
   }
 });
-
 router.post(
   "/admin/deposits/:id/approve",
   ensureAdmin("process_deposits"),
@@ -5839,4 +5985,208 @@ router.post(
     }
   }
 );
+
+
+
+
+
+
+
+
+router.get(
+  "/admin/approvals",
+  ensureAdmin("view_approvals"),
+  async (req, res) => {
+    try {
+      const userId = req.user._id;
+
+      // Requests where THIS admin is an assigned approver and hasn't voted yet
+      // (their own sub-document status is still "pending").
+      const pendingApprovals = await Approval.find({
+        status: "pending",
+        approvers: { $elemMatch: { user: userId, status: "pending" } },
+      })
+        .populate("initiatedBy", "firstName lastName email membershipID")
+        .populate("approvers.user", "firstName lastName email")
+        .sort({ createdAt: -1 });
+
+      // Requests this admin has already voted on (approved or rejected),
+      // regardless of the overall request's current status.
+      const actedApprovals = await Approval.find({
+        approvers: { $elemMatch: { user: userId, status: { $ne: "pending" } } },
+      })
+        .populate("initiatedBy", "firstName lastName email membershipID")
+        .populate("approvers.user", "firstName lastName email")
+        .sort({ updatedAt: -1 })
+        .limit(20);
+
+      res.render("dashboard/admin/approvals", {
+        admin: req.user,
+        pendingApprovals,
+        actedApprovals,
+      });
+    } catch (err) {
+      console.error("Approvals page error:", err);
+      res.status(500).send("Internal Server Error");
+    }
+  }
+);
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+// GET /admin/manage-polls — render the poll management page
+router.get(
+  "/admin/manage-polls",
+  ensureAdmin("view_polls"),
+  async (req, res) => {
+    try {
+      const pollDocs = await Poll.find({}).sort({ createdAt: -1 }).lean();
+ 
+      const polls = pollDocs.map((p) => ({
+        id: p._id.toString(),
+        title: p.title,
+        description: p.description,
+        status: p.status,
+        closesAt: p.closesAt,
+        supportCount: p.supportCount || 0,
+        againstCount: p.againstCount || 0,
+        totalVotes: (p.supportCount || 0) + (p.againstCount || 0),
+        createdAt: p.createdAt,
+      }));
+ 
+      res.render("dashboard/admin/polls", {
+        admin: req.user,
+        polls,
+      });
+    } catch (err) {
+      console.error("Error loading polls:", err);
+      res.status(500).send("Server error loading polls");
+    }
+  }
+);
+ 
+// POST /admin/polls/create
+router.post(
+  "/admin/polls/create",
+  ensureAdmin("manage_polls"),
+  async (req, res) => {
+    try {
+      const { title, description, closesAt } = req.body;
+ 
+      if (!title || !title.trim() || !description || !description.trim()) {
+        return res.status(400).json({
+          status: false,
+          message: "Title and description are required.",
+        });
+      }
+ 
+      const poll = await Poll.create({
+        title: title.trim(),
+        description: description.trim(),
+        raisedBy: req.user._id,
+        closesAt: closesAt ? new Date(closesAt) : null,
+      });
+ 
+      await AdminActionLog.create({
+        admin: req.user._id,
+        adminRole: req.user.role?.name || "admin",
+        actionType: "poll_create",
+        targetModel: "Poll",
+        targetId: poll._id,
+        description: `Created poll "${poll.title}"`,
+        ipAddress: req.ip,
+        userAgent: req.headers["user-agent"],
+        status: "success",
+      }).catch(() => {}); // never let logging failure block poll creation
+ 
+      return res.json({ status: true, message: "Poll created successfully", poll });
+    } catch (err) {
+      console.error("Create poll error:", err);
+      res.status(500).json({ status: false, message: "Server error creating poll" });
+    }
+  }
+);
+ 
+// POST /admin/polls/:id/close
+router.post(
+  "/admin/polls/:id/close",
+  ensureAdmin("manage_polls"),
+  async (req, res) => {
+    try {
+      const poll = await Poll.findById(req.params.id);
+      if (!poll) {
+        return res.status(404).json({ status: false, message: "Poll not found." });
+      }
+      if (poll.status === "closed") {
+        return res.status(400).json({ status: false, message: "Poll is already closed." });
+      }
+ 
+      poll.status = "closed";
+      poll.closedBy = req.user._id;
+      poll.closedAt = new Date();
+      await poll.save();
+ 
+      await AdminActionLog.create({
+        admin: req.user._id,
+        adminRole: req.user.role?.name || "admin",
+        actionType: "poll_close",
+        targetModel: "Poll",
+        targetId: poll._id,
+        description: `Closed poll "${poll.title}"`,
+        ipAddress: req.ip,
+        userAgent: req.headers["user-agent"],
+        status: "success",
+      }).catch(() => {});
+ 
+      return res.json({ status: true, message: "Poll closed successfully" });
+    } catch (err) {
+      console.error("Close poll error:", err);
+      res.status(500).json({ status: false, message: "Server error closing poll" });
+    }
+  }
+);
+ 
+// POST /admin/polls/:id/delete
+router.post(
+  "/admin/polls/:id/delete",
+  ensureAdmin("manage_polls"),
+  async (req, res) => {
+    try {
+      const poll = await Poll.findById(req.params.id);
+      if (!poll) {
+        return res.status(404).json({ status: false, message: "Poll not found." });
+      }
+ 
+      await Poll.findByIdAndDelete(req.params.id);
+ 
+      await AdminActionLog.create({
+        admin: req.user._id,
+        adminRole: req.user.role?.name || "admin",
+        actionType: "poll_delete",
+        targetModel: "Poll",
+        targetId: poll._id,
+        description: `Deleted poll "${poll.title}"`,
+        ipAddress: req.ip,
+        userAgent: req.headers["user-agent"],
+        status: "success",
+      }).catch(() => {});
+ 
+      return res.json({ status: true, message: "Poll deleted successfully" });
+    } catch (err) {
+      console.error("Delete poll error:", err);
+      res.status(500).json({ status: false, message: "Server error deleting poll" });
+    }
+  }
+);
+ 
 module.exports = router;

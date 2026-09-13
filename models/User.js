@@ -156,6 +156,18 @@ const userSchema = new mongoose.Schema(
     },
 
     referralCode: String,
+
+    referredBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    referralBonusCredited: {
+      type: Boolean,
+      default: false,
+    },
+
     membershipID: {
       type: String,
       unique: true,

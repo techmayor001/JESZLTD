@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const mongoose = require("mongoose");
-
+const crypto = require("crypto");
 // ROUTES IMPORT 
 const LoanSettings = require("../../models/LoanSettings");
 const Loan = require("../../models/Loan");
@@ -15,6 +15,7 @@ const Role = require("../../models/Role");
 const KiddiesAccount = require("../../models/Kiddies/kiddiesAccount");
 const Transaction = require("../../models/Transaction");
 const OperatingLedger = require("../../models/OperatingLedger");
+const Approval = require("../../models/Approval");
 
 
 
@@ -131,9 +132,55 @@ function computeDueDate(startDate, duration, durationUnit = "months") {
     case "days":    due.setDate(due.getDate()        + Number(duration)); break;
     case "weeks":   due.setDate(due.getDate()        + Number(duration) * 7); break;
     case "months":
-    default:        due.setMonth(due.getMonth()      + Number(duration)); break;
+    default:        due.setDate(due.getDate()        + Number(duration) * 30); break; // ← 30-day months, not calendar months
   }
   return due;
+}
+// ─────────────────────────────────────────────────────────────────────────────
+// Shared logic for admin dual-approval rollovers ONLY.
+// Deliberately separate from the existing single-admin /api/loans/rollover
+// route so that route's behavior is never altered.
+// ─────────────────────────────────────────────────────────────────────────────
+async function performAdminInitiatedRollover(loanId, processedByUserId) {
+  const loan = await Loan.findById(loanId).populate("duration").populate("user");
+  if (!loan) throw new Error("Loan not found.");
+
+  if (!["approved", "overdue"].includes(loan.status)) {
+    throw new Error("Only approved or overdue loans can be rolled over.");
+  }
+
+  if (loan.user && loan.user.rolloverBlocked) {
+    throw new Error(`Rollover is blocked for ${loan.user.firstName} ${loan.user.lastName}.`);
+  }
+
+  const durationValue      = loan.duration?.duration    ?? loan.externalDuration ?? 1;
+  const durationUnit       = loan.duration?.durationUnit ?? "months";
+  const rolloverPercentage = loan.rolloverPercentage ?? loan.duration?.rolloverPercentage ?? 0;
+
+  const currentBalance = loan.outstandingBalance || loan.totalRepay;
+  const rolloverFee    = parseFloat(((currentBalance * rolloverPercentage) / 100).toFixed(2));
+  const newBalance     = parseFloat((currentBalance + rolloverFee).toFixed(2));
+  const newDueDate     = computeDueDate(new Date(), durationValue, durationUnit);
+
+  loan.outstandingBalance = newBalance;
+  loan.totalPenalty       = parseFloat(((loan.totalPenalty || 0) + rolloverFee).toFixed(2));
+  loan.status             = "approved";
+  loan.dueDate            = newDueDate;
+  loan.rolloverCount      = (loan.rolloverCount || 0) + 1;
+  loan.updatedAt          = new Date();
+
+  loan.rolloverHistory.push({
+    rolledOverAt:  new Date(),
+    rolloverFee,
+    balanceBefore: currentBalance,
+    balanceAfter:  newBalance,
+    newDueDate,
+    processedBy:   processedByUserId
+  });
+
+  await loan.save();
+
+  return { rolloverFee, newBalance, newDueDate, rolloverCount: loan.rolloverCount, loanId: loan._id };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -310,7 +357,7 @@ function computeDueDate(startDate, durationValue, durationUnit) {
       break;
     case "months":
     default:
-      due.setMonth(due.getMonth() + durationValue);
+      due.setDate(due.getDate() + durationValue * 30); // ← 30-day months, not calendar months
       due.setHours(23, 59, 59, 999);
       break;
   }
@@ -569,6 +616,28 @@ router.post("/api/loans/approve", ensureAdmin("approve_loans"), async (req, res)
       }
     });
 
+
+        // ═══════════════════════════════════════════════════════════════════════════
+    // LOAN APPROVAL CONFIRMATION EMAIL
+    // ═══════════════════════════════════════════════════════════════════════════
+    const approvalRecipientEmail = loan.user?.email || loan.external?.email;
+
+    if (approvalRecipientEmail) {
+      sendLoanApprovalEmail({
+        email:              approvalRecipientEmail,
+        firstName:          loan.user?.firstName,
+        borrowerName,
+        membershipID:       loan.user?.membershipID,
+        isExternal:         isExternalLoan,
+        loanAmount:         loan.amount,
+        interestRate:       finalRate,
+        totalRepay:         finalTotalRepay,
+        disbursementMethod,
+        disbursementDate:   disburseDate,
+        dueDate,
+      }).catch(err => console.error("Failed to send loan approval email:", err));
+    }
+
     // ═══════════════════════════════════════════════════════════════════════════
     // ROI DISTRIBUTION — uses finalInterestAmount throughout
     // ═══════════════════════════════════════════════════════════════════════════
@@ -671,7 +740,32 @@ router.post("/api/loans/approve", ensureAdmin("approve_loans"), async (req, res)
     const safeMoney        = n => Math.round(n * 100) / 100;
     let   totalDistributed = 0;
 
-    for (const entry of pool) {
+    // ═══════════════════════════════════════════════════════════════════════════
+    // FIX: previously each entry's ROI share was rounded independently with
+    // safeMoney() before being summed, which causes the total to drift from
+    // netInterestForThisLoan (e.g. distributing ₦225 ends up summing to ₦225.01).
+    // Fix: track remaining pool/weight as we go, and force the LAST eligible
+    // entry to take whatever is left over — guarantees totalDistributed always
+    // equals netInterestForThisLoan exactly (to the kobo).
+    // ═══════════════════════════════════════════════════════════════════════════
+    let remainingPool   = netInterestForThisLoan;
+    let remainingWeight = totalCumulativeSavings;
+
+    const eligibleIndexes = pool
+      .map((entry, i) => ({ entry, i }))
+      .filter(({ entry }) =>
+        Number(entry.accountDoc?.balance || 0) > 0 &&
+        totalCumulativeSavings > 0 &&
+        !!entry.ownerUserId
+      )
+      .map(({ i }) => i);
+
+    const lastEligibleIndex = eligibleIndexes.length
+      ? eligibleIndexes[eligibleIndexes.length - 1]
+      : -1;
+
+    for (let i = 0; i < pool.length; i++) {
+      const entry = pool[i];
       const { accountDoc, ownerUserId, description } = entry;
       const balance = Number(accountDoc?.balance || 0);
 
@@ -689,7 +783,14 @@ router.post("/api/loans/approve", ensureAdmin("approve_loans"), async (req, res)
         continue;
       }
 
-      const roundedROI = safeMoney((balance / totalCumulativeSavings) * netInterestForThisLoan);
+      const isLast = i === lastEligibleIndex;
+      const roundedROI = isLast
+        ? safeMoney(remainingPool)
+        : safeMoney((balance / remainingWeight) * remainingPool);
+
+      remainingPool   -= roundedROI;
+      remainingWeight -= balance;
+
       console.log(`  [DISTRIBUTE] ₦${roundedROI} → userId=${ownerUserId}`);
 
       accountDoc.monthlyRoiHistory.push({ month: currentMonth, roi: roundedROI });
@@ -1049,7 +1150,193 @@ async function sendLoanReminderEmail({ email, firstName, loanAmount, outstanding
 }
 
 
+async function sendGuarantorApprovalEmail({ email, fullName, borrowerName, loanAmount, token, agreementDate }) {
+  const fmtMoney = n => '₦' + Number(n || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 });
+  const fmtDate  = d => new Date(d || Date.now()).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  const approveUrl = `${process.env.BASE_URL}/external-loan/guarantor/${token}/respond?action=approve`;
+  const declineUrl = `${process.env.BASE_URL}/external-loan/guarantor/${token}/respond?action=decline`;
 
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "api-key": process.env.BREVO_API_KEY,
+    },
+    body: JSON.stringify({
+      sender: {
+        name: process.env.BREVO_SENDER_NAME || "Club De Stars Cooperative",
+        email: process.env.BREVO_SENDER_EMAIL,
+      },
+      to: [{ email }],
+      subject: `Guarantor Request: ${borrowerName} — Club De Stars`,
+      htmlContent: `
+        <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:32px 24px;background:#f8fafc;">
+          <div style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);border-radius:16px;padding:28px;text-align:center;">
+            <h1 style="color:#fff;font-size:20px;margin:0;">CLUB DE STARS</h1>
+            <p style="color:#dbeafe;font-size:12px;margin:4px 0 0;">Multipurpose Cooperative Society Ltd</p>
+          </div>
+          <div style="background:#fff;border-radius:16px;padding:28px;margin-top:16px;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+            <h2 style="color:#111827;font-size:18px;margin:0 0 12px;">You've been named as a guarantor</h2>
+            <p style="color:#4b5563;font-size:14px;line-height:1.6;">
+              Hi ${fullName}, <strong>${borrowerName}</strong> has listed you as a guarantor for a loan with Club De Stars Cooperative.
+            </p>
+            <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:18px;margin:20px 0;">
+              <table style="width:100%;font-size:13px;color:#374151;">
+                <tr><td>Borrower</td><td style="text-align:right;font-weight:700;">${borrowerName}</td></tr>
+                <tr><td>Loan Amount</td><td style="text-align:right;font-weight:700;">${fmtMoney(loanAmount)}</td></tr>
+                <tr><td>Agreement Date</td><td style="text-align:right;font-weight:700;">${fmtDate(agreementDate)}</td></tr>
+              </table>
+            </div>
+
+            <!-- ══ GUARANTOR ACKNOWLEDGEMENT & DECLARATION ══ -->
+            <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:16px 18px;margin:20px 0;">
+              <p style="color:#92400e;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin:0 0 10px;">
+                Guarantor Acknowledgement &amp; Declaration
+              </p>
+              <p style="color:#78350f;font-size:12px;line-height:1.6;margin:0 0 10px;">
+                The Guarantor hereby acknowledges and confirms that he/she is fully aware of the identity of the Beneficiary,
+                <strong>${borrowerName}</strong>, and has been duly informed of the amount, terms, tenor, and purpose of the loan
+                facility being extended to the Beneficiary by <strong>JESZ LIMITED</strong> ("the Lender"). The Guarantor confirms
+                that this Guarantee is given voluntarily, with full knowledge of the Beneficiary's financial obligations under the
+                Loan Agreement dated <strong>${fmtDate(agreementDate)}</strong>.
+              </p>
+              <p style="color:#78350f;font-size:12px;line-height:1.6;margin:0;">
+                The Guarantor, by clicking the approval button via the link sent to his/her email, attests that he/she personally
+                knows the Beneficiary and willingly provided his/her email and other details to be contacted for this guarantee,
+                can vouch for the Beneficiary's identity and character, and witnesses that the Beneficiary has willingly and
+                knowingly entered into this loan transaction. This attestation shall be deemed a material representation upon
+                which the Lender has relied in granting the facility.
+              </p>
+            </div>
+
+            <p style="color:#4b5563;font-size:14px;line-height:1.6;">
+              This link expires in 7 days and can only be used once. Please read the declaration above carefully before responding.
+            </p>
+            <div style="text-align:center;margin:24px 0 8px;">
+              <a href="${approveUrl}" style="display:inline-block;background:#10b981;color:#fff;text-decoration:none;font-weight:700;padding:12px 26px;border-radius:8px;margin:0 6px 10px;">✓ Approve</a>
+              <a href="${declineUrl}" style="display:inline-block;background:#ef4444;color:#fff;text-decoration:none;font-weight:700;padding:12px 26px;border-radius:8px;margin:0 6px 10px;">✕ Decline</a>
+            </div>
+          </div>
+          <p style="text-align:center;color:#9ca3af;font-size:11px;margin-top:16px;">
+            Club De Stars Multipurpose Cooperative Society Ltd · Powered by JESZ LTD
+          </p>
+        </div>
+      `,
+    }),
+  });
+
+  if (!res.ok) {
+    const errBody = await res.text();
+    throw new Error(`Brevo send failed: ${res.status} ${errBody}`);
+  }
+}
+
+function renderGuarantorResponsePage({ ok, message, showDeclaration = false }) {
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Guarantor Response — Club De Stars</title>
+  <style>
+    body{font-family:-apple-system,sans-serif;background:linear-gradient(135deg,#f8fafc,#e0e7ff);
+    min-height:100vh;display:flex;align-items:center;justify-content:center;margin:0;padding:20px;}
+    .card{background:#fff;border-radius:18px;padding:40px 32px;max-width:440px;text-align:center;
+    box-shadow:0 20px 50px rgba(30,58,138,.15);}
+    .icon{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    margin:0 auto 18px;font-size:28px;background:${ok ? 'rgba(16,185,129,.12)' : 'rgba(239,68,68,.12)'};
+    color:${ok ? '#10b981' : '#ef4444'};}
+    h2{color:#1e3a8a;margin:0 0 10px;font-size:19px;}
+    p{color:#475569;font-size:14px;line-height:1.6;margin:0;}
+    .note{margin-top:18px;padding:14px 16px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;
+    color:#78350f;font-size:11px;line-height:1.6;text-align:left;}
+  </style></head><body>
+    <div class="card">
+      <div class="icon">${ok ? '✓' : '✕'}</div>
+      <h2>${ok ? 'Response Recorded' : 'Unable to Process'}</h2>
+      <p>${message}</p>
+      ${showDeclaration ? `
+      <div class="note">
+        By approving, you have attested to personally knowing the Beneficiary, having willingly provided your details for
+        this guarantee, and vouching for the Beneficiary's identity, character, and voluntary entry into this loan transaction.
+        This attestation is deemed a material representation relied upon by JESZ LIMITED in granting the facility.
+      </div>` : ''}
+    </div>
+  </body></html>`;
+}
+
+
+
+/**
+ * Send loan approval confirmation email via Brevo HTTP API.
+ * Works for both member (internal) and external borrowers.
+ */
+async function sendLoanApprovalEmail({
+  email,
+  firstName,
+  borrowerName,
+  membershipID,
+  isExternal,
+  loanAmount,
+  interestRate,
+  totalRepay,
+  disbursementMethod,
+  disbursementDate,
+  dueDate,
+}) {
+  if (!email) return; // nothing to send to
+
+  const fmtMoney = n => '₦' + Number(n || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 });
+  const fmtDate  = d => new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
+  const greetingName = firstName || borrowerName || "there";
+
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "api-key": process.env.BREVO_API_KEY,
+    },
+    body: JSON.stringify({
+      sender: {
+        name: process.env.BREVO_SENDER_NAME || "Club De Stars Cooperative",
+        email: process.env.BREVO_SENDER_EMAIL,
+      },
+      to: [{ email }],
+      subject: `Your loan has been approved — Club De Stars`,
+      htmlContent: `
+        <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:32px 24px;background:#f8fafc;">
+          <div style="background:linear-gradient(135deg,#10b981,#059669);border-radius:16px;padding:28px;text-align:center;">
+            <h1 style="color:#fff;font-size:20px;margin:0;">CLUB DE STARS</h1>
+            <p style="color:#d1fae5;font-size:12px;margin:4px 0 0;">Multipurpose Cooperative Society Ltd</p>
+          </div>
+          <div style="background:#fff;border-radius:16px;padding:28px;margin-top:16px;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+            <h2 style="color:#059669;font-size:18px;margin:0 0 12px;">✓ Loan Approved</h2>
+            <p style="color:#4b5563;font-size:14px;line-height:1.6;">
+              Hi ${greetingName}, your loan${!isExternal && membershipID ? ` (Membership ID: ${membershipID})` : ""} with Club De Stars Cooperative has been approved and disbursed.
+            </p>
+            <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:18px;margin:20px 0;">
+              <table style="width:100%;font-size:13px;color:#374151;border-collapse:collapse;">
+                <tr><td style="padding:4px 0;">Loan Amount</td><td style="text-align:right;font-weight:700;">${fmtMoney(loanAmount)}</td></tr>
+                <tr><td style="padding:4px 0;">Interest Rate</td><td style="text-align:right;font-weight:700;">${interestRate}%</td></tr>
+                <tr><td style="padding:4px 0;">Total Repayable</td><td style="text-align:right;font-weight:700;color:#059669;">${fmtMoney(totalRepay)}</td></tr>
+                <tr><td style="padding:4px 0;">Disbursement Method</td><td style="text-align:right;font-weight:700;">${disbursementMethod || "—"}</td></tr>
+                <tr><td style="padding:4px 0;">Disbursement Date</td><td style="text-align:right;font-weight:700;">${fmtDate(disbursementDate)}</td></tr>
+                <tr><td style="padding:4px 0;">Repayment Due Date</td><td style="text-align:right;font-weight:700;">${fmtDate(dueDate)}</td></tr>
+              </table>
+            </div>
+            <p style="color:#4b5563;font-size:14px;line-height:1.6;">
+              Please ensure repayment is made in full on or before the due date above to avoid late penalties. Contact the cooperative office if you have any questions.
+            </p>
+          </div>
+          <p style="text-align:center;color:#9ca3af;font-size:11px;margin-top:16px;">
+            Club De Stars Multipurpose Cooperative Society Ltd · Powered by JESZ LTD
+          </p>
+        </div>
+      `,
+    }),
+  });
+
+  if (!res.ok) {
+    const errBody = await res.text();
+    throw new Error(`Brevo send failed: ${res.status} ${errBody}`);
+  }
+}
 
 
 // ─────────────────────────────────────────────
@@ -1131,7 +1418,10 @@ router.post("/api/loans/:id/reminder", ensureAdmin("view_loans"), async (req, re
 
 router.get("/admin/external-loans", ensureAdmin("view_external_loans"), async (req, res) => {
   try {
-    const loans = await Loan.find({ external: { $exists: true } })
+    const loans = await Loan.find({
+      external: { $exists: true, $ne: null },
+      "external.borrowerName": { $exists: true, $ne: null }
+    })
       .populate({
         path: "user",
         select: "firstName lastName membershipID email phone account",
@@ -1182,17 +1472,23 @@ router.post("/admin/external-loans", ensureAdmin("issue_external_loans"), async 
     const {
       borrowerName, borrowerPhone, borrowerEmail, borrowerType, borrowerAddress,
       loanAmount, interestRate, loanDuration, dueDate, loanPurpose,
-      guarantor1, guarantor2
+      guarantors // [{ fullName, email }, { fullName, email }]
     } = req.body;
 
     if (!borrowerName || !borrowerPhone || !borrowerType || !loanAmount || !interestRate || !loanDuration || !dueDate) {
       return res.status(400).json({ error: "Missing required fields" });
     }
-    if (!guarantor1 || !guarantor2) {
-      return res.status(400).json({ error: "Both guarantors are required" });
+    if (!Array.isArray(guarantors) || guarantors.length !== 2) {
+      return res.status(400).json({ error: "Exactly two guarantors are required" });
     }
-    if (guarantor1 === guarantor2) {
-      return res.status(400).json({ error: "Guarantors cannot be the same person" });
+    const [g1, g2] = guarantors;
+    if (!g1?.fullName?.trim() || !g1?.email?.trim() || !g2?.fullName?.trim() || !g2?.email?.trim()) {
+      return res.status(400).json({ error: "Both guarantors need a full name and email" });
+    }
+    const g1Email = g1.email.trim().toLowerCase();
+    const g2Email = g2.email.trim().toLowerCase();
+    if (g1Email === g2Email) {
+      return res.status(400).json({ error: "Guarantors must have two different email addresses" });
     }
 
     const amount     = parseFloat(loanAmount);
@@ -1201,32 +1497,57 @@ router.post("/admin/external-loans", ensureAdmin("issue_external_loans"), async 
     const interest   = amount * (rate / 100) * duration;
     const totalRepay = amount + interest;
 
+    const now         = new Date();
+    const tokenExpiry = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000); // 7 days
+
+    const externalGuarantors = [
+      { fullName: g1.fullName.trim(), email: g1Email },
+      { fullName: g2.fullName.trim(), email: g2Email },
+    ].map(g => ({
+      ...g,
+      status: "pending",
+      approvalToken: crypto.randomBytes(24).toString("hex"),
+      tokenExpiresAt: tokenExpiry,
+      invitedAt: now,
+    }));
+
     const newLoan = new Loan({
-      external: { borrowerType, borrowerName, email: borrowerEmail, phone: borrowerPhone, address: borrowerAddress },
+      external: {
+        borrowerType, borrowerName,
+        email: borrowerEmail, phone: borrowerPhone, address: borrowerAddress,
+        externalGuarantors,
+      },
       initiatedBy:      req.user._id,
       amount,
       totalRepay,
       interestRate:     rate,
       externalDuration: duration,
       dueDate,
-      guarantors:       [{ guarantor: guarantor1 }, { guarantor: guarantor2 }],
+      guarantors:       [], // unused for external loans — see external.externalGuarantors
       status:           "pending",
-      purpose:          loanPurpose
+      purpose:          loanPurpose,
     });
 
     await newLoan.save();
 
-    await Promise.all([guarantor1, guarantor2].map(async (gid) => {
-      const gUser = await User.findById(gid);
-      if (!gUser) return;
-      gUser.guarantorRequests.push({ borrower: req.user._id, loan: newLoan._id, amount, status: "pending" });
-      gUser.guarantorRequestStats.totalReceived += 1;
-      await gUser.save();
-    }));
+    // approvalToken has select:false, re-fetch it so we can email it out
+    const savedLoan = await Loan.findById(newLoan._id)
+      .select("+external.externalGuarantors.approvalToken");
+
+    await Promise.all(savedLoan.external.externalGuarantors.map(g =>
+      sendGuarantorApprovalEmail({
+        email: g.email,
+        fullName: g.fullName,
+        borrowerName,
+        loanAmount: amount,
+        token: g.approvalToken,
+        agreementDate: newLoan.createdAt,
+      }).catch(err => console.error(`Failed to email guarantor ${g.email}:`, err))
+    ));
 
     res.status(201).json({
-      message: "External loan issued successfully. Awaiting guarantor approval.",
-      loan: newLoan
+      message: "External loan issued successfully. Both guarantors have been emailed for approval.",
+      loan: newLoan,
     });
   } catch (error) {
     console.error("Error issuing external loan:", error);
@@ -1418,6 +1739,58 @@ router.get("/apply/external-loan/:token", async (req, res) => {
   }
 });
 
+router.get("/external-loan/guarantor/:token/respond", async (req, res) => {
+  try {
+    const { token } = req.params;
+    const { action } = req.query; // "approve" | "decline"
+
+    if (!["approve", "decline"].includes(action)) {
+      return res.status(400).send(renderGuarantorResponsePage({ ok: false, message: "Invalid or missing action." }));
+    }
+
+    const loan = await Loan.findOne({ "external.externalGuarantors.approvalToken": token })
+     .select("+external.externalGuarantors.approvalToken");
+    if (!loan) {
+      return res.status(404).send(renderGuarantorResponsePage({ ok: false, message: "This approval link is invalid." }));
+    }
+
+    const guarantor = loan.external.externalGuarantors.find(g => g.approvalToken === token);
+    if (!guarantor) {
+      return res.status(404).send(renderGuarantorResponsePage({ ok: false, message: "This approval link is invalid." }));
+    }
+    if (guarantor.status !== "pending") {
+      return res.status(400).send(renderGuarantorResponsePage({ ok: false, message: `You have already ${guarantor.status} this request.` }));
+    }
+    if (guarantor.tokenExpiresAt && new Date() > guarantor.tokenExpiresAt) {
+      return res.status(400).send(renderGuarantorResponsePage({ ok: false, message: "This approval link has expired." }));
+    }
+
+    guarantor.status          = action === "approve" ? "accepted" : "declined";
+    guarantor.respondedAt     = new Date();
+    guarantor.respondedFromIp = req.ip;
+
+    // Auto-reject the loan the moment either guarantor declines
+    if (action === "decline" && loan.status === "pending") {
+      loan.status            = "rejected";
+      loan.rejectedAt        = new Date();
+      loan.rejectionReason   = "guarantor_declined";
+      loan.rejectionDetails  = `Guarantor ${guarantor.fullName} (${guarantor.email}) declined the guarantee request.`;
+    }
+
+    await loan.save();
+
+    return res.send(renderGuarantorResponsePage({
+      ok: true,
+      message: action === "approve"
+        ? `Thank you, ${guarantor.fullName}. You've approved this loan guarantee request.`
+        : `You've declined this guarantee request. The applicant has been notified.`,
+    }));
+  } catch (err) {
+    console.error("Guarantor response error:", err);
+    return res.status(500).send(renderGuarantorResponsePage({ ok: false, message: "Something went wrong. Please contact support." }));
+  }
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
 // POST /apply/external-loan/:token  (PUBLIC)
 // Applicant submits the completed loan application
@@ -1425,27 +1798,26 @@ router.get("/apply/external-loan/:token", async (req, res) => {
 router.post("/apply/external-loan/:token", async (req, res) => {
   try {
     const invite = await LoanInvite.findOne({ token: req.params.token });
-
     if (!invite || invite.status !== "active" || new Date() > invite.expiresAt) {
-      return res.status(400).json({
-        error: "This application link is invalid, expired, or has already been used."
-      });
+      return res.status(400).json({ error: "This application link is invalid, expired, or has already been used." });
     }
 
     const {
       borrowerName, borrowerPhone, borrowerEmail, borrowerType, borrowerAddress,
       loanAmount, interestRate, loanDuration, dueDate, loanPurpose,
-      guarantor1, guarantor2
+      guarantor1Name, guarantor1Email, guarantor2Name, guarantor2Email
     } = req.body;
 
     if (!borrowerName || !borrowerPhone || !borrowerType || !loanAmount || !interestRate || !loanDuration || !dueDate) {
       return res.status(400).json({ error: "Please fill in all required fields." });
     }
-    if (!guarantor1 || !guarantor2) {
-      return res.status(400).json({ error: "Two guarantors are required." });
+    if (!guarantor1Name?.trim() || !guarantor1Email?.trim() || !guarantor2Name?.trim() || !guarantor2Email?.trim()) {
+      return res.status(400).json({ error: "Both guarantors need a full name and email." });
     }
-    if (guarantor1 === guarantor2) {
-      return res.status(400).json({ error: "Guarantors must be two different people." });
+    const g1Email = guarantor1Email.trim().toLowerCase();
+    const g2Email = guarantor2Email.trim().toLowerCase();
+    if (g1Email === g2Email) {
+      return res.status(400).json({ error: "Guarantors must have two different email addresses." });
     }
 
     const amount   = parseFloat(loanAmount);
@@ -1460,61 +1832,70 @@ router.post("/apply/external-loan/:token", async (req, res) => {
     const interest   = finalAmount * (finalRate / 100) * finalDuration;
     const totalRepay = finalAmount + interest;
 
+    const now         = new Date();
+    const tokenExpiry = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+
+    const externalGuarantors = [
+      { fullName: guarantor1Name.trim(), email: g1Email },
+      { fullName: guarantor2Name.trim(), email: g2Email },
+    ].map(g => ({
+      ...g,
+      status: "pending",
+      approvalToken: crypto.randomBytes(24).toString("hex"),
+      tokenExpiresAt: tokenExpiry,
+      invitedAt: now,
+    }));
+
     const newLoan = new Loan({
       external: {
         borrowerType, borrowerName,
         email:   borrowerEmail,
         phone:   borrowerPhone,
-        address: borrowerAddress
+        address: borrowerAddress,
+        externalGuarantors,
       },
-      initiatedBy:        invite.generatedBy,  // admin who generated the link
+      initiatedBy:        invite.generatedBy,
       amount:             finalAmount,
       totalRepay,
       interestRate:       finalRate,
       externalDuration:   finalDuration,
       dueDate,
-      guarantors:         [{ guarantor: guarantor1 }, { guarantor: guarantor2 }],
+      guarantors:         [], // unused for external loans — see external.externalGuarantors
       status:             "pending",
       purpose:            loanPurpose,
-      // Copy penalty & rollover from the invite onto the loan so cron jobs
-      // and approval logic can use them without looking up the invite
       penaltyPercentage:  invite.penaltyPercentage  ?? 0,
       rolloverPercentage: invite.rolloverPercentage ?? 0
     });
 
     await newLoan.save();
 
-    // Guarantor requests — use the initiating admin as the borrower reference
-    // to satisfy the required 'borrower' field. Actual borrower details live in loan.external.
-    const borrowerRef = invite.generatedBy;
+    // approvalToken has select:false, re-fetch it so we can email it out
+    const savedLoan = await Loan.findById(newLoan._id)
+      .select("+external.externalGuarantors.approvalToken");
 
-    await Promise.all([guarantor1, guarantor2].map(async (gid) => {
-      const gUser = await User.findById(gid);
-      if (!gUser) return;
-      gUser.guarantorRequests.push({
-        borrower: borrowerRef,
-        loan:     newLoan._id,
-        amount:   finalAmount,
-        status:   "pending"
-      });
-      gUser.guarantorRequestStats.totalReceived += 1;
-      await gUser.save();
-    }));
+    await Promise.all(savedLoan.external.externalGuarantors.map(g =>
+      sendGuarantorApprovalEmail({
+        email: g.email,
+        fullName: g.fullName,
+        borrowerName,
+        loanAmount: finalAmount,
+        token: g.approvalToken,
+        agreementDate: newLoan.createdAt,
+      }).catch(err => console.error(`Failed to email guarantor ${g.email}:`, err))
+    ));
 
-    // Mark invite as used — cannot be submitted again
     invite.status = "used";
     invite.loan   = newLoan._id;
     await invite.save();
 
     res.status(201).json({
-      message: "Your loan application has been submitted successfully. You will be contacted once it is reviewed."
+      message: "Your loan application has been submitted successfully. Both guarantors have been emailed for approval. You will be contacted once it is reviewed."
     });
   } catch (err) {
     console.error("Error submitting loan application:", err);
     res.status(500).json({ error: "Failed to submit application. Please try again." });
   }
 });
-
 
 
 
@@ -2689,5 +3070,314 @@ router.post("/api/loans/:loanId/waive-penalty", ensureAdmin("approve_loans"), as
     return res.status(500).json({ success: false, message: "Server error while waiving penalty." });
   }
 });
+
+
+
+
+
+
+
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /api/loans/:loanId/request-rollover
+// Admin-initiated rollover that requires sign-off from 2 OTHER admins before
+// it actually applies. Does not touch the Loan until both approve.
+// ─────────────────────────────────────────────────────────────────────────────
+router.post("/api/loans/:loanId/request-rollover", ensureAdmin("approve_loans"), async (req, res) => {
+  try {
+    const { loanId } = req.params;
+    const { approverIds } = req.body;
+
+    if (!Array.isArray(approverIds) || approverIds.length !== 2) {
+      return res.status(400).json({ message: "Select exactly two approvers." });
+    }
+
+    const uniqueIds = [...new Set(approverIds.map(String))];
+    if (uniqueIds.length !== 2) {
+      return res.status(400).json({ message: "Approvers must be two different admins." });
+    }
+    if (uniqueIds.includes(String(req.user._id))) {
+      return res.status(400).json({ message: "You cannot approve your own rollover request." });
+    }
+
+    const loan = await Loan.findById(loanId).populate("user", "firstName lastName rolloverBlocked");
+    if (!loan) return res.status(404).json({ message: "Loan not found." });
+
+    if (!["approved", "overdue"].includes(loan.status)) {
+      return res.status(400).json({ message: "Only approved or overdue loans can be rolled over." });
+    }
+    if (loan.user && loan.user.rolloverBlocked) {
+      return res.status(403).json({
+        message: `Rollover is blocked for ${loan.user.firstName} ${loan.user.lastName}.`
+      });
+    }
+
+    // ── Block duplicate pending requests on the same loan ──
+    const existingPending = await Approval.findOne({
+      resourceType: "Loan",
+      resourceId:   loan._id,
+      status:       "pending"
+    });
+    if (existingPending) {
+      return res.status(400).json({ message: "A rollover request for this loan is already pending approval." });
+    }
+
+    // ── Validate approvers are real, active, non-member admins ──
+    const approverUsers = await User.find({ _id: { $in: uniqueIds } }).populate("role", "name isActive");
+    if (approverUsers.length !== 2) {
+      return res.status(400).json({ message: "One or more selected approvers could not be found." });
+    }
+    for (const u of approverUsers) {
+      if (!u.role || !u.role.isActive || u.role.name === "member") {
+        return res.status(400).json({ message: `${u.firstName} ${u.lastName} is not an eligible approver.` });
+      }
+    }
+
+    const approval = await Approval.create({
+      resourceType: "Loan",
+      resourceId:   loan._id,
+      initiatedBy:  req.user._id,
+      approvers:    uniqueIds.map(id => ({ user: id, status: "pending" })),
+      status:       "pending"
+    });
+
+    return res.status(201).json({
+      message: "Rollover request submitted. It will apply once both selected admins approve it.",
+      approval
+    });
+  } catch (err) {
+    console.error("Error creating rollover approval request:", err);
+    return res.status(500).json({ message: "Server error while creating rollover request." });
+  }
+});
+
+// GET /api/admin/eligible-approvers — for populating the approver dropdowns
+router.get("/api/admin/eligible-approvers", ensureAdmin("approve_loans"), async (req, res) => {
+  try {
+    const roles = await Role.find({ isActive: true, name: { $ne: "member" } }).select("_id");
+    const admins = await User.find({
+      role: { $in: roles.map(r => r._id) },
+      _id:  { $ne: req.user._id }
+    }).select("firstName lastName email");
+    res.json({ admins });
+  } catch (err) {
+    console.error("Error fetching eligible approvers:", err);
+    res.status(500).json({ message: "Failed to load approvers." });
+  }
+});
+
+// GET /api/loans/:loanId/rollover-approval-status — check if one's already pending
+router.get("/api/loans/:loanId/rollover-approval-status", ensureAdmin("view_loans"), async (req, res) => {
+  try {
+    const approval = await Approval.findOne({
+      resourceType: "Loan",
+      resourceId:   req.params.loanId,
+      status:       "pending"
+    })
+      .populate("approvers.user", "firstName lastName")
+      .populate("initiatedBy", "firstName lastName");
+    res.json({ approval: approval || null });
+  } catch (err) {
+    res.status(500).json({ message: "Failed to fetch approval status." });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /api/approvals/:id/respond
+// One of the two selected admins votes. Once both approve, the rollover
+// actually executes here.
+// ─────────────────────────────────────────────────────────────────────────────
+router.post("/api/approvals/:id/respond", ensureAdmin("approve_loans"), async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { action } = req.body;
+    if (!["approve", "reject"].includes(action)) {
+      return res.status(400).json({ message: "Invalid action." });
+    }
+
+    const approval = await Approval.findById(id);
+    if (!approval) return res.status(404).json({ message: "Approval request not found." });
+    if (approval.status !== "pending") {
+      return res.status(400).json({ message: `This request has already been ${approval.status}.` });
+    }
+
+    const myEntry = approval.approvers.find(a => String(a.user) === String(req.user._id));
+    if (!myEntry) return res.status(403).json({ message: "You are not an approver on this request." });
+    if (myEntry.status !== "pending") {
+      return res.status(400).json({ message: `You already ${myEntry.status} this request.` });
+    }
+
+    myEntry.status      = action === "approve" ? "approved" : "rejected";
+    myEntry.respondedAt = new Date();
+
+    if (action === "reject") {
+      approval.status = "rejected";
+      await approval.save();
+      return res.json({ message: "Rollover request rejected.", approval });
+    }
+
+    const allApproved = approval.approvers.every(a => a.status === "approved");
+    if (!allApproved) {
+      await approval.save();
+      return res.json({ message: "Your approval was recorded. Waiting on the other approver.", approval });
+    }
+
+    // ── Both approved — execute the rollover now ──
+    let rolloverResult;
+    try {
+      rolloverResult = await performAdminInitiatedRollover(approval.resourceId, approval.initiatedBy);
+    } catch (rollErr) {
+      approval.status = "rejected";
+      await approval.save();
+      return res.status(400).json({ message: `Rollover could not be applied: ${rollErr.message}` });
+    }
+
+    approval.status = "approved";
+    await approval.save();
+
+    await AdminActionLog.create({
+      admin:       req.user._id,
+      adminRole:   req.user.role?.name || "admin",
+      actionType:  "loan_rollover_approved",
+      targetModel: "Loan",
+      targetId:    approval.resourceId,
+      description: `Dual-admin approval completed; loan rolled over (approval ID: ${approval._id})`,
+      ipAddress:   req.ip,
+      userAgent:   req.headers["user-agent"],
+      status:      "success",
+      meta: { approvalId: approval._id, ...rolloverResult }
+    });
+
+    return res.json({
+      message: "Both approvers signed off — loan has been rolled over.",
+      approval,
+      rollover: rolloverResult
+    });
+  } catch (err) {
+    console.error("Error responding to approval:", err);
+    return res.status(500).json({ message: "Server error while processing approval response." });
+  }
+});
+
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Shared executor for when an approval reaches full sign-off.
+// ─────────────────────────────────────────────────────────────────────────────
+async function executeApprovedResource(approval) {
+  if (approval.resourceType === "Loan") {
+    return performAdminInitiatedRollover(approval.resourceId, approval.initiatedBy);
+  }
+  throw new Error(`No execution handler for resourceType "${approval.resourceType}".`);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /admin/approvals/:id/approve
+// ─────────────────────────────────────────────────────────────────────────────
+router.post("/admin/approvals/:id/approve", ensureAdmin("approve_loans"), async (req, res) => {
+  try {
+    const approval = await Approval.findById(req.params.id);
+    if (!approval) return res.status(404).json({ success: false, message: "Approval request not found." });
+    if (approval.status !== "pending") {
+      return res.status(400).json({ success: false, message: `This request has already been ${approval.status}.` });
+    }
+
+    const myEntry = approval.approvers.find(a => String(a.user) === String(req.user._id));
+    if (!myEntry) return res.status(403).json({ success: false, message: "You are not an approver on this request." });
+    if (myEntry.status !== "pending") {
+      return res.status(400).json({ success: false, message: `You already ${myEntry.status} this request.` });
+    }
+
+    myEntry.status      = "approved";
+    myEntry.respondedAt = new Date();
+
+    const allApproved = approval.approvers.every(a => a.status === "approved");
+    if (!allApproved) {
+      await approval.save();
+      return res.json({ success: true, message: "Your approval was recorded. Waiting on the other approver.", approval });
+    }
+
+    // ── Everyone has approved — execute now ──
+    let result;
+    try {
+      result = await executeApprovedResource(approval);
+    } catch (execErr) {
+      approval.status = "rejected";
+      await approval.save();
+      return res.status(400).json({ success: false, message: `Could not apply request: ${execErr.message}` });
+    }
+
+    approval.status = "approved";
+    await approval.save();
+
+    await AdminActionLog.create({
+      admin:       req.user._id,
+      adminRole:   req.user.role?.name || "admin",
+      actionType:  "loan_rollover_approved",
+      targetModel: approval.resourceType,
+      targetId:    approval.resourceId,
+      description: `Dual-admin approval completed for ${approval.resourceType} ${approval.resourceId}`,
+      ipAddress:   req.ip,
+      userAgent:   req.headers["user-agent"],
+      status:      "success",
+      meta: { approvalId: approval._id, ...result }
+    });
+
+    return res.json({
+      success: true,
+      message: "Both approvers signed off — request applied.",
+      approval,
+      result
+    });
+  } catch (err) {
+    console.error("Approve approval error:", err);
+    return res.status(500).json({ success: false, message: "Server error while approving request." });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /admin/approvals/:id/reject
+// ─────────────────────────────────────────────────────────────────────────────
+router.post("/admin/approvals/:id/reject", ensureAdmin("approve_loans"), async (req, res) => {
+  try {
+    const approval = await Approval.findById(req.params.id);
+    if (!approval) return res.status(404).json({ success: false, message: "Approval request not found." });
+    if (approval.status !== "pending") {
+      return res.status(400).json({ success: false, message: `This request has already been ${approval.status}.` });
+    }
+
+    const myEntry = approval.approvers.find(a => String(a.user) === String(req.user._id));
+    if (!myEntry) return res.status(403).json({ success: false, message: "You are not an approver on this request." });
+    if (myEntry.status !== "pending") {
+      return res.status(400).json({ success: false, message: `You already ${myEntry.status} this request.` });
+    }
+
+    myEntry.status      = "rejected";
+    myEntry.respondedAt = new Date();
+    approval.status      = "rejected";
+    await approval.save();
+
+    await AdminActionLog.create({
+      admin:       req.user._id,
+      adminRole:   req.user.role?.name || "admin",
+      actionType:  "loan_rollover_reject",
+      targetModel: approval.resourceType,
+      targetId:    approval.resourceId,
+      description: `Rejected approval request for ${approval.resourceType} ${approval.resourceId}`,
+      ipAddress:   req.ip,
+      userAgent:   req.headers["user-agent"],
+      status:      "success",
+      meta: { approvalId: approval._id, reason: req.body?.reason || null }
+    });
+
+    return res.json({ success: true, message: "Request rejected.", approval });
+  } catch (err) {
+    console.error("Reject approval error:", err);
+    return res.status(500).json({ success: false, message: "Server error while rejecting request." });
+  }
+});
+
+
 
 module.exports = router;

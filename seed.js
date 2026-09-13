@@ -11,6 +11,12 @@ const seedSubscriptionServices = require('./seedSubscriptions');
 const defaultPermissions = [
   // Member Management
   { name: "view_dashboard", description: "View dashboard", isSystemPermission: true },
+  // view_polls
+  { name: "view_polls", description: "View polls and their details", isSystemPermission: true },
+  { name: "create_polls", description: "Create new polls", isSystemPermission: true },
+  { name: "edit_polls", description: "Edit existing polls", isSystemPermission: true },
+  { name: "manage_polls", description: "Manage polls", isSystemPermission: true },
+  { name: "vote_polls", description: "Vote on polls", isSystemPermission: true },
   { name: "view_members", description: "View member list and details", isSystemPermission: true },
   { name: "create_members", description: "Add new members", isSystemPermission: true },
   { name: "edit_members", description: "Modify member information", isSystemPermission: true },
@@ -23,6 +29,7 @@ const defaultPermissions = [
 
   // Financial Operations
   { name: "view_transactions", description: "View all transactions", isSystemPermission: true },
+  { name: "view_approvals", description: "View all approvals", isSystemPermission: true },
   { name: "view_deposits", description: "View all deposits", isSystemPermission: true },
   { name: "process_deposits", description: "Handle deposits", isSystemPermission: true },
   { name: "manage_roi", description: "Distribute ROI", isSystemPermission: true },

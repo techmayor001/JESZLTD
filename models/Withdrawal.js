@@ -37,14 +37,23 @@ const withdrawalSchema = new mongoose.Schema({
     trim: true,
   },
 
-  /*
-   * "regular"  — regular withdrawal (Dec 1–10 window, no fee)
-   * "ondemand" — on-demand withdrawal (anytime, max 2/year, fee applies, max 50% of balance)
-   */
+
   type: {
     type: String,
-    enum: ["regular", "ondemand", "child-withdrawal"],
+    enum: ["regular", "ondemand", "child-withdrawal", "liquidation"],
     default: "regular",
+  },
+
+  // Add near the other fields — lets admins see exactly what a liquidation closed out
+  loanLiquidated: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Loan",
+    default: null,
+  },
+  liquidationBreakdown: {
+    principal: { type: Number, default: 0 },
+    interest:  { type: Number, default: 0 },
+    penalty:   { type: Number, default: 0 },
   },
 
   /* ══════════════════════════════════════════════════════════════════════════

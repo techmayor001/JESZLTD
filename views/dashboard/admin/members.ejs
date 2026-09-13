@@ -145,7 +145,7 @@
         .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: rgba(30,58,138,.2) transparent; }
         .table-responsive::-webkit-scrollbar { height: 4px; }
         .table-responsive::-webkit-scrollbar-thumb { background: rgba(30,58,138,.25); border-radius: 4px; }
-        .table { margin-bottom: 0; font-size: .9rem; min-width: 820px; width: 100%; }
+        .table { margin-bottom: 0; font-size: .9rem; min-width: 900px; width: 100%; }
         .table thead { background: linear-gradient(135deg, rgba(30,58,138,.05) 0%, rgba(59,130,246,.05) 100%); }
         .table thead th { border: none; padding: 1rem; font-weight: 600; color: var(--primary); white-space: nowrap; }
         .table tbody td { padding: 1rem; vertical-align: middle; }
@@ -341,6 +341,9 @@
                             <li><h6 class="dropdown-header text-muted" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;">Export Current Filter</h6></li>
                             <li><a class="dropdown-item py-2" href="#" onclick="exportToExcel(true); return false;"><i class="fas fa-file-excel me-2" style="color:#059669;"></i>Excel (Filtered)</a></li>
                             <li><a class="dropdown-item py-2" href="#" onclick="exportToPDF(true); return false;"><i class="fas fa-file-pdf me-2" style="color:#dc2626;"></i>PDF (Filtered)</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><h6 class="dropdown-header text-muted" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;">KYC Compliance</h6></li>
+                            <li><a class="dropdown-item py-2" href="#" onclick="exportKycReport(); return false;"><i class="fas fa-user-shield me-2" style="color:#f59e0b;"></i>Incomplete KYC (Excel)</a></li>
                         </ul>
                     </div>
                     <button class="btn btn-primary" onclick="openAddMemberModal()"><i class="fas fa-user-plus me-2"></i><span class="d-none d-sm-inline">Add New </span>Member</button>
@@ -355,11 +358,12 @@
             <div class="col-lg col-md-4 col-6"><div class="stat-card"><div class="stat-icon" style="background:linear-gradient(135deg,#f59e0b 0%,#d97706 100%);color:white;"><i class="fas fa-user-clock"></i></div><div><p class="text-muted mb-1 fw-semibold" style="font-size:.82rem;">Pending</p><h3 class="mb-0 fw-bold text-warning" id="pendingMembers">0</h3></div></div></div>
             <div class="col-lg col-md-4 col-6"><div class="stat-card"><div class="stat-icon" style="background:linear-gradient(135deg,#ef4444 0%,#dc2626 100%);color:white;"><i class="fas fa-user-times"></i></div><div><p class="text-muted mb-1 fw-semibold" style="font-size:.82rem;">Rejected</p><h3 class="mb-0 fw-bold text-danger" id="rejectedMembers">0</h3></div></div></div>
             <div class="col-lg col-md-4 col-6"><div class="stat-card"><div class="stat-icon" style="background:linear-gradient(135deg,#ec4899 0%,#db2777 100%);color:white;"><i class="fas fa-baby"></i></div><div><p class="text-muted mb-1 fw-semibold" style="font-size:.82rem;">Kiddies</p><h3 class="mb-0 fw-bold" style="color:#db2777;" id="kiddiesCount">0</h3></div></div></div>
+            <div class="col-lg col-md-4 col-6"><div class="stat-card"><div class="stat-icon" style="background:linear-gradient(135deg,#f59e0b 0%,#b45309 100%);color:white;"><i class="fas fa-user-shield"></i></div><div><p class="text-muted mb-1 fw-semibold" style="font-size:.82rem;">Incomplete KYC</p><h3 class="mb-0 fw-bold" style="color:#b45309;" id="kycIncompleteCount">0</h3></div></div></div>
         </div>
 
         <div class="filter-section">
             <div class="row g-3 align-items-end">
-                <div class="col-lg-4 col-md-6">
+                <div class="col-lg-3 col-md-6">
                     <label class="form-label">Search Members</label>
                     <div class="search-box"><i class="fas fa-search"></i><input type="text" class="form-control" id="searchInput" placeholder="Search by name, email, or ID..."></div>
                 </div>
@@ -383,8 +387,16 @@
                         <% memberTypes.forEach(type => { %><option value="<%= type.shortCode %>"><%= type.name %> (<%= type.shortCode %>)</option><% }) %>
                     </select>
                 </div>
+                <div class="col-lg-2 col-md-6">
+                    <label class="form-label">KYC Status</label>
+                    <select class="form-select" id="kycFilter">
+                        <option value="">All KYC</option>
+                        <option value="complete">Complete</option>
+                        <option value="incomplete">Incomplete</option>
+                    </select>
+                </div>
                 <div class="col-lg-2 col-md-6"><label class="form-label">Sort By</label><select class="form-select" id="sortFilter"><option value="newest">Newest First</option><option value="oldest">Oldest First</option><option value="name">Name (A-Z)</option></select></div>
-                <div class="col-lg-2 col-md-6"><button class="btn btn-outline-primary w-100" onclick="resetFilters()"><i class="fas fa-redo me-2"></i>Reset</button></div>
+                <div class="col-lg-1 col-md-6"><button class="btn btn-outline-primary w-100" onclick="resetFilters()" title="Reset"><i class="fas fa-redo"></i></button></div>
             </div>
         </div>
 
@@ -395,7 +407,7 @@
                     <thead>
                         <tr>
                             <th><input type="checkbox" id="selectAll" onchange="toggleSelectAll()"></th>
-                            <th>Member</th><th>Member ID</th><th>Type</th><th>Phone</th><th>Status</th><th>Balance</th><th>Joined</th><th>Actions</th>
+                            <th>Member</th><th>Member ID</th><th>Type</th><th>KYC</th><th>Phone</th><th>Status</th><th>Balance</th><th>Joined</th><th>Actions</th>
                         </tr>
                     </thead>
                     <tbody id="membersTableBody"></tbody>
@@ -498,6 +510,7 @@
                                 </div>
                             </div>
                             <h6 class="fw-bold mb-3 section-title">KYC Documents</h6>
+                            <div id="view_kyc_banner" class="mb-3"></div>
                             <div id="view_documents" class="doc-grid mb-4"></div>
                             <h6 class="fw-bold mb-3 section-title">Next of Kin</h6>
                             <div class="row g-3">
@@ -802,6 +815,16 @@
 
     document.addEventListener('DOMContentLoaded', () => { updateStats(); renderMembers(); attachFilterListeners(); });
 
+    /* ══════════════════════════════════
+       KYC COMPLETION TRACKING
+    ══════════════════════════════════ */
+    const KYC_FIELD_LABELS = { passportPhoto:'Passport Photo', idFile:'ID Document', addressProof:'Address Proof', signature:'Signature' };
+    function getKycStatus(m) {
+        if (m.entityType === 'kiddies') return { applicable:false, complete:true, missing:[] };
+        const missing = Object.keys(KYC_FIELD_LABELS).filter(f => !normPath(m[f]));
+        return { applicable:true, complete: missing.length===0, missing: missing.map(f=>KYC_FIELD_LABELS[f]) };
+    }
+
     function updateStats() {
         const r = members.filter(m=>m.entityType==='member');
         const k = members.filter(m=>m.entityType==='kiddies');
@@ -810,6 +833,7 @@
         document.getElementById('pendingMembers').textContent  = r.filter(m=>m.status==='pending').length;
         document.getElementById('rejectedMembers').textContent = r.filter(m=>m.status==='rejected').length;
         document.getElementById('kiddiesCount').textContent    = k.length;
+        document.getElementById('kycIncompleteCount').textContent = r.filter(m=>!getKycStatus(m).complete).length;
         document.getElementById('memberCountDisplay').textContent = _currentFilteredMembers.length;
     }
 
@@ -831,7 +855,7 @@
         document.getElementById('showingTo').textContent = end;
         const tbody = document.getElementById('membersTableBody');
         tbody.innerHTML = '';
-        if (!pageData.length) { tbody.innerHTML = `<tr><td colspan="9" class="text-center py-5"><i class="fas fa-users fa-3x text-muted mb-3 d-block"></i><p class="text-muted">No members found</p></td></tr>`; renderPagination(filteredMembers.length, page); return; }
+        if (!pageData.length) { tbody.innerHTML = `<tr><td colspan="10" class="text-center py-5"><i class="fas fa-users fa-3x text-muted mb-3 d-block"></i><p class="text-muted">No members found</p></td></tr>`; renderPagination(filteredMembers.length, page); return; }
         pageData.forEach(member => {
             const row = document.createElement('tr');
             if (member.entityType === 'kiddies') row.classList.add('kiddies-row');
@@ -845,6 +869,13 @@
                 suspended:   '<span class="badge" style="background:rgba(217,119,6,.15);color:#92400e;border:1px solid rgba(217,119,6,.3);">Suspended</span>',
             };            
             const statusBadge = statusColors[member.status] || '<span class="badge bg-secondary">Unknown</span>';
+
+            const kyc = getKycStatus(member);
+            const kycBadge = member.entityType==='kiddies'
+                ? '<span class="badge bg-secondary">N/A</span>'
+                : kyc.complete
+                    ? '<span class="badge bg-success"><i class="fas fa-check-circle me-1"></i>Complete</span>'
+                    : `<span class="badge bg-danger" title="Missing: ${kyc.missing.join(', ')}"><i class="fas fa-exclamation-circle me-1"></i>${kyc.missing.length} Missing</span>`;
             
             let actionButtons;
             if (member.entityType === 'kiddies') {
@@ -865,7 +896,7 @@
                 avatarHtml = `<img src="${src}" alt="Avatar" class="member-avatar">`;
             }
             const subLabel = member.entityType === 'kiddies' ? `<small class="text-muted" style="color:#ec4899!important;">Parent: ${member.parentName||'—'}</small>` : `<small class="text-muted">${member.email}</small>`;
-            row.innerHTML = `<td><input type="checkbox" class="member-checkbox" data-id="${member.id}" onchange="updateSelection()"></td><td><div class="d-flex align-items-center gap-2">${avatarHtml}<div><div class="fw-semibold">${member.firstName} ${member.lastName}</div>${subLabel}</div></div></td><td><span class="badge bg-primary-subtle text-primary">${member.memberID||'-'}</span></td><td>${getMemberTypeBadge(member)}</td><td>${member.phone||'-'}</td><td>${statusBadge}</td><td><strong>₦${member.balance.toLocaleString()}</strong></td><td>${new Date(member.joinDate).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</td><td><div class="btn-group">${actionButtons}</div></td>`;
+            row.innerHTML = `<td><input type="checkbox" class="member-checkbox" data-id="${member.id}" onchange="updateSelection()"></td><td><div class="d-flex align-items-center gap-2">${avatarHtml}<div><div class="fw-semibold">${member.firstName} ${member.lastName}</div>${subLabel}</div></div></td><td><span class="badge bg-primary-subtle text-primary">${member.memberID||'-'}</span></td><td>${getMemberTypeBadge(member)}</td><td>${kycBadge}</td><td>${member.phone||'-'}</td><td>${statusBadge}</td><td><strong>₦${member.balance.toLocaleString()}</strong></td><td>${new Date(member.joinDate).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</td><td><div class="btn-group">${actionButtons}</div></td>`;
             tbody.appendChild(row);
         });
         renderPagination(filteredMembers.length, page);
@@ -887,7 +918,7 @@
     function goPage(p) { renderMembers(_currentFilteredMembers, p); window.scrollTo({top:0,behavior:'smooth'}); }
 
     function attachFilterListeners() {
-        ['searchInput','statusFilter','typeFilter','sortFilter'].forEach(id => {
+        ['searchInput','statusFilter','typeFilter','kycFilter','sortFilter'].forEach(id => {
             const el = document.getElementById(id);
             el.addEventListener('change', applyFilters);
             if (id==='searchInput') el.addEventListener('keyup', applyFilters);
@@ -901,13 +932,15 @@
         if (st) f = f.filter(m=>m.status===st);
         const ty = document.getElementById('typeFilter').value;
         if (ty) f = f.filter(m=>m.type===ty);
+        const kyc = document.getElementById('kycFilter').value;
+        if (kyc) f = f.filter(m => m.entityType==='member' && (kyc==='complete' ? getKycStatus(m).complete : !getKycStatus(m).complete));
         const so = document.getElementById('sortFilter').value;
         if (so==='newest') f.sort((a,b)=>new Date(b.joinDate)-new Date(a.joinDate));
         else if (so==='oldest') f.sort((a,b)=>new Date(a.joinDate)-new Date(b.joinDate));
         else if (so==='name') f.sort((a,b)=>a.firstName.localeCompare(b.firstName));
         renderMembers(f, 1);
     }
-    function resetFilters() { ['searchInput','statusFilter','typeFilter'].forEach(id=>document.getElementById(id).value=''); document.getElementById('sortFilter').value='newest'; renderMembers(members,1); }
+    function resetFilters() { ['searchInput','statusFilter','typeFilter','kycFilter'].forEach(id=>document.getElementById(id).value=''); document.getElementById('sortFilter').value='newest'; renderMembers(members,1); }
 
     function toggleSelectAll() { const c=document.getElementById('selectAll').checked; document.querySelectorAll('.member-checkbox').forEach(cb=>cb.checked=c); updateSelection(); }
     function updateSelection() { selectedMembers=[...document.querySelectorAll('.member-checkbox:checked')].map(cb=>cb.dataset.id); }
@@ -1063,9 +1096,16 @@
         document.getElementById('view_nok_phone').innerText       = m.nextOfKin?.phone||'---';
         document.getElementById('view_nok_address').innerText     = m.nextOfKin?.address||'---';
         const dc = document.getElementById('view_documents'); dc.innerHTML='';
+        const kycBannerEl = document.getElementById('view_kyc_banner');
         if (!isKiddies) {
+            const kycS = getKycStatus(m);
+            kycBannerEl.innerHTML = kycS.complete
+                ? `<div class="alert alert-success py-2 mb-0"><i class="fas fa-check-circle me-2"></i>All KYC documents on file.</div>`
+                : `<div class="alert alert-warning py-2 mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Missing: ${kycS.missing.join(', ')}</div>`;
             [{label:'Passport Photo',src:normPath(m.passportPhoto)},{label:'ID Document',src:normPath(m.idFile)},{label:'Address Proof',src:normPath(m.addressProof)},{label:'Signature',src:normPath(m.signature)}]
             .forEach(doc=>{ if(!doc.src) return; const w=document.createElement('div'); w.innerHTML=`<small class="text-muted d-block mb-2">${doc.label}</small><div style="cursor:pointer"><img src="${doc.src}" class="document-preview" alt="${doc.label}"></div>`; w.querySelector('div').addEventListener('click',()=>viewDocument(doc.src,doc.label)); dc.appendChild(w); });
+        } else {
+            kycBannerEl.innerHTML = '';
         }
         if (!isKiddies) {
             document.getElementById('editMemberBtn').onclick     = () => editMember(id);
@@ -1281,7 +1321,7 @@ body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
 .doc-wrapper{max-width:860px;margin:0 auto;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;}
 .doc-header{background:linear-gradient(135deg,#0f1e4a 0%,#1a2e6e 50%,#1e3a8a 100%);padding:32px 36px;text-align:center;color:#fff;}
 .doc-header h1{font-size:20px;font-weight:700;letter-spacing:.02em;margin-bottom:6px;}
-.doc-header p{font-size:12px;color:rgba(255,255,255,.65);text-transform:uppercase;letter-spacing:.04em;}
+.doc-header p{font-size:11px;color:rgba(255,255,255,.65);text-transform:uppercase;letter-spacing:.04em;}
 .doc-meta-row{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:16px;flex-wrap:wrap;}
 .doc-meta-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:500;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.9);}
 .doc-body{padding:32px 36px;}
@@ -1486,6 +1526,8 @@ body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
             'Email': m.email||'---', 'Phone': m.phone||'---',
             'Status': m.status.charAt(0).toUpperCase()+m.status.slice(1),
             'Type': m.entityType==='kiddies'?'Kiddies Account':(m.account?.accountType?.name||'No Membership'),
+            'KYC Status': m.entityType==='kiddies' ? 'N/A' : (getKycStatus(m).complete ? 'Complete' : 'Incomplete'),
+            'Missing KYC Docs': m.entityType==='kiddies' ? '---' : (getKycStatus(m).missing.join(', ') || '---'),
             'Savings (₦)': m.memberStats.memberSavings, 'Accum. ROI (₦)': m.memberStats.accumulativeROI,
             'Total Balance (₦)': m.memberStats.totalBalance, 'Share (%)': Number(m.memberStats.sharePercentage||0).toFixed(2),
             'Est. ROI Earning (₦)': m.memberStats.ROI, 'Company Charge (₦)': m.memberStats.companyChargeOnUser,
@@ -1506,25 +1548,48 @@ body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
         if (!data.length) { showNotify({type:'warning',title:'No Data',message:'No members to export.'}); return; }
         const rows = buildExportRows(data);
         const ws = XLSX.utils.json_to_sheet(rows);
-        ws['!cols']=[{wch:4},{wch:14},{wch:14},{wch:16},{wch:16},{wch:28},{wch:16},{wch:10},{wch:18},{wch:16},{wch:16},{wch:16},{wch:10},{wch:18},{wch:18},{wch:14},{wch:14},{wch:16},{wch:16},{wch:14},{wch:14},{wch:16},{wch:16},{wch:20},{wch:20},{wch:16},{wch:16}];
+        ws['!cols']=[{wch:4},{wch:14},{wch:14},{wch:16},{wch:16},{wch:28},{wch:16},{wch:10},{wch:18},{wch:12},{wch:30},{wch:16},{wch:16},{wch:16},{wch:10},{wch:18},{wch:18},{wch:14},{wch:14},{wch:16},{wch:16},{wch:14},{wch:14},{wch:16},{wch:16},{wch:20},{wch:20},{wch:16},{wch:16}];
         const range = XLSX.utils.decode_range(ws['!ref']);
         for (let C=range.s.c; C<=range.e.c; C++) { const addr=XLSX.utils.encode_cell({r:0,c:C}); if(!ws[addr]) continue; ws[addr].s={fill:{fgColor:{rgb:'1E3A8A'}},font:{bold:true,color:{rgb:'FFFFFF'},sz:11},alignment:{horizontal:'center',vertical:'center',wrapText:true},border:{bottom:{style:'thin',color:{rgb:'FFFFFF'}},right:{style:'thin',color:{rgb:'FFFFFF'}}}}; }
         for (let R=1; R<=range.e.r; R++) {
             const isKiddiesRow=rows[R-1]?.['Entity Type']==='Kiddies Account';
             const fillColor=isKiddiesRow?'FFF0F9':(R%2===0?'EEF2FF':'FFFFFF');
             for (let C=range.s.c; C<=range.e.c; C++) { const addr=XLSX.utils.encode_cell({r:R,c:C}); if(!ws[addr]) ws[addr]={v:'',t:'s'}; ws[addr].s={fill:{fgColor:{rgb:fillColor}},alignment:{vertical:'center'},border:{bottom:{style:'thin',color:{rgb:'E0E7FF'}},right:{style:'thin',color:{rgb:'E0E7FF'}}}}; }
-            [9,10,11,13,14].forEach(c=>{const addr=XLSX.utils.encode_cell({r:R,c});if(ws[addr]){ws[addr].t='n';ws[addr].z='#,##0.00';}});
-            const shareAddr=XLSX.utils.encode_cell({r:R,c:12}); if(ws[shareAddr]){ws[shareAddr].t='s';ws[shareAddr].v=ws[shareAddr].v+'%';}
+            [10,11,12,14,15].forEach(c=>{const addr=XLSX.utils.encode_cell({r:R,c});if(ws[addr]){ws[addr].t='n';ws[addr].z='#,##0.00';}});
+            const shareAddr=XLSX.utils.encode_cell({r:R,c:13}); if(ws[shareAddr]){ws[shareAddr].t='s';ws[shareAddr].v=ws[shareAddr].v+'%';}
             const stAddr=XLSX.utils.encode_cell({r:R,c:7}); if(ws[stAddr]){const v=ws[stAddr].v;const fc=v==='Active'?'065F46':v==='Pending'?'92400E':v==='Locked'?'831843':'7F1D1D';ws[stAddr].s={...ws[stAddr].s,font:{bold:true,color:{rgb:fc}}};}
+            const kycAddr=XLSX.utils.encode_cell({r:R,c:9}); if(ws[kycAddr]){const v=ws[kycAddr].v;if(v==='Incomplete')ws[kycAddr].s={...ws[kycAddr].s,font:{bold:true,color:{rgb:'B45309'}}};else if(v==='Complete')ws[kycAddr].s={...ws[kycAddr].s,font:{bold:true,color:{rgb:'059669'}}};}
         }
         const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'All Members');
         const regularData=data.filter(m=>m.entityType==='member'); const kiddiesData=data.filter(m=>m.entityType==='kiddies');
         const totSavings=data.reduce((s,m)=>s+m.memberStats.memberSavings,0); const totROI=data.reduce((s,m)=>s+m.memberStats.ROI,0); const totAccumROI=data.reduce((s,m)=>s+m.memberStats.accumulativeROI,0); const totBalance=data.reduce((s,m)=>s+m.memberStats.totalBalance,0);
-        const summaryData=[['Club De Stars Cooperative — Member Export',''],['Generated',new Date().toLocaleString()],['',''],['MEMBER COUNTS',''],['Total Records Exported',data.length],['Regular Members',regularData.length],['  — Active',regularData.filter(m=>m.status==='active').length],['  — Pending',regularData.filter(m=>m.status==='pending').length],['  — Rejected',regularData.filter(m=>m.status==='rejected').length],['Kiddies Accounts',kiddiesData.length],['  — Active Kiddies',kiddiesData.filter(m=>m.status==='active').length],['  — Locked Kiddies',kiddiesData.filter(m=>m.status==='locked').length],['',''],['FINANCIAL TOTALS (Exported Set)',''],['Total Savings',totSavings],['Total Accum. ROI',totAccumROI],['Total Balance',totBalance],['Total Est. ROI Earnings',totROI]];
+        const kycIncompleteN=regularData.filter(m=>!getKycStatus(m).complete).length;
+        const summaryData=[['Club De Stars Cooperative — Member Export',''],['Generated',new Date().toLocaleString()],['',''],['MEMBER COUNTS',''],['Total Records Exported',data.length],['Regular Members',regularData.length],['  — Active',regularData.filter(m=>m.status==='active').length],['  — Pending',regularData.filter(m=>m.status==='pending').length],['  — Rejected',regularData.filter(m=>m.status==='rejected').length],['Kiddies Accounts',kiddiesData.length],['  — Active Kiddies',kiddiesData.filter(m=>m.status==='active').length],['  — Locked Kiddies',kiddiesData.filter(m=>m.status==='locked').length],['',''],['KYC COMPLIANCE',''],['Members with Incomplete KYC',kycIncompleteN],['Members with Complete KYC',regularData.length-kycIncompleteN],['',''],['FINANCIAL TOTALS (Exported Set)',''],['Total Savings',totSavings],['Total Accum. ROI',totAccumROI],['Total Balance',totBalance],['Total Est. ROI Earnings',totROI]];
         const ws2=XLSX.utils.aoa_to_sheet(summaryData); ws2['!cols']=[{wch:32},{wch:20}]; XLSX.utils.book_append_sheet(wb,ws2,'Summary');
         const filename=`CDS_Members_${new Date().toISOString().split('T')[0]}${useFiltered?'_filtered':''}.xlsx`;
         XLSX.writeFile(wb,filename);
         showNotify({type:'success',title:'Excel Exported',message:`${data.length} record(s) exported to ${filename}`});
+    }
+
+    function exportKycReport() {
+        const incomplete = members.filter(m => m.entityType==='member' && !getKycStatus(m).complete);
+        if (!incomplete.length) { showNotify({type:'success',title:'All Clear',message:'Every member has complete KYC documentation.'}); return; }
+        const rows = incomplete.map((m,i) => ({
+            '#': i+1, 'Member ID': m.memberID||'N/A', 'Name': `${m.firstName} ${m.lastName}`,
+            'Email': m.email||'---', 'Phone': m.phone||'---', 'Status': m.status.charAt(0).toUpperCase()+m.status.slice(1),
+            'Missing Documents': getKycStatus(m).missing.join(', '),
+            'Date Joined': new Date(m.joinDate).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}),
+        }));
+        const ws = XLSX.utils.json_to_sheet(rows);
+        ws['!cols'] = [{wch:4},{wch:16},{wch:24},{wch:28},{wch:16},{wch:10},{wch:40},{wch:16}];
+        const range = XLSX.utils.decode_range(ws['!ref']);
+        for (let C=range.s.c; C<=range.e.c; C++) { const addr=XLSX.utils.encode_cell({r:0,c:C}); if(!ws[addr]) continue; ws[addr].s={fill:{fgColor:{rgb:'B45309'}},font:{bold:true,color:{rgb:'FFFFFF'},sz:11},alignment:{horizontal:'center',vertical:'center',wrapText:true}}; }
+        for (let R=1; R<=range.e.r; R++) { const fillColor = R%2===0?'FEF3C7':'FFFFFF'; for (let C=range.s.c; C<=range.e.c; C++) { const addr=XLSX.utils.encode_cell({r:R,c:C}); if(!ws[addr]) ws[addr]={v:'',t:'s'}; ws[addr].s={fill:{fgColor:{rgb:fillColor}},alignment:{vertical:'center'}}; } }
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Incomplete KYC');
+        const filename = `KYC_Incomplete_${new Date().toISOString().split('T')[0]}.xlsx`;
+        XLSX.writeFile(wb, filename);
+        showNotify({type:'success',title:'KYC Report Exported',message:`${incomplete.length} member(s) with incomplete KYC exported to ${filename}`});
     }
 
     function exportToPDF(useFiltered=false) {
@@ -1533,6 +1598,7 @@ body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
         const now=new Date().toLocaleString('en-US',{year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
         const regular=data.filter(m=>m.entityType==='member'); const kiddies=data.filter(m=>m.entityType==='kiddies');
         const active=regular.filter(m=>m.status==='active').length; const pending=regular.filter(m=>m.status==='pending').length; const rejected=regular.filter(m=>m.status==='rejected').length;
+        const kycIncompleteCnt = regular.filter(m=>!getKycStatus(m).complete).length;
         const totSavings=data.reduce((s,m)=>s+m.memberStats.memberSavings,0); const totROI=data.reduce((s,m)=>s+m.memberStats.ROI,0); const totBalance=data.reduce((s,m)=>s+m.memberStats.totalBalance,0);
         const rows=data.map((m,i)=>{
             const isKiddies=m.entityType==='kiddies';
@@ -1542,9 +1608,11 @@ body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-seri
             const s=m.memberStats;
             const typeLabel=isKiddies?`<span style="background:#fce7f3;color:#db2777;padding:1px 6px;border-radius:6px;font-size:9px;font-weight:700;">👶 Kiddies</span>`:`<span style="font-size:10px;">${m.account?.accountType?.name||'—'}</span>`;
             const subLine=isKiddies?`<span style="color:#ec4899;font-size:9px;">Parent: ${m.parentName||'—'} · ${m.parentMemberID||'—'}</span>`:`<span style="color:#9ca3af;font-size:10px;">${m.email}</span>`;
-            return `<tr style="background:${rowBg};"><td style="text-align:center;color:#9ca3af;font-size:11px;">${i+1}</td><td><strong style="font-size:12px;">${m.firstName} ${m.lastName}</strong><br>${subLine}<br><span style="font-family:monospace;font-size:10px;color:#6366f1;">${m.memberID||'N/A'}</span></td><td>${typeLabel}</td><td style="text-align:center;"><span style="background:${statusBg};color:${statusColor};padding:2px 7px;border-radius:10px;font-size:10px;font-weight:700;text-transform:uppercase;">${m.status}</span></td><td style="text-align:right;font-size:11px;"><strong style="color:#1e3a8a;">₦${Number(s.memberSavings).toLocaleString('en-NG',{minimumFractionDigits:2})}</strong><br><span style="color:#9ca3af;font-size:10px;">Accum: ₦${Number(s.accumulativeROI).toLocaleString('en-NG',{minimumFractionDigits:2})}</span></td><td style="text-align:right;font-size:11px;"><strong style="color:#059669;">₦${Number(s.totalBalance).toLocaleString('en-NG',{minimumFractionDigits:2})}</strong></td><td style="text-align:right;font-size:11px;"><span style="color:#d97706;font-weight:700;">${Number(s.sharePercentage).toFixed(2)}%</span><br><span style="color:#059669;font-size:10px;">ROI: ₦${Number(s.ROI).toLocaleString('en-NG',{minimumFractionDigits:2})}</span></td><td style="font-size:10px;color:#6b7280;">${new Date(m.joinDate).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</td></tr>`;
+            const kycS=getKycStatus(m);
+            const kycCell=isKiddies?`<span style="color:#9ca3af;font-size:10px;">N/A</span>`:(kycS.complete?`<span style="background:#d1fae5;color:#065f46;padding:2px 7px;border-radius:10px;font-size:9px;font-weight:700;">Complete</span>`:`<span style="background:#fef3c7;color:#92400e;padding:2px 7px;border-radius:10px;font-size:9px;font-weight:700;" title="${kycS.missing.join(', ')}">${kycS.missing.length} Missing</span>`);
+            return `<tr style="background:${rowBg};"><td style="text-align:center;color:#9ca3af;font-size:11px;">${i+1}</td><td><strong style="font-size:12px;">${m.firstName} ${m.lastName}</strong><br>${subLine}<br><span style="font-family:monospace;font-size:10px;color:#6366f1;">${m.memberID||'N/A'}</span></td><td>${typeLabel}</td><td style="text-align:center;">${kycCell}</td><td style="text-align:center;"><span style="background:${statusBg};color:${statusColor};padding:2px 7px;border-radius:10px;font-size:10px;font-weight:700;text-transform:uppercase;">${m.status}</span></td><td style="text-align:right;font-size:11px;"><strong style="color:#1e3a8a;">₦${Number(s.memberSavings).toLocaleString('en-NG',{minimumFractionDigits:2})}</strong><br><span style="color:#9ca3af;font-size:10px;">Accum: ₦${Number(s.accumulativeROI).toLocaleString('en-NG',{minimumFractionDigits:2})}</span></td><td style="text-align:right;font-size:11px;"><strong style="color:#059669;">₦${Number(s.totalBalance).toLocaleString('en-NG',{minimumFractionDigits:2})}</strong></td><td style="text-align:right;font-size:11px;"><span style="color:#d97706;font-weight:700;">${Number(s.sharePercentage).toFixed(2)}%</span><br><span style="color:#059669;font-size:10px;">ROI: ₦${Number(s.ROI).toLocaleString('en-NG',{minimumFractionDigits:2})}</span></td><td style="font-size:10px;color:#6b7280;">${new Date(m.joinDate).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</td></tr>`;
         }).join('');
-        const html=`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Club De Stars — Member Report</title><style>*{box-sizing:border-box;margin:0;padding:0;}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1e293b;background:#fff;}.header{background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:white;padding:24px 28px;}.header h1{font-size:20px;font-weight:800;margin-bottom:3px;}.header p{font-size:11px;opacity:.8;}.meta{display:flex;gap:16px;padding:12px 28px;background:#f8fafc;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;}.meta-item{display:flex;flex-direction:column;}.meta-item span:first-child{font-size:9px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:.07em;}.meta-item span:last-child{font-size:14px;font-weight:800;color:#1e3a8a;}.meta-item.green span:last-child{color:#059669;}.meta-item.amber span:last-child{color:#d97706;}.meta-item.red span:last-child{color:#dc2626;}.meta-item.purple span:last-child{color:#7c3aed;}.meta-item.pink span:last-child{color:#db2777;}table{width:100%;border-collapse:collapse;font-size:12px;}thead tr{background:#1e3a8a;color:white;}thead th{padding:9px 10px;text-align:left;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;}thead th:first-child{text-align:center;width:30px;}tbody td{padding:8px 10px;border-bottom:1px solid #f1f5f9;vertical-align:middle;}.footer{padding:16px 28px;font-size:10px;color:#9ca3af;border-top:2px solid #e2e8f0;display:flex;justify-content:space-between;margin-top:8px;}@media print{@page{size:A4 landscape;margin:8mm;}.no-print{display:none;}}</style></head><body><div class="header"><h1>Club De Stars Cooperative — Member Report</h1><p>Generated: ${now}${useFiltered?' · Filtered export':' · Full export'}</p></div><div class="meta"><div class="meta-item"><span>Total Records</span><span>${data.length}</span></div><div class="meta-item green"><span>Active Members</span><span>${active}</span></div><div class="meta-item amber"><span>Pending</span><span>${pending}</span></div><div class="meta-item red"><span>Rejected</span><span>${rejected}</span></div><div class="meta-item pink"><span>Kiddies</span><span>${kiddies.length}</span></div><div class="meta-item"><span>Total Savings</span><span>₦${totSavings.toLocaleString('en-NG',{minimumFractionDigits:2})}</span></div><div class="meta-item green"><span>Total Balance</span><span>₦${totBalance.toLocaleString('en-NG',{minimumFractionDigits:2})}</span></div><div class="meta-item purple"><span>Total Est. ROI</span><span>₦${totROI.toLocaleString('en-NG',{minimumFractionDigits:2})}</span></div></div><div style="padding:0 0 12px;"><table><thead><tr><th>#</th><th>Member / Child</th><th>Type</th><th>Status</th><th style="text-align:right;">Savings / Accum.</th><th style="text-align:right;">Total Balance</th><th style="text-align:right;">Share % / ROI</th><th>Joined</th></tr></thead><tbody>${rows}</tbody></table></div><div class="footer"><span>Club De Stars Cooperative &nbsp;·&nbsp; Powered by JESZ LIMITED</span><span>${data.length} records · Members: ${regular.length} · Kiddies: ${kiddies.length}</span></div><div style="text-align:center;padding:14px;" class="no-print"><button onclick="window.print()" style="padding:10px 28px;background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:white;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;margin-right:8px;">🖨 Print / Save as PDF</button><button onclick="window.close()" style="padding:10px 20px;background:#f1f5f9;color:#374151;border:1px solid #e2e8f0;border-radius:8px;font-weight:600;font-size:14px;cursor:pointer;">Close</button></div></body></html>`;
+        const html=`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Club De Stars — Member Report</title><style>*{box-sizing:border-box;margin:0;padding:0;}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1e293b;background:#fff;}.header{background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:white;padding:24px 28px;}.header h1{font-size:20px;font-weight:800;margin-bottom:3px;}.header p{font-size:11px;opacity:.8;}.meta{display:flex;gap:16px;padding:12px 28px;background:#f8fafc;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;}.meta-item{display:flex;flex-direction:column;}.meta-item span:first-child{font-size:9px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:.07em;}.meta-item span:last-child{font-size:14px;font-weight:800;color:#1e3a8a;}.meta-item.green span:last-child{color:#059669;}.meta-item.amber span:last-child{color:#d97706;}.meta-item.red span:last-child{color:#dc2626;}.meta-item.purple span:last-child{color:#7c3aed;}.meta-item.pink span:last-child{color:#db2777;}table{width:100%;border-collapse:collapse;font-size:12px;}thead tr{background:#1e3a8a;color:white;}thead th{padding:9px 10px;text-align:left;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;}thead th:first-child{text-align:center;width:30px;}tbody td{padding:8px 10px;border-bottom:1px solid #f1f5f9;vertical-align:middle;}.footer{padding:16px 28px;font-size:10px;color:#9ca3af;border-top:2px solid #e2e8f0;display:flex;justify-content:space-between;margin-top:8px;}@media print{@page{size:A4 landscape;margin:8mm;}.no-print{display:none;}}</style></head><body><div class="header"><h1>Club De Stars Cooperative — Member Report</h1><p>Generated: ${now}${useFiltered?' · Filtered export':' · Full export'}</p></div><div class="meta"><div class="meta-item"><span>Total Records</span><span>${data.length}</span></div><div class="meta-item green"><span>Active Members</span><span>${active}</span></div><div class="meta-item amber"><span>Pending</span><span>${pending}</span></div><div class="meta-item red"><span>Rejected</span><span>${rejected}</span></div><div class="meta-item pink"><span>Kiddies</span><span>${kiddies.length}</span></div><div class="meta-item amber"><span>Incomplete KYC</span><span>${kycIncompleteCnt}</span></div><div class="meta-item green"><span>Total Savings</span><span>₦${totSavings.toLocaleString('en-NG',{minimumFractionDigits:2})}</span></div><div class="meta-item purple"><span>Total Est. ROI</span><span>₦${totROI.toLocaleString('en-NG',{minimumFractionDigits:2})}</span></div></div><div style="padding:0 0 12px;"><table><thead><tr><th>#</th><th>Member / Child</th><th>Type</th><th>KYC</th><th>Status</th><th style="text-align:right;">Savings / Accum.</th><th style="text-align:right;">Total Balance</th><th style="text-align:right;">Share % / ROI</th><th>Joined</th></tr></thead><tbody>${rows}</tbody></table></div><div class="footer"><span>Club De Stars Cooperative &nbsp;·&nbsp; Powered by JESZ LIMITED</span><span>${data.length} records · Members: ${regular.length} · Kiddies: ${kiddies.length}</span></div><div style="text-align:center;padding:14px;" class="no-print"><button onclick="window.print()" style="padding:10px 28px;background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:white;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;margin-right:8px;">🖨 Print / Save as PDF</button><button onclick="window.close()" style="padding:10px 20px;background:#f1f5f9;color:#374151;border:1px solid #e2e8f0;border-radius:8px;font-weight:600;font-size:14px;cursor:pointer;">Close</button></div></body></html>`;
         const win=window.open('','_blank','width=1200,height=800'); win.document.write(html); win.document.close(); win.focus();
     }
 

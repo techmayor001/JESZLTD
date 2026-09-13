@@ -13,6 +13,7 @@ const Role = require("../models/Role");
 const Permission = require("../models/Permission");
 const CompanyLedger = require("../models/CompanyLedger");
 const ExtraCharge = require("../models/ExtraCharge");
+const Poll = require("../models/Poll");
 const crypto = require("crypto");
 
 
@@ -76,18 +77,18 @@ router.get('/onboard/club-de-star-cooperative/bylaws', async (req, res) => {
 });
 
 router.get("/cds-cooperative/dashboard", async (req, res) => {
-
+ 
   function getCurrentMonthKey() {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   }
-
+ 
   function safeAddMoney(a, b) {
     return (Math.round(a * 100) + Math.round(b * 100)) / 100;
   }
-
+ 
   if (!req.isAuthenticated()) return res.redirect("/login");
-
+ 
   try {
     const user = await User.findById(req.user._id)
       .populate({
@@ -96,25 +97,25 @@ router.get("/cds-cooperative/dashboard", async (req, res) => {
       })
       .populate("referredUsers")
       .exec();
-
+ 
     if (!user) {
       console.error("User not found");
       return res.redirect("/login");
     }
-
+ 
     // Merge role from req.user (already populated by Passport)
     user.role = req.user.role;
-
+ 
     const users = await User.find({}).populate("account");
-
+ 
     const memberSavings   = Number(user.account?.balance || 0);
     const accumulativeROI = Number(user.account?.accumulativeROI || 0);
     const totalBalance    = safeAddMoney(memberSavings, accumulativeROI);
-
+ 
     console.log("Member Savings:",   memberSavings);
     console.log("Accumulative ROI:", accumulativeROI);
     console.log("Total Balance:",    totalBalance);
-
+ 
     // Monthly ROI
     const currentMonthKey = getCurrentMonthKey();
     let monthlyROI = 0;
@@ -124,32 +125,32 @@ router.get("/cds-cooperative/dashboard", async (req, res) => {
         .reduce((sum, m) => safeAddMoney(sum, Number(m.roi || 0)), 0);
     }
     console.log("Monthly ROI:", monthlyROI);
-
+ 
     // ── Total savings across ALL accounts (members + kiddies) ──
     const allMemberAccounts = await Account.find({});
-
+ 
     const totalSavingsAllMembers = allMemberAccounts.reduce(
       (sum, acc) => sum + Number(acc.balance || 0), 0
     );
     console.log("Total Savings of All Members:", totalSavingsAllMembers);
-
+ 
     const latestROI              = await CompanyROI.findOne().sort({ createdAt: -1 });
     const totalInterestCollected = Number(latestROI?.totalInterestCollected || 0);
     const companyCharge          = Number(latestROI?.companyCharge          || 0);
     const netInterestForRoi      = Number(latestROI?.netInterestForRoi      || 0);
-
+ 
     // console.log("Total Interest Collected:", totalInterestCollected);
     // console.log("Company Charge (ROI):",     companyCharge);
     // console.log("Net Interest for ROI:",     netInterestForRoi);
-
+ 
     // Load settings dynamically
     const settings           = await Settings.getSettings();
     const roiOperatingCharge = Number(settings.otherFees.roiOperatingCharge || 0);
     console.log("ROI Operating Charge from Settings:", roiOperatingCharge);
-
+ 
     const companyAccount  = settings.companyAccount  || {};
     const maintenanceMode = settings.maintenanceMode || { enabled: false, message: "" };
-
+ 
     // User share calculation
     let sharePercentageDisplay = 0;
     if (totalSavingsAllMembers > 0 && memberSavings > 0) {
@@ -158,7 +159,7 @@ router.get("/cds-cooperative/dashboard", async (req, res) => {
       sharePercentageDisplay = Math.max(0, Number(shareAfterCharge.toFixed(2)));
     }
     console.log("User Share % after company charge:", sharePercentageDisplay);
-
+ 
     // ROI calculation
     let ROI = 0, userShare = 0, companyChargeOnUser = 0;
     if (totalSavingsAllMembers > 0 && totalInterestCollected > 0 && memberSavings > 0) {
@@ -166,36 +167,47 @@ router.get("/cds-cooperative/dashboard", async (req, res) => {
       companyChargeOnUser = userShare * (roiOperatingCharge / 100);
       ROI                 = userShare - companyChargeOnUser;
     }
-
+ 
     const ROI_display           = Number(ROI.toFixed(2));
     const userShare_display     = Number(userShare.toFixed(2));
     const companyCharge_display = Number(companyChargeOnUser.toFixed(2));
-
+ 
     const monthsSinceJoin = Math.floor(
       (new Date() - user.createdAt) / (1000 * 60 * 60 * 24 * 30)
     );
-
+ 
     // ── Active loan ───────────────────────────────────────────────────────────
     const activeLoan = await Loan.findOne({
       user:   user._id,
       status: { $in: ["approved", "overdue"] }
     }).populate("duration");
-
+ 
     const loanIsOverdue    = activeLoan?.status === "overdue"     || false;
     const loanTotalPenalty = Number(activeLoan?.totalPenalty      || 0);
     const loanOutstanding  = Number(
       activeLoan?.outstandingBalance || activeLoan?.totalRepay    || 0
     );
     const loanPenaltyRate  = Number(activeLoan?.penaltyPercentage || 0);
-
+ 
     // console.log("Active Loan:",        activeLoan?._id || "none");
     // console.log("Loan Is Overdue:",    loanIsOverdue);
     // console.log("Loan Outstanding:",   loanOutstanding);
     // console.log("Loan Total Penalty:", loanTotalPenalty);
     // console.log("Loan Penalty Rate:",  loanPenaltyRate);
-
+ 
+    // ── Rollover pending check ──
+    let rolloverPending = false;
+    if (activeLoan) {
+      const pendingRollover = await Payment.findOne({
+        loanId: activeLoan._id,
+        type:   "rollover_request",
+        status: { $in: ["pending", "approved", "success"] }
+      }).lean();
+      rolloverPending = !!pendingRollover;
+    }
+ 
     const interestRate = user.account?.accountType?.interestRate || 0;
-
+ 
     const currentYear = new Date().getFullYear();
     const forcefulWithdrawalCount = await Withdrawal.countDocuments({
       user: req.user._id,
@@ -206,50 +218,74 @@ router.get("/cds-cooperative/dashboard", async (req, res) => {
         $lte: new Date(`${currentYear}-12-31`)
       }
     });
-
+ 
     // console.log("Forceful Withdrawal Count:", forcefulWithdrawalCount);
     // console.log("User Role:",                user.role?.name);
     // console.log("User Permissions Count:",   user.role?.permissions?.length || 0);
-
+ 
+    // ── Active polls, with this user's own vote attached ──
+    const activePollDocs = await Poll.find({ status: "active" })
+      .sort({ createdAt: -1 })
+      .lean();
+ 
+    const polls = activePollDocs.map((p) => {
+      const voteEntry = (p.votes || []).find(
+        (v) => v.user.toString() === user._id.toString()
+      );
+      return {
+        _id: p._id,
+        title: p.title,
+        description: p.description,
+        status: p.status,
+        closesAt: p.closesAt,
+        supportCount: p.supportCount || 0,
+        againstCount: p.againstCount || 0,
+        userVote: voteEntry ? voteEntry.choice : null,
+      };
+    });
+ 
     res.render("dashboard/user/user-dashboard", {
       user,
       users,
-
+ 
       accountBalance:  memberSavings,
       accumulativeROI,
       totalBalance,
-
+ 
       monthlyROI,
       sharePercentage: sharePercentageDisplay,
-
+ 
       allMembersTotalSavings: totalSavingsAllMembers,
-
+ 
       forceWithdrawalCharge:  settings.otherFees.forceWithdrawalCharge || 2.5,
       forcefulWithdrawalCount,
       roiOperatingCharge,
-
+ 
       totalInterestCollected,
       companyCharge,
       netInterestForRoi,
-
+ 
       userShare:           userShare_display,
       companyChargeOnUser: companyCharge_display,
       ROI:                 ROI_display,
-
+ 
       monthsSinceJoin,
-
+ 
       loan:             activeLoan,
       loanIsOverdue,
       loanTotalPenalty,
       loanOutstanding,
       loanPenaltyRate,
-
+ 
       interestRate,
-
+ 
       companyAccount,
       maintenanceMode,
+      rolloverPending,
+ 
+      polls,
     });
-
+ 
   } catch (err) {
     console.error("Dashboard fetch error:", err);
     res.redirect("/login");
@@ -258,14 +294,15 @@ router.get("/cds-cooperative/dashboard", async (req, res) => {
 
 
 
-
 const MIN_BALANCE = 10_000; // ₦10,000 floor
+
 
 router.post("/withdraw", async (req, res) => {
   try {
     const userId = req.user._id;
-    const { type, amount: rawAmount } = req.body;
+    const { type, amount: rawAmount, source: rawSource } = req.body;
     const amount = Number(rawAmount);
+    const source = rawSource || "balance"; // "balance" | "roi" | "both"
 
     /* ═══════════════════════════════════════════════════════════════════════
        1. BASIC VALIDATION
@@ -277,6 +314,11 @@ router.post("/withdraw", async (req, res) => {
     if (!["regular", "ondemand"].includes(type)) {
       return res.status(400).json({ message: "Invalid withdrawal type" });
     }
+
+    if (!["balance", "roi", "both"].includes(source)) {
+      return res.status(400).json({ message: "Invalid withdrawal source" });
+    }
+
     const user = await User.findById(userId)
       .populate({
         path: "account",
@@ -294,7 +336,16 @@ router.post("/withdraw", async (req, res) => {
     const account    = user.account;
     const memberType = account.accountType;
     const balance    = Number(account.balance || 0);
-    const halfBalance = parseFloat((balance / 2).toFixed(2));
+    const roi        = Number(account.accumulativeROI || 0);
+    const totalPool  = parseFloat((balance + roi).toFixed(2));
+
+    // ── Which pool applies given the chosen source ──
+    const available =
+      source === "balance" ? balance :
+      source === "roi"     ? roi     :
+      totalPool;
+
+    const halfAvailable = parseFloat((available / 2).toFixed(2));
 
     if (user.loans && user.loans.length > 0) {
       return res.status(403).json({
@@ -303,14 +354,14 @@ router.post("/withdraw", async (req, res) => {
     }
 
     /* ═══════════════════════════════════════════════════════════════════════
-       4. GUARANTOR ACTIVE LOAN CHECK
+       4. GUARANTOR ACTIVE LOAN CHECK (checked against combined total)
     ═══════════════════════════════════════════════════════════════════════ */
     const activeGuaranteedLoan = await Loan.findOne({
       guarantors: { $elemMatch: { guarantor: userId, status: "accepted" } },
       status: { $in: ["pending", "approved", "overdue"] },
     });
 
-    if (activeGuaranteedLoan && amount >= balance) {
+    if (activeGuaranteedLoan && amount >= totalPool) {
       return res.status(403).json({
         message: "You cannot withdraw your full balance while you are a guarantor on an active loan",
       });
@@ -329,8 +380,10 @@ router.post("/withdraw", async (req, res) => {
       });
     }
 
-    if (amount > balance) {
-      return res.status(400).json({ message: "Insufficient balance" });
+    if (amount > available) {
+      return res.status(400).json({
+        message: `Insufficient ${source === "both" ? "combined balance" : source === "roi" ? "ROI" : "savings"} to cover this withdrawal`,
+      });
     }
 
     /* ═══════════════════════════════════════════════════════════════════════
@@ -351,8 +404,6 @@ router.post("/withdraw", async (req, res) => {
     const isOnDemand = type === "ondemand";
 
     if (isOnDemand) {
-
-      /* 8a. memberType permission check */
       if (memberType && memberType.allowForcedWithdrawal === false) {
         return res.status(403).json({
           message: "On-demand withdrawals are not permitted for your membership type",
@@ -361,11 +412,10 @@ router.post("/withdraw", async (req, res) => {
 
       const currentYear = new Date().getFullYear();
 
-      /* 8b. Fetch this year's on-demand withdrawals oldest-first */
       const yearOnDemands = await Withdrawal.find({
         user: userId,
         type: "ondemand",
-        status: "success",        
+        status: "success",
         createdAt: {
           $gte: new Date(`${currentYear}-01-01T00:00:00.000Z`),
           $lte: new Date(`${currentYear}-12-31T23:59:59.999Z`),
@@ -374,21 +424,19 @@ router.post("/withdraw", async (req, res) => {
 
       const onDemandCount = yearOnDemands.length;
 
-      /* 8c. Hard cap: max 2 per year */
       if (onDemandCount >= 2) {
         return res.status(403).json({
           message: "You have reached the maximum of 2 on-demand withdrawals for this year",
         });
       }
 
-      /* 8d. Amount cap: strictly ≤ 50% of current balance */
-      if (amount > halfBalance) {
+      /* Amount cap: ≤ 50% of whichever pool was selected */
+      if (amount > halfAvailable) {
         return res.status(400).json({
-          message: `On-demand withdrawals cannot exceed 50% of your balance. Maximum allowed: ₦${halfBalance.toLocaleString("en-NG", { minimumFractionDigits: 2 })}`,
+          message: `On-demand withdrawals cannot exceed 50% of your selected balance. Maximum allowed: ₦${halfAvailable.toLocaleString("en-NG", { minimumFractionDigits: 2 })}`,
         });
       }
 
-      /* 8e. 2nd on-demand: must be at least 1 calendar month after the 1st */
       if (onDemandCount === 1) {
         const firstDate   = new Date(yearOnDemands[0].createdAt);
         const earliestNext = new Date(firstDate);
@@ -406,41 +454,67 @@ router.post("/withdraw", async (req, res) => {
     }
 
     /* ═══════════════════════════════════════════════════════════════════════
-       9. DEACTIVATION — balance after < ₦10,000 (both types)
+       9. SPLIT THE DEDUCTION ACROSS BALANCE / ROI
+       "both" => balance first, spill remainder into ROI.
+       (Flip these two lines if you'd rather draw ROI first.)
     ═══════════════════════════════════════════════════════════════════════ */
-    const balanceAfter   = parseFloat((balance - amount).toFixed(2));
-    const willDeactivate = balanceAfter < MIN_BALANCE;
+    let balanceUsed = 0;
+    let roiUsed     = 0;
+
+    if (source === "balance") {
+      balanceUsed = amount;
+    } else if (source === "roi") {
+      roiUsed = amount;
+    } else {
+      balanceUsed = Math.min(amount, balance);
+      roiUsed     = parseFloat((amount - balanceUsed).toFixed(2));
+    }
 
     /* ═══════════════════════════════════════════════════════════════════════
-       10. FEE + PAYOUT CALCULATION (on-demand only, always single payout)
+       10. DEACTIVATION — combined total after < ₦10,000
+    ═══════════════════════════════════════════════════════════════════════ */
+    const combinedAfter  = parseFloat((totalPool - amount).toFixed(2));
+    const willDeactivate = combinedAfter < MIN_BALANCE;
+
+    /* ═══════════════════════════════════════════════════════════════════════
+       11. FEE + PAYOUT CALCULATION (on-demand only)
     ═══════════════════════════════════════════════════════════════════════ */
     const penaltyRate   = isOnDemand ? Number(memberType?.forceWithdrawalPenalty ?? 2.5) : 0;
     const rate          = penaltyRate / 100;
     const penaltyAmount = isOnDemand ? parseFloat((amount * rate).toFixed(2)) : 0;
     const netAmount     = parseFloat((amount - penaltyAmount).toFixed(2));
 
-    // On-demand is always ≤ 50% so payout is always single/immediate
     const payoutType   = "immediate";
     const phase1Amount = isOnDemand ? netAmount : amount;
     const phase2Amount = 0;
 
-
-    const withdrawalType = type;                          // "regular" | "ondemand"
-    const reference      = `WD-${crypto.randomUUID()}`;  // e.g. WD-550e8400-e29b-41d4-a716-446655440000
-    const description    = isOnDemand
-      ? `On-demand withdrawal — gross ₦${amount.toLocaleString()} | ` +
+    const withdrawalType = type;
+    const reference       = `WD-${crypto.randomUUID()}`;
+    const sourceLabel     = source === "both" ? "balance + ROI" : source === "roi" ? "ROI" : "savings balance";
+    const description     = isOnDemand
+      ? `On-demand withdrawal (${sourceLabel}) — gross ₦${amount.toLocaleString()} | ` +
         `fee ${penaltyRate}% = ₦${penaltyAmount.toLocaleString()} | ` +
         `net ₦${netAmount.toLocaleString()} (immediate)`
-      : `Regular withdrawal — ₦${amount.toLocaleString()}`;
+      : `Regular withdrawal (${sourceLabel}) — ₦${amount.toLocaleString()}`;
+
+    /* ═══════════════════════════════════════════════════════════════════════
+       12. ATOMIC DEDUCTION — condition covers both fields having enough
+    ═══════════════════════════════════════════════════════════════════════ */
+    const updateQuery = { _id: account._id };
+    if (balanceUsed > 0) updateQuery.balance = { $gte: balanceUsed };
+    if (roiUsed > 0)     updateQuery.accumulativeROI = { $gte: roiUsed };
+
+    const incFields = {};
+    if (balanceUsed > 0) incFields.balance = -balanceUsed;
+    if (roiUsed > 0)     incFields.accumulativeROI = -roiUsed;
+
     const updatedAccount = await Account.findOneAndUpdate(
-      { _id: account._id, balance: { $gte: amount } },  // condition: balance must still cover amount
-      { $inc: { balance: -amount } },
+      updateQuery,
+      { $inc: incFields },
       { new: true }
     );
 
     if (!updatedAccount) {
-      /* Either the balance changed between our check and now (race condition),
-         or the account simply doesn't exist. Either way, abort cleanly. */
       return res.status(400).json({
         message: "Insufficient balance. A concurrent request may have already processed this withdrawal.",
       });
@@ -451,18 +525,21 @@ router.post("/withdraw", async (req, res) => {
     ═══════════════════════════════════════════════════════════════════════ */
     const withdrawal = await Withdrawal.create({
       user:                  userId,
-      amount,                     // gross — full amount debited from account
+      amount,
       reference,
       bankName:              user.bankDetails.bankName,
       accountName:           user.bankDetails.accountName,
       accountNumber:         user.bankDetails.accountNumber,
       type:                  withdrawalType,
-      penaltyRate,            // 0 for regular
-      penaltyAmount,          // 0 for regular
-      netAmount,              // = amount for regular, = amount - fee for on-demand
-      payoutType,             // always "immediate"
-      phase1Amount,           // net disbursed to member
-      phase2Amount,           // always 0
+      source,                    // NEW — "balance" | "roi" | "both"
+      balanceDeducted:       balanceUsed,   // NEW
+      roiDeducted:           roiUsed,       // NEW
+      penaltyRate,
+      penaltyAmount,
+      netAmount,
+      payoutType,
+      phase1Amount,
+      phase2Amount,
       triggeredDeactivation: willDeactivate,
       status:                "pending",
     });
@@ -483,7 +560,7 @@ router.post("/withdraw", async (req, res) => {
     return res.status(201).json({
       success:       true,
       deactivated:   false,
-      willDeactivate,      
+      willDeactivate,
       message:       willDeactivate
         ? "Withdrawal submitted. Your account will be deactivated once the admin processes this request."
         : "Withdrawal request submitted successfully",
@@ -491,13 +568,18 @@ router.post("/withdraw", async (req, res) => {
       transactionId: transaction._id,
       summary: {
         grossAmount:   amount,
+        source,
+        balanceUsed,
+        roiUsed,
         penaltyRate,
         penaltyAmount,
         netAmount,
         payoutType,
         phase1Amount,
         phase2Amount,
-        balanceAfter,
+        balanceAfter: parseFloat((balance - balanceUsed).toFixed(2)),
+        roiAfter:     parseFloat((roi - roiUsed).toFixed(2)),
+        combinedAfter,
       },
     });
 
@@ -973,5 +1055,97 @@ router.get('/cds-cooperative/loan-report', async (req, res) => {
 
 
 
+/* ============================================================
+   GET /cds-cooperative/polls/active
+   Returns active polls with the current user's vote (if any)
+   attached, so the dashboard can render "already voted" state.
+============================================================ */
+router.get("/cds-cooperative/polls/active", async (req, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ message: "Not authenticated." });
 
+  try {
+    const polls = await Poll.find({ status: "active" })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const withUserVote = polls.map((p) => {
+      const total = (p.supportCount || 0) + (p.againstCount || 0);
+      const voteEntry = (p.votes || []).find(
+        (v) => v.user.toString() === req.user._id.toString()
+      );
+      return {
+        _id: p._id,
+        title: p.title,
+        description: p.description,
+        closesAt: p.closesAt,
+        supportCount: p.supportCount || 0,
+        againstCount: p.againstCount || 0,
+        totalVotes: total,
+        supportPct: total > 0 ? Math.round(((p.supportCount || 0) / total) * 100) : 0,
+        againstPct: total > 0 ? Math.round(((p.againstCount || 0) / total) * 100) : 0,
+        userVote: voteEntry ? voteEntry.choice : null,
+      };
+    });
+
+    res.json(withUserVote);
+  } catch (err) {
+    res.status(500).json({ message: "Could not load polls." });
+  }
+});
+
+/* ============================================================
+   POST /cds-cooperative/polls/:id/vote
+   Body: { choice: "support" | "against" }
+   NOTE: Poll.js is a fields-only schema (no instance methods),
+   so the vote logic lives here in the route instead of a
+   poll.castVote() call.
+============================================================ */
+router.post("/cds-cooperative/polls/:id/vote", async (req, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ message: "Not authenticated." });
+
+  const { choice } = req.body;
+  if (!["support", "against"].includes(choice)) {
+    return res.status(400).json({ message: "Invalid vote choice." });
+  }
+
+  try {
+    const poll = await Poll.findById(req.params.id);
+    if (!poll) return res.status(404).json({ message: "Poll not found." });
+
+    if (poll.status !== "active") {
+      return res.status(400).json({ message: "This poll is closed." });
+    }
+    if (poll.closesAt && new Date() > poll.closesAt) {
+      return res.status(400).json({ message: "Voting on this poll has ended." });
+    }
+
+    const alreadyVoted = poll.votes.some(
+      (v) => v.user.toString() === req.user._id.toString()
+    );
+    if (alreadyVoted) {
+      return res.status(400).json({ message: "You have already voted on this poll." });
+    }
+
+    poll.votes.push({ user: req.user._id, choice });
+    if (choice === "support") poll.supportCount += 1;
+    else poll.againstCount += 1;
+
+    await poll.save();
+
+    const total = poll.supportCount + poll.againstCount;
+
+    res.json({
+      success: true,
+      supportCount: poll.supportCount,
+      againstCount: poll.againstCount,
+      totalVotes: total,
+      supportPct: total > 0 ? Math.round((poll.supportCount / total) * 100) : 0,
+      againstPct: total > 0 ? Math.round((poll.againstCount / total) * 100) : 0,
+      userVote: choice,
+    });
+  } catch (err) {
+    console.error("Poll vote error:", err);
+    res.status(400).json({ message: err.message || "Vote failed." });
+  }
+});
 module.exports = router;

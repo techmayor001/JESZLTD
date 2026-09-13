@@ -328,60 +328,43 @@
                 Guarantors
             </div>
             <p class="text-muted small mb-3">
-                Two guarantors who are registered members of the cooperative are required.
-                They will receive a notification to confirm their consent.
+                Two guarantors are required — they don't need to be cooperative members.
+                Each will receive an email with an Approve / Decline link.
             </p>
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label class="form-label">First Guarantor <span class="text-danger">*</span></label>
-                    <select class="form-select" id="guarantor1" required>
-                        <option value="">Select first guarantor...</option>
-                        <% users.forEach(user => { %>
-                            <option value="<%= user._id %>">
-                                <%= user.firstName %> <%= user.lastName %> (ID: <%= user.membershipID %>)
-                            </option>
-                        <% }) %>
-                    </select>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label">Second Guarantor <span class="text-danger">*</span></label>
-                    <select class="form-select" id="guarantor2" required>
-                        <option value="">Select second guarantor...</option>
-                        <% users.forEach(user => { %>
-                            <option value="<%= user._id %>">
-                                <%= user.firstName %> <%= user.lastName %> (ID: <%= user.membershipID %>)
-                            </option>
-                        <% }) %>
-                    </select>
+
+            <div class="p-3 rounded mb-3" style="background: rgba(30,58,138,0.03); border: 1px solid rgba(30,58,138,0.1);">
+                <div class="fw-semibold small mb-2" style="color: var(--primary);">Guarantor 1</div>
+                <div class="row g-2">
+                    <div class="col-md-6"><input type="text" class="form-control" id="guarantor1Name" placeholder="Full name" required></div>
+                    <div class="col-md-6"><input type="email" class="form-control" id="guarantor1Email" placeholder="Email address" required></div>
                 </div>
             </div>
+
+            <div class="p-3 rounded" style="background: rgba(30,58,138,0.03); border: 1px solid rgba(30,58,138,0.1);">
+                <div class="fw-semibold small mb-2" style="color: var(--primary);">Guarantor 2</div>
+                <div class="row g-2">
+                    <div class="col-md-6"><input type="text" class="form-control" id="guarantor2Name" placeholder="Full name" required></div>
+                    <div class="col-md-6"><input type="email" class="form-control" id="guarantor2Email" placeholder="Email address" required></div>
+                </div>
+            </div>
+            <small class="form-text text-muted">Emails must be different.</small>
+                    </div>
+
+                    <!-- Submit -->
+                    <button class="submit-btn" id="submitBtn" onclick="submitApplication()">
+                        <i class="fas fa-paper-plane me-2"></i>Submit Loan Application
+                    </button>
+
+                    <p class="text-center text-muted mt-3" style="font-size: 0.8rem;">
+                        By submitting, you confirm that the information provided is accurate and complete.
+                    </p>
+
+                </div><!-- /#applicationForm -->
+
         </div>
-
-        <!-- Submit -->
-        <button class="submit-btn" id="submitBtn" onclick="submitApplication()">
-            <i class="fas fa-paper-plane me-2"></i>Submit Loan Application
-        </button>
-
-        <p class="text-center text-muted mt-3" style="font-size: 0.8rem;">
-            By submitting, you confirm that the information provided is accurate and complete.
-        </p>
-
-    </div><!-- /#applicationForm -->
-
-</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
 <script>
-    // ── Guarantor duplicate prevention ──────────────────────────────────────
-    const g1 = document.getElementById('guarantor1');
-    const g2 = document.getElementById('guarantor2');
-
-    function syncGuarantors() {
-        Array.from(g2.options).forEach(o => { o.disabled = o.value && o.value === g1.value; });
-        Array.from(g1.options).forEach(o => { o.disabled = o.value && o.value === g2.value; });
-    }
-    g1.addEventListener('change', syncGuarantors);
-    g2.addEventListener('change', syncGuarantors);
 
     // ── Live repayment calculator ────────────────────────────────────────────
     function updateCalc() {
@@ -416,7 +399,7 @@
         errorDiv.style.display = 'none';
 
         // Basic client-side validation
-        const required = ['borrowerName','borrowerPhone','borrowerType','loanAmount','interestRate','loanDuration','dueDate','guarantor1','guarantor2'];
+        const required = ['borrowerName','borrowerPhone','borrowerType','loanAmount','interestRate','loanDuration','dueDate','guarantor1Name','guarantor1Email','guarantor2Name','guarantor2Email'];
         for (const id of required) {
             if (!document.getElementById(id)?.value?.trim()) {
                 errorDiv.textContent = 'Please fill in all required fields.';
@@ -426,8 +409,11 @@
             }
         }
 
-        if (document.getElementById('guarantor1').value === document.getElementById('guarantor2').value) {
-            errorDiv.textContent = 'Please select two different guarantors.';
+        const guarantor1Email = document.getElementById('guarantor1Email').value.trim().toLowerCase();
+        const guarantor2Email = document.getElementById('guarantor2Email').value.trim().toLowerCase();
+
+        if (guarantor1Email === guarantor2Email) {
+            errorDiv.textContent = 'Guarantors must have two different email addresses.';
             errorDiv.style.display = 'block';
             return;
         }
@@ -446,8 +432,10 @@
             loanDuration:    document.getElementById('loanDuration').value,
             dueDate:         document.getElementById('dueDate').value,
             loanPurpose:     document.getElementById('loanPurpose').value.trim(),
-            guarantor1:      document.getElementById('guarantor1').value,
-            guarantor2:      document.getElementById('guarantor2').value
+            guarantor1Name:  document.getElementById('guarantor1Name').value.trim(),
+            guarantor1Email: guarantor1Email,
+            guarantor2Name:  document.getElementById('guarantor2Name').value.trim(),
+            guarantor2Email: guarantor2Email
         };
 
         try {
