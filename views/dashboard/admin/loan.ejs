@@ -406,8 +406,15 @@
             <a href="/admin/operating-earnings"><i class="fas fa-chart-line"></i>Operating Earnings</a>
             <a href="/admin/manage-extra-charges"><i class="fas fa-chart-bar"></i>Company Revenue</a>
         </div>
+
+                <div class="nav-group">
+            <div class="nav-category"><i class="fas fa-bullhorn" style="font-size:.6rem;"></i>Engagement</div>
+            <a href="/admin/manage-polls"><i class="fas fa-poll"></i>Manage Polls</a>
+        </div>
         <div class="nav-group">
             <div class="nav-category"><i class="fas fa-cog" style="font-size:.6rem;"></i>System</div>
+                            <a href="/admin/approvals"><i class="fas fa-user-check"></i>Approval Requests<span id="sidebarPendingBadge" class="nav-badge" style="display:none;">0</span></a>
+
             <a href="/manage-subscriptions"><i class="fas fa-cube"></i>Manage Subscriptions</a>
             <a href="/manage-roles"><i class="fas fa-user-shield"></i>Roles &amp; Permissions</a>
             <a href="/admin/settings"><i class="fas fa-cog"></i>Settings</a>
@@ -984,8 +991,8 @@
                         <div class="row g-2">
                             <div class="col-6"><small class="text-muted">Borrower:</small><br><strong id="ar_memberName"></strong></div>
                             <div class="col-6"><small class="text-muted">Current Outstanding:</small><br><strong id="ar_currentBalance"></strong></div>
-                            <div class="col-6"><small class="text-muted">Rollover Rate:</small><br><strong id="ar_rolloverRate"></strong></div>
-                            <div class="col-6"><small class="text-muted">Rollover Fee:</small><br><strong class="text-danger" id="ar_rolloverFee"></strong></div>
+                           <div class="col-6"><small class="text-muted">New Interest Rate:</small><br><strong id="ar_rolloverRate"></strong></div>
+                            <div class="col-6"><small class="text-muted">New Interest Amount:</small><br><strong class="text-danger" id="ar_rolloverFee"></strong></div>
                         </div>
                     </div>
                 </div>
@@ -1598,12 +1605,18 @@ async function openAdminRolloverModal() {
 
     const currentBalance = loan.outstandingBalance || loan.totalRepay || 0;
     const rolloverPct    = loan.rolloverPercentage || 0;
-    const rolloverFee    = parseFloat(((currentBalance * rolloverPct) / 100).toFixed(2));
-    const newBalance     = parseFloat((currentBalance + rolloverFee).toFixed(2));
+    const currentRate    = loan.interestRate || 0;
+    const newRate        = parseFloat((currentRate + rolloverPct).toFixed(4));
+
+    const principal      = loan.amount || 0;
+    const carriedPenalty = loan.totalPenalty || 0;          // unpaid penalty carries into new base
+    const newBase        = parseFloat((principal + carriedPenalty).toFixed(2));
+    const newInterestAmt = parseFloat((newBase * (newRate / 100)).toFixed(2));
+    const newBalance     = parseFloat((newBase + newInterestAmt).toFixed(2));
 
     document.getElementById('ar_currentBalance').textContent = fmt(currentBalance);
-    document.getElementById('ar_rolloverRate').textContent   = rolloverPct + '%';
-    document.getElementById('ar_rolloverFee').textContent    = fmt(rolloverFee);
+    document.getElementById('ar_rolloverRate').textContent   = `${currentRate}% + ${rolloverPct}% = ${newRate}%`;
+    document.getElementById('ar_rolloverFee').textContent    = fmt(newInterestAmt);
     document.getElementById('ar_newBalance').textContent     = fmt(newBalance);
 
     const durationMonths = loan.duration ? loan.duration.duration : (loan.externalDuration || 1);

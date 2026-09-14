@@ -463,8 +463,14 @@
             <a href="/admin/manage-extra-charges"><i class="fas fa-chart-bar"></i>Company Revenue</a>
         </div>
 
+                <div class="nav-group">
+            <div class="nav-category"><i class="fas fa-bullhorn" style="font-size:.6rem;"></i>Engagement</div>
+            <a href="/admin/manage-polls"><i class="fas fa-poll"></i>Manage Polls</a>
+        </div>
+
         <div class="nav-group">
             <div class="nav-category"><i class="fas fa-cog" style="font-size:.6rem;"></i>System</div>
+                            <a href="/admin/approvals"><i class="fas fa-user-check"></i>Approval Requests<span id="sidebarPendingBadge" class="nav-badge" style="display:none;">0</span></a>
             <a href="/manage-subscriptions"><i class="fas fa-cube"></i>Manage Subscriptions</a>
             <a href="/manage-roles"><i class="fas fa-user-shield"></i>Roles &amp; Permissions</a>
             <a href="/admin/settings" class="active"><i class="fas fa-cog"></i>Settings</a>
@@ -780,6 +786,53 @@
                 </div>
             </div>
 
+            <!-- ── REFERRAL PROGRAM ──────────────────────────────────── -->
+            <div class="settings-section">
+                <div class="section-title">
+                    <div class="icon-badge" style="background:linear-gradient(135deg,#8b5cf6 0%,#7c3aed 100%);">
+                        <i class="fas fa-user-plus"></i>
+                    </div>
+                    Referral Program
+                </div>
+
+                <div class="settings-card">
+                    <div class="card-header-custom">
+                        <h5>
+                            <div class="icon-box" style="background:linear-gradient(135deg,#8b5cf6 0%,#a78bfa 100%);color:white;"><i class="fas fa-gift"></i></div>
+                            Referral Bonus Program
+                        </h5>
+                        <p>When enabled, new members can sign up with a referral code and the referrer earns a ₦1,000 bonus once the new member is approved.</p>
+                    </div>
+
+                    <div class="maintenance-status-card <%= settings.referralProgram.enabled ? 'online' : 'offline' %>">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                            <div>
+                                <div class="maintenance-title" style="color:<%= settings.referralProgram.enabled ? '#059669' : '#dc2626' %>">
+                                    Referral Program is <strong><%= settings.referralProgram.enabled ? 'ACTIVE' : 'DISABLED' %></strong>
+                                </div>
+                                <div class="maintenance-meta">
+                                    <% if (settings.referralProgram.updatedAt) { %>
+                                        Last changed: <strong><%= new Date(settings.referralProgram.updatedAt).toLocaleString() %></strong>
+                                    <% } else { %>
+                                        No changes yet — using default.
+                                    <% } %>
+                                </div>
+                            </div>
+                            <div class="form-check form-switch" style="transform:scale(1.6);transform-origin:right center;">
+                                <input class="form-check-input" type="checkbox" role="switch" id="referralProgramToggle"
+                                    <%= settings.referralProgram.enabled ? 'checked' : '' %>
+                                    onchange="toggleReferralProgram(this.checked)">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="help-text">
+                        <i class="fas fa-info-circle"></i>
+                        <span>Turning this off stops new signups from being attributed to a referrer and blocks bonus payouts on approval. Referral relationships already recorded before the switch are unaffected either way.</span>
+                    </div>
+                </div>
+            </div>
+
             <!-- ── COMPANY BANK ACCOUNT ──────────────────────────────── -->
             <div class="settings-section">
                 <div class="section-title">
@@ -1006,6 +1059,34 @@
     function closeSidebar() {
         document.getElementById('sidebar').classList.remove('active');
         document.getElementById('sidebarOverlay').classList.remove('active');
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // REFERRAL PROGRAM
+    // ══════════════════════════════════════════════════════════════
+    async function toggleReferralProgram(enabled) {
+        const toggle = document.getElementById('referralProgramToggle');
+        toggle.disabled = true;
+        try {
+            const res = await fetch('/admin/settings/referral-program', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ enabled })
+            });
+            const result = await res.json();
+            if (result.success) {
+                showToast(result.message || (enabled ? 'Referral program enabled.' : 'Referral program disabled.'));
+                setTimeout(() => location.reload(), 1200);
+            } else {
+                toggle.checked = !enabled;
+                showToast(result.message || 'Failed to update referral program.', 'error');
+            }
+        } catch {
+            toggle.checked = !enabled;
+            showToast('Error updating referral program.', 'error');
+        } finally {
+            toggle.disabled = false;
+        }
     }
 
     // ══════════════════════════════════════════════════════════════

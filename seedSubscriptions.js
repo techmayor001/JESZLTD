@@ -6,7 +6,7 @@ const servicesData = [
     name: 'Domain Registration',
     serviceKey: 'domain',
     provider: 'Hostinger',
-    price: 31206.92,
+    price: 33321.69,
     currency: 'NGN',
     billingPeriod: 'year',
     providerLink: 'https://www.hostinger.com',
@@ -27,11 +27,11 @@ const servicesData = [
   {
     name: 'Email Delivery Service',
     serviceKey: 'emailDelivery',
-    provider: 'Postmark',
-    price: 50,
+    provider: 'Brevo',
+    price: 8.08,
     currency: 'USD',
-    billingPeriod: 'year',
-    providerLink: 'https://postmarkapp.com',
+    billingPeriod: 'month',
+    providerLink: 'https://www.brevo.com',
     description: 'Transactional email delivery service',
     isActive: true
   },
@@ -39,7 +39,7 @@ const servicesData = [
     name: 'Database Hosting',
     serviceKey: 'database',
     provider: 'MongoDB Atlas',
-    price: 7,
+    price: 9.05,
     currency: 'USD',
     billingPeriod: 'month',
     providerLink: 'https://www.mongodb.com/cloud/atlas',
@@ -55,6 +55,17 @@ const servicesData = [
     billingPeriod: 'month',
     providerLink: 'https://render.com',
     description: 'Pro Plan server hosting',
+    isActive: true
+  },
+  {
+    name: 'Cloudflare Storage',
+    serviceKey: 'cloudflare',
+    provider: 'Cloudflare',
+    price: 5,
+    currency: 'USD',
+    billingPeriod: 'month',
+    providerLink: 'https://www.cloudflare.com',
+    description: 'Object storage and file keeping (R2)',
     isActive: true
   }
 ];
@@ -76,11 +87,13 @@ const subscriptionStatusesData = [
     nextRenewalDate: new Date('2027-01-20')
   },
   {
+    // Billed monthly ($8.08) via Brevo, but tracked/renewed alongside the
+    // domain each November so both come due together.
     serviceKey: 'emailDelivery',
     currentStatus: 'Active',
-    currentPeriodStart: new Date('2026-01-20'),
-    currentPeriodEnd: new Date('2027-01-20'),
-    nextRenewalDate: new Date('2027-01-20')
+    currentPeriodStart: new Date('2025-11-05'),
+    currentPeriodEnd: new Date('2026-11-05'),
+    nextRenewalDate: new Date('2026-11-05')
   },
   {
     serviceKey: 'database',
@@ -95,11 +108,24 @@ const subscriptionStatusesData = [
     currentPeriodStart: new Date('2025-11-05'),
     currentPeriodEnd: new Date('2026-11-05'),
     nextRenewalDate: new Date('2026-11-05')
+  },
+  {
+    // Paid May 11, 2026 for 6 months up front -> covers through Nov 11, 2026.
+    // NOTE: this does not land on Jun 1 2027 - see migration script comments.
+    serviceKey: 'cloudflare',
+    currentStatus: 'Active',
+    currentPeriodStart: new Date('2026-05-11'),
+    currentPeriodEnd: new Date('2026-11-11'),
+    nextRenewalDate: new Date('2026-11-11')
   }
 ];
 
 /* ============================================================
    SEED SUBSCRIPTION SERVICES
+   NOTE: This only runs on a fresh DB (it skips if any Service
+   documents already exist). For an existing/production DB, run
+   updateSubscriptions.js instead — that's the one that actually
+   applies these changes to your live data.
 ============================================================ */
 async function seedSubscriptionServices() {
   console.log("🔧 Seeding subscription services...");

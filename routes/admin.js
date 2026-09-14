@@ -1031,7 +1031,10 @@ router.post(
       }
 
       // ── 6.5. Credit referral bonus to the referrer (one-time, idempotent) ──
-      if (user.referredBy && !user.referralBonusCredited) {
+      const settings = await Settings.getSettings();
+      const referralProgramEnabled = settings.referralProgram?.enabled !== false;
+
+      if (referralProgramEnabled && user.referredBy && !user.referralBonusCredited) {
         try {
           const referrer = await User.findById(user.referredBy);
 
@@ -1078,7 +1081,7 @@ router.post(
                 `[REFERRAL BONUS] ₦${REFERRAL_BONUS_AMOUNT} credited to ${referrer.email} (${referrer.membershipID}) for referring ${user.email}`
               );
 
-                            // ── Notify the referrer by email (non-blocking) ──
+              // ── Notify the referrer by email (non-blocking) ──
               try {
                 await sendReferralBonusEmail({
                   email:        referrer.email,
@@ -1102,6 +1105,8 @@ router.post(
           // Never let a referral-bonus failure block the member's own approval
           console.error("Referral bonus credit error:", refErr);
         }
+      } else if (!referralProgramEnabled && user.referredBy && !user.referralBonusCredited) {
+        console.log(`[REFERRAL BONUS] Skipped — referral program disabled. User: ${user._id}`);
       }
 
       // ── 7. Send welcome email (non-blocking failure) ───────────────────────
@@ -4522,6 +4527,177 @@ router.post("/admin/settings/clear-database", ensureAdmin("manage_settings"), as
 // Exchange rate constant
 const EXCHANGE_RATE = 1500;
 
+/* ============================================================
+   CANONICAL SUBSCRIPTION DATA
+   Single source of truth for what each service SHOULD look like.
+   Edit values here whenever a price/provider changes — the sync
+   function below pushes it into the DB automatically every time
+   the Manage Subscriptions page loads. No separate script to run.
+============================================================ */
+const SERVICE_DEFINITIONS = [
+  {
+    serviceKey: 'domain',
+    name: 'Domain Registration',
+    provider: 'Hostinger',
+    price: 33321.69,
+    currency: 'NGN',
+    billingPeriod: 'year',
+    providerLink: 'https://www.hostinger.com',
+    description: 'clubdestars.com domain registration and renewal',
+    isActive: true
+  },
+  {
+    serviceKey: 'email',
+    name: 'Email Hosting',
+    provider: 'Hostinger',
+    price: 23000,
+    currency: 'NGN',
+    billingPeriod: 'year',
+    providerLink: 'https://www.hostinger.com',
+    description: 'Business email hosting for info@jestltd.com',
+    isActive: true
+  },
+  {
+    serviceKey: 'emailDelivery',
+    name: 'Email Delivery Service',
+    provider: 'Brevo',
+    price: 8.08,
+    currency: 'USD',
+    billingPeriod: 'month',
+    providerLink: 'https://www.brevo.com',
+    description: 'Transactional email delivery service',
+    isActive: true
+  },
+  {
+    serviceKey: 'database',
+    name: 'Database Hosting',
+    provider: 'MongoDB Atlas',
+    price: 9.05,
+    currency: 'USD',
+    billingPeriod: 'month',
+    providerLink: 'https://www.mongodb.com/cloud/atlas',
+    description: 'M10 Cluster database hosting',
+    isActive: true
+  },
+  {
+    serviceKey: 'server',
+    name: 'Server Hosting',
+    provider: 'Render',
+    price: 7,
+    currency: 'USD',
+    billingPeriod: 'month',
+    providerLink: 'https://render.com',
+    description: 'Pro Plan server hosting',
+    isActive: true
+  },
+  {
+    serviceKey: 'cloudflare',
+    name: 'Cloudflare Storage',
+    provider: 'Cloudflare',
+    price: 5,
+    currency: 'USD',
+    billingPeriod: 'month',
+    providerLink: 'https://www.cloudflare.com',
+    description: 'Object storage and file keeping (R2)',
+    isActive: true
+  }
+];
+
+/* ── Renewal-tracking targets ──────────────────────────────────────────────
+   `forceStatusSync: true` means "always push these dates in" — used for
+   services whose renewal tracking genuinely needs to change right now
+   (emailDelivery moving to line up with the domain, cloudflare being new).
+   Everything else only gets these dates if it has NO status doc yet, so an
+   existing service that already has a real payment history / renewal date
+   from the "Renew Now" flow is never silently overwritten.
+──────────────────────────────────────────────────────────────────────── */
+const STATUS_TARGETS = {
+  domain: {
+    forceStatusSync: false,
+    currentPeriodStart: new Date('2025-11-05'),
+    currentPeriodEnd:   new Date('2026-11-05'),
+    nextRenewalDate:    new Date('2026-11-05')
+  },
+  email: {
+    forceStatusSync: false,
+    currentPeriodStart: new Date('2026-01-20'),
+    currentPeriodEnd:   new Date('2027-01-20'),
+    nextRenewalDate:    new Date('2027-01-20')
+  },
+  emailDelivery: {
+    // Moved off its old Jan-2027 tracking date so it renews alongside
+    // the domain every November instead.
+    forceStatusSync: true,
+    currentPeriodStart: new Date('2025-11-05'),
+    currentPeriodEnd:   new Date('2026-11-05'),
+    nextRenewalDate:    new Date('2026-11-05')
+  },
+  database: {
+    forceStatusSync: false,
+    currentPeriodStart: new Date('2025-11-05'),
+    currentPeriodEnd:   new Date('2026-11-05'),
+    nextRenewalDate:    new Date('2026-11-05')
+  },
+  server: {
+    forceStatusSync: false,
+    currentPeriodStart: new Date('2025-11-05'),
+    currentPeriodEnd:   new Date('2026-11-05'),
+    nextRenewalDate:    new Date('2026-11-05')
+  },
+  cloudflare: {
+    // Paid May 11, 2026 for 6 months up front -> covers through Nov 11, 2026.
+    forceStatusSync: true,
+    currentPeriodStart: new Date('2026-05-11'),
+    currentPeriodEnd:   new Date('2026-11-11'),
+    nextRenewalDate:    new Date('2026-11-11')
+  }
+};
+
+/* ============================================================
+   SYNC: pushes SERVICE_DEFINITIONS + STATUS_TARGETS into the DB.
+   Runs at the top of GET /manage-subscriptions on every request —
+   idempotent, so it's harmless to run repeatedly. This is what
+   replaces needing a separate seed/migration script.
+============================================================ */
+async function syncSubscriptionServices() {
+  for (const def of SERVICE_DEFINITIONS) {
+    const { serviceKey, ...fields } = def;
+
+    // Always keep the Service doc's price/provider/etc. in sync
+    const service = await Service.findOneAndUpdate(
+      { serviceKey },
+      { $set: fields, $setOnInsert: { serviceKey } },
+      { upsert: true, new: true }
+    );
+
+    const target = STATUS_TARGETS[serviceKey];
+    if (!target) continue;
+
+    const existingStatus = await SubscriptionStatus.findOne({ service: service._id });
+
+    if (!existingStatus) {
+      // No status yet at all — create it with the target dates
+      await SubscriptionStatus.create({
+        service: service._id,
+        currentStatus: 'Active',
+        currentPeriodStart: target.currentPeriodStart,
+        currentPeriodEnd: target.currentPeriodEnd,
+        nextRenewalDate: target.nextRenewalDate,
+        totalPayments: 0,
+        totalAmountPaid: 0
+      });
+    } else if (target.forceStatusSync) {
+      // Status exists but this service's dates genuinely need to move
+      existingStatus.currentPeriodStart = target.currentPeriodStart;
+      existingStatus.currentPeriodEnd = target.currentPeriodEnd;
+      existingStatus.nextRenewalDate = target.nextRenewalDate;
+      await existingStatus.save();
+    }
+    // else: status exists and forceStatusSync is false -> leave it alone,
+    // it may already reflect a real payment made through "Renew Now"
+  }
+}
+
 // ============================================
 // GET: Manage Subscriptions Page
 // ============================================
@@ -4530,6 +4706,9 @@ router.get(
   ensureAdmin("view_subscriptions"),
   async (req, res) => {
     try {
+      // Push the canonical service/pricing data into the DB before reading it
+      await syncSubscriptionServices();
+
       // Fetch all services with their current status
       const services = await Service.find({ isActive: true }).sort({ name: 1 });
       console.log("Fetched services:", services);
@@ -6189,4 +6368,26 @@ router.post(
   }
 );
  
+
+
+router.post('/admin/settings/referral-program', ensureAdmin('manage_settings'), async (req, res) => {
+  try {
+    const { enabled } = req.body;
+    const settings = await Settings.getSettings();
+
+    settings.referralProgram.enabled   = !!enabled;
+    settings.referralProgram.updatedAt = new Date();
+    settings.referralProgram.updatedBy = req.user?._id || null;
+    await settings.save();
+
+    return res.json({
+      success: true,
+      message: `Referral program ${settings.referralProgram.enabled ? 'enabled' : 'disabled'}.`,
+      enabled: settings.referralProgram.enabled,
+    });
+  } catch (err) {
+    console.error('Toggle referral program error:', err);
+    res.status(500).json({ success: false, message: 'Failed to update referral program.' });
+  }
+});
 module.exports = router;

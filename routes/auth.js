@@ -137,6 +137,7 @@ router.post(
 
       const settings = await Settings.getSettings();
       const registrationFee = settings.registrationFees.adultRegistrationFee;
+      const referralProgramEnabled = settings.referralProgram?.enabled !== false;
 
       // ── Safe membership ID generator ──────────────────────────────────────
       const usersOfType = await User.find({
@@ -186,7 +187,7 @@ router.post(
       }
       
       let referringUser = null;
-      if (referralCode && referralCode.trim() && !isSuperAdmin) {
+      if (referralProgramEnabled && referralCode && referralCode.trim() && !isSuperAdmin) {
         referringUser = await User.findOne({ referralCode: referralCode.trim() });
       }
 
