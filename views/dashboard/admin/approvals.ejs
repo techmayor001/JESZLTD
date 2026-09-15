@@ -436,6 +436,8 @@
                     <div class="detail-item"><div class="detail-label">Overall Status</div><div class="detail-value"><span id="apprStatusBadge" class="badge fs-6"></span></div></div>
                 </div>
 
+                <div id="apprResourcePreview" style="display:none;margin-bottom:1rem;"></div>
+
                 <h6 class="fw-bold mb-2 mt-3" style="color:var(--primary);">Assigned Approvers</h6>
                 <div id="apprApproversList"></div>
             </div>
@@ -714,7 +716,7 @@ function sortApprovals(by) {
 /* ══════════════════════════════════════
    VIEW MODAL
 ══════════════════════════════════════ */
-function viewApproval(a) {
+async function viewApproval(a) {
     if (!a) return;
     selectedApproval = a;
 
@@ -751,9 +753,51 @@ function viewApproval(a) {
         rejectBtn.style.display  = 'none';
     }
 
+    // ── NEW: resource-specific preview ──
+    const previewBox = document.getElementById('apprResourcePreview');
+    previewBox.innerHTML = '<small class="text-muted"><i class="fas fa-spinner fa-spin me-1"></i>Loading details...</small>';
+    previewBox.style.display = '';
+
     new bootstrap.Modal(document.getElementById('viewApprovalModal')).show();
+
+    try {
+        const res  = await fetch(`/admin/approvals/${a._id}/resource-preview`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to load preview.');
+        renderResourcePreview(data);
+    } catch (err) {
+        previewBox.innerHTML = `<small class="text-danger"><i class="fas fa-exclamation-circle me-1"></i>Could not load resource details.</small>`;
+    }
 }
 
+function renderResourcePreview(data) {
+    const box = document.getElementById('apprResourcePreview');
+    if (data.resourceType !== 'Loan') {
+        box.innerHTML = `<small class="text-muted">${data.note || ''}</small>`;
+        return;
+    }
+
+    const fmt = n => '₦' + Number(n || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 });
+
+    box.innerHTML = `
+        <div class="alert-info-custom mb-2">
+            <div class="d-flex justify-content-between flex-wrap gap-2">
+                <div>
+                    <strong>${data.borrowerName}</strong>${data.borrowerId ? ` <small>(${data.borrowerId})</small>` : ''}
+                    ${data.rolloverBlocked ? '<span class="badge bg-danger ms-2">Rollover Blocked</span>' : ''}
+                </div>
+                <div><small>Rollover #${data.rolloverCount + 1}</small></div>
+            </div>
+        </div>
+        <div class="loan-details-grid">
+            <div class="detail-item"><div class="detail-label">Current Balance</div><div class="detail-value">${fmt(data.currentBalance)}</div></div>
+            <div class="detail-item"><div class="detail-label">Rollover Fee (est.)</div><div class="detail-value text-danger">${fmt(data.estimatedFee)}</div></div>
+            <div class="detail-item"><div class="detail-label">New Balance (est.)</div><div class="detail-value text-warning">${fmt(data.estimatedNewBalance)}</div></div>
+            <div class="detail-item"><div class="detail-label">New Due Date (est.)</div><div class="detail-value">${fmtD(data.estimatedNewDueDate)}</div></div>
+        </div>
+        <small class="text-muted d-block mt-1"><i class="fas fa-info-circle me-1"></i>${data.note}</small>
+    `;
+}
 /* ══════════════════════════════════════
    APPROVE FLOW
    NOTE: wire these to your own POST routes, e.g.

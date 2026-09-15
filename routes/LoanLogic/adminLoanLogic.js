@@ -3383,4 +3383,291 @@ router.post("/admin/approvals/:id/reject", ensureAdmin("approve_loans"), async (
 
 
 
+
+
+
+
+
+
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /api/loans/:id/request-rollover
+// Admin picks 2 approvers → creates a pending Approval doc.
+// The actual balance/due-date change does NOT happen here.
+// ─────────────────────────────────────────────────────────────────────────────
+router.post("/api/loans/:id/request-rollover", ensureAdmin("approve_loans"), async (req, res) => {
+  try {
+    const { id: loanId } = req.params;
+    const { approverIds } = req.body;
+
+    if (!Array.isArray(approverIds) || approverIds.length !== 2) {
+      return res.status(400).json({ message: "Exactly 2 approvers are required." });
+    }
+    const [a1, a2] = approverIds.map(String);
+    if (a1 === a2) {
+      return res.status(400).json({ message: "Please choose two different admins." });
+    }
+
+    const loan = await Loan.findById(loanId).populate("duration user");
+    if (!loan) return res.status(404).json({ message: "Loan not found." });
+
+    if (!["approved", "overdue"].includes(loan.status)) {
+      return res.status(400).json({ message: "Only approved or overdue loans can be rolled over." });
+    }
+    if (loan.user?.rolloverBlocked) {
+      return res.status(403).json({ message: "Rollover is blocked for this member." });
+    }
+
+    // Only one pending rollover request per loan at a time
+    const existing = await Approval.findOne({
+      resourceType: "Loan",
+      resourceId: loan._id,
+      status: "pending",
+    }).populate("approvers.user", "firstName lastName");
+    if (existing) {
+      return res.status(409).json({
+        message: "A rollover request is already pending for this loan.",
+        approval: existing,
+      });
+    }
+
+    // Verify both selected users are eligible approvers, and neither is the initiator
+    const approverUsers = await User.find({
+      _id: { $in: [a1, a2] },
+      "role.permissions": "approve_loans", // adjust to however permissions are actually stored
+    }).select("_id");
+    if (approverUsers.length !== 2) {
+      return res.status(400).json({ message: "Selected approvers are not valid." });
+    }
+    if ([a1, a2].includes(String(req.user._id))) {
+      return res.status(400).json({ message: "You cannot assign yourself as an approver." });
+    }
+
+    const approval = await Approval.create({
+      resourceType: "Loan",
+      resourceId: loan._id,
+      initiatedBy: req.user._id,
+      status: "pending",
+      approvers: [
+        { user: a1, status: "pending" },
+        { user: a2, status: "pending" },
+      ],
+    });
+
+    await AdminActionLog.create({
+      admin: req.user._id,
+      adminRole: req.user.role?.name || "admin",
+      actionType: "loan_rollover_requested",
+      targetModel: "Loan",
+      targetId: loan._id,
+      description: `Requested rollover approval for loan ${loan._id}`,
+      ipAddress: req.ip,
+      userAgent: req.headers["user-agent"],
+      status: "success",
+      meta: { approvalId: approval._id, approverIds: [a1, a2] },
+    });
+
+    return res.status(201).json({
+      message: "Rollover request submitted. Waiting on approvers.",
+      approval,
+    });
+  } catch (error) {
+    console.error("Error requesting rollover:", error);
+    return res.status(500).json({ message: "Server error while requesting rollover." });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GET /api/loans/:id/rollover-approval-status
+// Used by the modal to show "already pending" state.
+// ─────────────────────────────────────────────────────────────────────────────
+router.get("/api/loans/:id/rollover-approval-status", ensureAdmin("approve_loans"), async (req, res) => {
+  try {
+    const approval = await Approval.findOne({
+      resourceType: "Loan",
+      resourceId: req.params.id,
+      status: "pending",
+    }).populate("approvers.user", "firstName lastName");
+
+    return res.json({ approval: approval || null });
+  } catch (error) {
+    console.error("Error checking rollover approval status:", error);
+    return res.status(500).json({ message: "Server error." });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GET /api/admin/eligible-approvers
+// Admins who can be tagged as approvers, minus the requesting admin.
+// ─────────────────────────────────────────────────────────────────────────────
+router.get("/api/admin/eligible-approvers", ensureAdmin("approve_loans"), async (req, res) => {
+  try {
+    const admins = await User.find({
+      _id: { $ne: req.user._id },
+      "role.permissions": "approve_loans",
+    }).select("firstName lastName");
+    return res.json({ admins });
+  } catch (error) {
+    console.error("Error loading eligible approvers:", error);
+    return res.status(500).json({ message: "Server error." });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Executed by executeApprovedResource() once BOTH tagged admins approve.
+// This is where the loan actually changes — mirrors your original
+// POST /api/loans/rollover body almost exactly.
+// ─────────────────────────────────────────────────────────────────────────────
+async function performAdminInitiatedRollover(loanId, initiatedBy) {
+  const loan = await Loan.findById(loanId).populate("duration");
+  if (!loan) throw new Error("Loan not found.");
+
+  if (!["approved", "overdue"].includes(loan.status)) {
+    throw new Error("Loan is no longer eligible for rollover.");
+  }
+
+  // Re-check the block — could have been toggled after the request was made
+  if (loan.user) {
+    const borrower = await User.findById(loan.user).select("rolloverBlocked firstName lastName");
+    if (borrower?.rolloverBlocked) {
+      throw new Error(`Rollover is blocked for ${borrower.firstName} ${borrower.lastName}.`);
+    }
+  }
+
+  const durationValue      = loan.duration?.duration     ?? loan.externalDuration ?? 1;
+  const durationUnit       = loan.duration?.durationUnit ?? "months";
+  const rolloverPercentage = loan.rolloverPercentage ?? loan.duration?.rolloverPercentage ?? 0;
+
+  // Recomputed fresh, not taken from whatever the modal previewed at request time
+  const currentBalance = loan.outstandingBalance || loan.totalRepay;
+  const rolloverFee    = parseFloat(((currentBalance * rolloverPercentage) / 100).toFixed(2));
+  const newBalance     = parseFloat((currentBalance + rolloverFee).toFixed(2));
+  const newDueDate     = computeDueDate(new Date(), durationValue, durationUnit);
+
+  loan.outstandingBalance = newBalance;
+  loan.totalPenalty       = parseFloat(((loan.totalPenalty || 0) + rolloverFee).toFixed(2));
+  loan.status              = "approved";
+  loan.dueDate              = newDueDate;
+  loan.rolloverCount        = (loan.rolloverCount || 0) + 1;
+  loan.updatedAt            = new Date();
+
+  loan.rolloverHistory.push({
+    rolledOverAt:  new Date(),
+    rolloverFee,
+    balanceBefore: currentBalance,
+    balanceAfter:  newBalance,
+    newDueDate,
+    processedBy: initiatedBy, // whoever initiated the request, not the final approver
+  });
+
+  await loan.save();
+
+  return { rolloverFee, newBalance, newDueDate, rolloverCount: loan.rolloverCount };
+}
+
+
+
+
+
+
+
+
+
+router.get(
+  "/admin/approvals",
+  ensureAdmin("view_approvals"),
+  async (req, res) => {
+    try {
+      const userId = req.user._id;
+
+      // Requests where THIS admin is an assigned approver and hasn't voted yet
+      // (their own sub-document status is still "pending").
+      const pendingApprovals = await Approval.find({
+        status: "pending",
+        approvers: { $elemMatch: { user: userId, status: "pending" } },
+      })
+        .populate("initiatedBy", "firstName lastName email membershipID")
+        .populate("approvers.user", "firstName lastName email")
+        .sort({ createdAt: -1 });
+
+      // Requests this admin has already voted on (approved or rejected),
+      // regardless of the overall request's current status.
+      const actedApprovals = await Approval.find({
+        approvers: { $elemMatch: { user: userId, status: { $ne: "pending" } } },
+      })
+        .populate("initiatedBy", "firstName lastName email membershipID")
+        .populate("approvers.user", "firstName lastName email")
+        .sort({ updatedAt: -1 })
+        .limit(20);
+
+      res.render("dashboard/admin/approvals", {
+        admin: req.user,
+        pendingApprovals,
+        actedApprovals,
+      });
+    } catch (err) {
+      console.error("Approvals page error:", err);
+      res.status(500).send("Internal Server Error");
+    }
+  }
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GET /admin/approvals/:id/resource-preview
+// Returns resource-specific context for the approval modal.
+// Currently only handles Loan rollovers; extend the switch as new
+// resourceTypes get wired into the approvals system.
+// ─────────────────────────────────────────────────────────────────────────────
+router.get("/admin/approvals/:id/resource-preview", ensureAdmin("view_approvals"), async (req, res) => {
+  try {
+    const approval = await Approval.findById(req.params.id);
+    if (!approval) return res.status(404).json({ message: "Approval request not found." });
+
+    switch (approval.resourceType) {
+      case "Loan": {
+        const loan = await Loan.findById(approval.resourceId)
+          .populate("duration")
+          .populate("user", "firstName lastName membershipID rolloverBlocked");
+        if (!loan) return res.status(404).json({ message: "Loan no longer exists." });
+
+        const isInt = !!loan.user;
+        const borrowerName = isInt
+          ? `${loan.user.firstName} ${loan.user.lastName}`
+          : (loan.external?.borrowerName || "External Borrower");
+
+        const currentBalance = loan.outstandingBalance || loan.totalRepay || 0;
+        const rolloverPct    = loan.rolloverPercentage || 0;
+        const rolloverFee    = parseFloat(((currentBalance * rolloverPct) / 100).toFixed(2));
+        const newBalance     = parseFloat((currentBalance + rolloverFee).toFixed(2));
+
+        const durationValue = loan.duration?.duration     ?? loan.externalDuration ?? 1;
+        const durationUnit  = loan.duration?.durationUnit ?? "months";
+        const newDueDate    = computeDueDate(new Date(), durationValue, durationUnit);
+
+        return res.json({
+          resourceType: "Loan",
+          borrowerName,
+          borrowerId: isInt ? loan.user.membershipID : null,
+          loanStatus: loan.status,
+          currentBalance,
+          rolloverPercentage: rolloverPct,
+          estimatedFee: rolloverFee,
+          estimatedNewBalance: newBalance,
+          estimatedNewDueDate: newDueDate,
+          rolloverCount: loan.rolloverCount || 0,
+          rolloverBlocked: isInt ? !!loan.user.rolloverBlocked : false,
+          note: "Figures are estimates as of now — the final amount is recalculated at execution time and may differ if the balance changes before both approvers sign off.",
+        });
+      }
+
+      default:
+        return res.json({ resourceType: approval.resourceType, note: "No preview available for this resource type." });
+    }
+  } catch (error) {
+    console.error("Error building resource preview:", error);
+    return res.status(500).json({ message: "Server error while building preview." });
+  }
+});
+
 module.exports = router;

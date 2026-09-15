@@ -536,7 +536,9 @@ const adminActionLogSchema = new mongoose.Schema(
         "withdrawal_reject",
         "loan_approve",
         "loan_reject",
-        "loan_rollover_reject",
+        "loan_rollover_requested",   // ← added: POST /api/loans/:id/request-rollover
+        "loan_rollover_approved",    // ← added: POST /admin/approvals/:id/approve, when it executes a Loan rollover
+        "loan_rollover_reject", 
         "loan_disburse",
         "roi_distribute",
         "extra_charge_add",

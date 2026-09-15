@@ -6254,47 +6254,6 @@ router.post(
 
 
 
-router.get(
-  "/admin/approvals",
-  ensureAdmin("view_approvals"),
-  async (req, res) => {
-    try {
-      const userId = req.user._id;
-
-      // Requests where THIS admin is an assigned approver and hasn't voted yet
-      // (their own sub-document status is still "pending").
-      const pendingApprovals = await Approval.find({
-        status: "pending",
-        approvers: { $elemMatch: { user: userId, status: "pending" } },
-      })
-        .populate("initiatedBy", "firstName lastName email membershipID")
-        .populate("approvers.user", "firstName lastName email")
-        .sort({ createdAt: -1 });
-
-      // Requests this admin has already voted on (approved or rejected),
-      // regardless of the overall request's current status.
-      const actedApprovals = await Approval.find({
-        approvers: { $elemMatch: { user: userId, status: { $ne: "pending" } } },
-      })
-        .populate("initiatedBy", "firstName lastName email membershipID")
-        .populate("approvers.user", "firstName lastName email")
-        .sort({ updatedAt: -1 })
-        .limit(20);
-
-      res.render("dashboard/admin/approvals", {
-        admin: req.user,
-        pendingApprovals,
-        actedApprovals,
-      });
-    } catch (err) {
-      console.error("Approvals page error:", err);
-      res.status(500).send("Internal Server Error");
-    }
-  }
-);
-
-
-
 
 
 
