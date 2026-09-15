@@ -2495,6 +2495,7 @@ async function finalizeTransaction(approval, processingUser) {
         break;
 
       case "loan-repayment":
+        // Deposit account balance is untouched by a loan repayment.
         break;
 
       default:
@@ -2503,6 +2504,75 @@ async function finalizeTransaction(approval, processingUser) {
 
     account.balance = balanceAfter;
     await account.save();
+
+    /* ══════════════════════════════════════════════════════════════
+       LOAN REPAYMENT — actually liquidate the Loan document.
+       totalRepay/amount are fixed contract figures set at approval
+       and are never decremented here. Only paidAmount/
+       outstandingBalance move, matching the
+       /admin/loans/:id/approve-payment route.
+    ══════════════════════════════════════════════════════════════ */
+    let updatedLoan = null;
+
+    if (approval.paymentType === "loan-repayment") {
+      if (isKiddies) {
+        return { success: false, message: "Kiddies accounts do not support loan repayment." };
+      }
+
+      if (!approval.loan) {
+        return { success: false, message: "No loan reference attached to this repayment." };
+      }
+
+      updatedLoan = await Loan.findOne({
+        _id:  approval.loan,
+        user: memberRef._id,
+      });
+
+      if (!updatedLoan) {
+        return { success: false, message: "Loan not found for this repayment." };
+      }
+
+      if (!["approved", "overdue"].includes(updatedLoan.status)) {
+        return { success: false, message: `This loan is ${updatedLoan.status} and cannot accept repayments.` };
+      }
+
+      const currentOutstanding = updatedLoan.outstandingBalance ?? updatedLoan.totalRepay;
+      const loanPortion        = Math.min(totalAmount, currentOutstanding);
+      const overpaymentAmount  = parseFloat((totalAmount - currentOutstanding).toFixed(2));
+
+      updatedLoan.outstandingBalance = parseFloat(
+        Math.max(currentOutstanding - loanPortion, 0).toFixed(2)
+      );
+      updatedLoan.paidAmount = parseFloat(
+        ((updatedLoan.paidAmount || 0) + loanPortion).toFixed(2)
+      );
+
+      if (updatedLoan.outstandingBalance <= 0) {
+        updatedLoan.status = "paid";
+        updatedLoan.paidAt = new Date();
+      }
+
+      await updatedLoan.save();
+
+      // Overpayment beyond the loan's remaining balance is credited back
+      // to the member's savings account.
+      if (overpaymentAmount > 0) {
+        account.balance = parseFloat((account.balance + overpaymentAmount).toFixed(2));
+        balanceAfter     = account.balance;
+        await account.save();
+
+        await CompanyLedger.create({
+          type:        "overpayment_refund",
+          direction:   "out",
+          amount:      overpaymentAmount,
+          relatedUser: memberRef._id,
+          relatedLoan: updatedLoan._id,
+          description: `Loan overpayment surplus credited to member savings (${reference})`,
+          recordedBy:  processingUser?._id,
+          meta: { reference },
+        });
+      }
+    }
 
     /* ── Create AdminPayment record ── */
     const adminPayment = await AdminPayment.create({
@@ -2596,6 +2666,10 @@ async function finalizeTransaction(approval, processingUser) {
       reference:   `APPR-${reference}`,
       payeeName:   memberDisplay.name,
       paymentType: paymentTypeMap[approval.paymentType] || "deposit",
+      // Loan-repayment specific — the loan-payments dashboard filters on
+      // Payment.loanId existing, so without this the approved repayment
+      // never shows up there.
+      loanId:      approval.paymentType === "loan-repayment" ? approval.loan : undefined,
       status:      "success",
     });
 
@@ -2621,6 +2695,7 @@ async function finalizeTransaction(approval, processingUser) {
       relatedUser: isKiddies
         ? (memberRef.parent?._id || memberRef.parent || undefined)
         : memberRef._id,
+      relatedLoan:        updatedLoan?._id || undefined,
       relatedTransaction: memberTransaction?._id || undefined,
       description: `${approval.paymentType.replace(/-/g, " ")} — ${memberDisplay.name}${isKiddies ? " [Kiddies]" : ""} via admin approval`,
       recordedBy:  processingUser?._id,
@@ -2722,6 +2797,13 @@ async function finalizeTransaction(approval, processingUser) {
           email:        memberDisplay.email,
           phone:        memberDisplay.phone,
         },
+        loan: updatedLoan ? {
+          id:                 updatedLoan._id,
+          totalRepay:         updatedLoan.totalRepay,
+          paidAmount:         updatedLoan.paidAmount,
+          outstandingBalance: updatedLoan.outstandingBalance,
+          status:             updatedLoan.status,
+        } : null,
         processedBy: processingUser
           ? `${processingUser.firstName} ${processingUser.lastName}`
           : "System",

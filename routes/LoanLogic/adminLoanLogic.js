@@ -1431,37 +1431,40 @@ router.get("/admin/external-loans", ensureAdmin("view_external_loans"), async (r
           populate: { path: "accountType", model: "MemberType", select: "name" }
         }
       })
-      // Select both fullName (Admin model) and firstName+lastName (User model)
-      // so the template can fall through to whichever is populated
       .populate({ path: "initiatedBy", select: "fullName firstName lastName email role" })
       .populate("duration")
       .populate({ path: "guarantors.guarantor", select: "firstName lastName membershipID email phone" })
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: 1 });
+
+    // Stable EXT-### numbering — assigned by creation order (oldest = 1),
+    // independent of the desc sort used for display. Prevents IDs shifting
+    // as new loans come in.
+    const extLoanNumbers = {};
+    [...loans]
+      .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
+      .forEach((loan, i) => { extLoanNumbers[loan._id.toString()] = i + 1; });
 
     const users = await User.find().select("firstName lastName membershipID email phone");
 
-    // Deep-populate loan.external and loan.user inside each payment so the
-    // payments table and export can safely reference payment.loan.external.borrowerName
-    // and payment.loan.user.membershipID without crashing on null.
     const payments = await Payment.find({ loan: { $in: loans.map(l => l._id) } })
       .populate({
         path: "loan",
         select: "external user amount totalRepay paidAmount interestRate dueDate status",
-        populate: {
-          path: "user",
-          select: "firstName lastName membershipID email"
-        }
+        populate: { path: "user", select: "firstName lastName membershipID email" }
       })
       .populate({ path: "paidBy", select: "fullName firstName lastName email" })
       .sort({ createdAt: -1 })
       .limit(10);
 
-    res.render("dashboard/admin/external-loans", { admin: req.user, loans, users, payments });
+    res.render("dashboard/admin/external-loans", {
+      admin: req.user, loans, users, payments, extLoanNumbers
+    });
   } catch (error) {
     console.error("Error fetching external loans:", error);
     res.status(500).send("Internal Server Error");
   }
 });
+
 
 // ─────────────────────────────────────────────────────────────────────────────
 // POST /admin/external-loans
