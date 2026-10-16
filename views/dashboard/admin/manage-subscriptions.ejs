@@ -1,1847 +1,864 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Club De Stars - Payments Management | Powered by JESZ LIMITED</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Righteous&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --primary: #1e3a8a;
-            --primary-dark: #1e40af;
-            --primary-light: #3b82f6;
-            --secondary: #64748b;
-            --success: #10b981;
-            --danger: #ef4444;
-            --warning: #f59e0b;
-            --info: #06b6d4;
-            --sidebar-width: 280px;
-            --exchange-rate: <%= exchangeRate %>;
-        }
-        
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        body {
-            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: linear-gradient(135deg, #f8fafc 0%, #e0e7ff 100%);
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
-        
-        /* ══════════ NEW SIDEBAR STYLES ══════════ */
-        .sidebar {
-            position: fixed;
-            left: 0;
-            top: 0;
-            bottom: 0;
-            width: var(--sidebar-width);
-            background: linear-gradient(180deg, #0f2357 0%, #1e3a8a 40%, #1e40af 100%);
-            z-index: 1040;
-            overflow-y: auto;
-            transition: transform .3s ease;
-            box-shadow: 4px 0 24px rgba(30, 58, 138, .25);
-            scrollbar-width: thin;
-            scrollbar-color: rgba(255,255,255,.15) transparent;
-        }
-        .sidebar::-webkit-scrollbar { width: 4px; }
-        .sidebar::-webkit-scrollbar-track { background: transparent; }
-        .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 4px; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Payments &amp; Subscriptions | Club De Stars Admin</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f7;--card:#fff;--card2:#f5f7fb;--line:rgba(15,23,42,.08);--text:#0f172a;--text2:#334155;--mut:#64748b;
+  --brand:#2f6bff;--brand2:#6d4aff;--gold:#c8902a;--green:#0e9f6e;--red:#e04545;--amber:#d98a0b;--pink:#db2777;--cyan:#0891b2;
+  --hero:linear-gradient(135deg,#12264f 0%,#1d3a7a 55%,#3a2f9e 100%);--shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);
+  --sb:240px;--r:18px;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#080d1a;--card:#101830;--card2:#17213d;--line:rgba(255,255,255,.07);--text:#eef2ff;--text2:#c5cfe8;--mut:#8593b3;
+  --brand:#5b8dff;--brand2:#8b6bff;--gold:#e8b657;--green:#2dd4a0;--red:#ff6b6b;--amber:#f5b041;--pink:#f472b6;--cyan:#22d3ee;
+  --hero:linear-gradient(135deg,#14285a 0%,#1b3478 55%,#35298f 100%);--shadow:0 8px 28px rgba(0,0,0,.35);}}
+:root[data-theme="dark"]{
+  --bg:#080d1a;--card:#101830;--card2:#17213d;--line:rgba(255,255,255,.07);--text:#eef2ff;--text2:#c5cfe8;--mut:#8593b3;
+  --brand:#5b8dff;--brand2:#8b6bff;--gold:#e8b657;--green:#2dd4a0;--red:#ff6b6b;--amber:#f5b041;--pink:#f472b6;--cyan:#22d3ee;
+  --hero:linear-gradient(135deg,#14285a 0%,#1b3478 55%,#35298f 100%);--shadow:0 8px 28px rgba(0,0,0,.35);}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%;overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
+html,body{width:100%;max-width:100%;position:relative}
+main,.stack,.stack>*{min-width:0}
+@media (pointer:coarse){input,select,textarea{font-size:16px!important}}
+@supports (overflow:clip){html,body{overflow-x:clip}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;min-height:100vh;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
+a{text-decoration:none;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+img,svg{max-width:100%}
 
-        .sidebar-header {
-            padding: 1.4rem 1.25rem 1.1rem;
-            border-bottom: 1px solid rgba(255,255,255,.08);
-            background: rgba(0,0,0,.18);
-            position: sticky;
-            top: 0;
-            z-index: 2;
-        }
-        .logo-row { display: flex; align-items: center; gap: 11px; margin-bottom: 10px; }
-        .logo-box {
-            width: 42px; height: 42px;
-            background: white;
-            border-radius: 10px;
-            display: flex; align-items: center; justify-content: center;
-            font-weight: 800; color: var(--primary); font-size: 1.3rem;
-            box-shadow: 0 4px 12px rgba(0,0,0,.25);
-            flex-shrink: 0;
-        }
-        .sidebar-brand {
-            font-size: .95rem; font-weight: 800; color: white;
-            text-transform: uppercase; letter-spacing: .05em; line-height: 1.2;
-        }
-        .sidebar-brand small {
-            font-size: .65rem; font-weight: 500; opacity: .55;
-            display: block; letter-spacing: .08em;
-        }
-        .role-pill {
-            display: inline-flex; align-items: center; gap: 7px;
-            padding: 4px 10px;
-            background: rgba(239,68,68,.2);
-            border-radius: 20px;
-            border: 1px solid rgba(239,68,68,.3);
-            font-weight: 700; font-size: .7rem; color: #fca5a5;
-        }
-        .nav-group { padding: .5rem 0; border-bottom: 1px solid rgba(255,255,255,.06); }
-        .nav-group:last-child { border-bottom: none; }
-        .nav-category {
-            display: flex; align-items: center; gap: 7px;
-            padding: .55rem 1.25rem .3rem;
-            font-size: .62rem; font-weight: 800;
-            color: rgba(255,255,255,.38);
-            text-transform: uppercase; letter-spacing: .1em;
-            user-select: none;
-        }
-        .nav-category::after {
-            content: ''; flex: 1; height: 1px;
-            background: rgba(255,255,255,.08); margin-left: 4px;
-        }
-        .sidebar-nav a {
-            display: flex; align-items: center; gap: 11px;
-            padding: .62rem 1.25rem;
-            color: rgba(255,255,255,.72);
-            text-decoration: none;
-            font-weight: 500; font-size: .84rem;
-            border-left: 3px solid transparent;
-            transition: all .18s;
-        }
-        .sidebar-nav a:hover {
-            background: rgba(255,255,255,.09);
-            color: white;
-            border-left-color: rgba(255,255,255,.4);
-        }
-        .sidebar-nav a.active {
-            background: rgba(255,255,255,.15);
-            color: white;
-            border-left-color: white;
-        }
-        .sidebar-nav a i { width: 18px; font-size: .9rem; flex-shrink: 0; opacity: .8; text-align: center; }
-        .sidebar-nav a.active i { opacity: 1; }
-        .nav-badge {
-            margin-left: auto; font-size: .63rem; font-weight: 800;
-            padding: 2px 7px; border-radius: 10px;
-            background: rgba(239,68,68,.9); color: white;
-            flex-shrink: 0; line-height: 1.4;
-        }
-        .nav-back {
-            display: flex; align-items: center; gap: 10px;
-            padding: .7rem 1.25rem .9rem;
-            font-size: .8rem; font-weight: 600;
-            color: rgba(255,255,255,.42);
-            text-decoration: none;
-            transition: color .18s;
-            border-top: 1px solid rgba(255,255,255,.07);
-            margin-top: .25rem;
-        }
-        .nav-back:hover { color: rgba(255,255,255,.7); }
-        .sidebar-overlay {
-            display: none;
-            position: fixed; inset: 0;
-            background: rgba(0,0,0,.45);
-            z-index: 1035;
-        }
-        .sidebar-overlay.active { display: block; }
-        /* ══════════ END NEW SIDEBAR STYLES ══════════ */
+/* ═══ SIDEBAR ═══ */
+.sb{position:fixed;inset:0 auto 0 0;width:var(--sb);background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:20px 14px 14px;z-index:30;padding-top:calc(20px + env(safe-area-inset-top,0px))}
+.brand{display:flex;gap:11px;align-items:center;padding:0 8px 14px}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--gold),#f5d58a);display:grid;place-items:center;color:#2a1c00;font-size:16px;overflow:hidden;flex:none}
+.logo img{width:100%;height:100%;object-fit:cover}
+.brand b{display:block;font-size:14px;font-weight:700}.brand small{font-size:10px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase}
+.who{display:flex;gap:10px;align-items:center;background:var(--card2);border:1px solid var(--line);padding:10px;border-radius:14px;margin-bottom:6px}
+.av{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.who>div:last-child{min-width:0}
+.who b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{font-size:10px;font-weight:700;color:var(--red);letter-spacing:.06em;text-transform:uppercase}
+.nav{flex:1;overflow-y:auto;scrollbar-width:thin}
+.nav h6{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);padding:14px 10px 6px;font-weight:600}
+.nav a{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:11px;color:var(--mut);font-weight:500;font-size:13px;margin-bottom:2px}
+.nav a i{width:16px;text-align:center}
+.nav a:hover{background:var(--card2);color:var(--text)}
+.nav a.on{background:linear-gradient(90deg,rgba(47,107,255,.14),rgba(47,107,255,.03));color:var(--brand);font-weight:600}
+.pill{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;border-radius:20px;padding:1px 7px}
+.pill[hidden]{display:none}
+.sb-foot{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+.sb-powered{font-size:10.5px;color:var(--mut);padding:6px 12px 0}
+.sb-powered strong{color:var(--brand)}
 
-        /* Top Navbar */
-        .top-navbar {
-            position: fixed;
-            top: 0;
-            left: var(--sidebar-width);
-            right: 0;
-            height: 70px;
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            box-shadow: 0 4px 15px rgba(30, 58, 138, 0.08);
-            z-index: 1030;
-            display: flex;
-            align-items: center;
-            padding: 0 1.5rem;
-            transition: all 0.3s;
-            border-bottom: 1px solid rgba(30, 58, 138, 0.1);
-        }
-        
-        /* Main Content */
-        .main-content {
-            margin-left: var(--sidebar-width);
-            margin-top: 70px;
-            padding: 1.5rem;
-            min-height: calc(100vh - 70px);
-            transition: all 0.3s;
-        }
-        
-        .page-header {
-            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #3b82f6 100%);
-            color: white;
-            border-radius: 20px;
-            padding: 2rem;
-            margin-bottom: 1.5rem;
-            box-shadow: 0 15px 40px rgba(30, 58, 138, 0.25);
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .page-header::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            right: -20%;
-            width: 400px;
-            height: 400px;
-            background: rgba(255,255,255,0.05);
-            border-radius: 50%;
-        }
-        
-        .countdown-timer {
-            background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(220, 38, 38, 0.1) 100%);
-            border: 2px solid #ef4444;
-            border-radius: 16px;
-            padding: 1.5rem;
-            text-align: center;
-            margin-bottom: 1.5rem;
-        }
-        
-        .countdown-number {
-            font-size: 3rem;
-            font-weight: 800;
-            color: #ef4444;
-            line-height: 1;
-            font-family: 'Righteous', cursive;
-        }
-        
-        .penalty-banner {
-            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-            border: 2px solid #f59e0b;
-            border-radius: 16px;
-            padding: 1.25rem;
-            margin-bottom: 1.5rem;
-        }
-        
-        .payment-card {
-            background: white;
-            border-radius: 16px;
-            padding: 1.5rem;
-            box-shadow: 0 8px 20px rgba(30, 58, 138, 0.08);
-            transition: transform 0.3s, box-shadow 0.3s;
-            height: 100%;
-            border: 1px solid rgba(30, 58, 138, 0.05);
-            position: relative;
-        }
-        
-        .payment-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 15px 35px rgba(30, 58, 138, 0.15);
-        }
-        
-        .payment-icon {
-            width: 60px;
-            height: 60px;
-            border-radius: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.6rem;
-            margin-bottom: 1rem;
-        }
-        
-        .status-badge {
-            position: absolute;
-            top: 1rem;
-            right: 1rem;
-            padding: 0.4rem 0.8rem;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 0.75rem;
-        }
-        
-        .service-detail {
-            display: flex;
-            justify-content: space-between;
-            padding: 0.75rem 0;
-            border-bottom: 1px solid rgba(0,0,0,0.05);
-            font-size: 0.9rem;
-        }
-        
-        .service-detail:last-child {
-            border-bottom: none;
-        }
-        
-        .card {
-            border: none;
-            border-radius: 16px;
-            box-shadow: 0 8px 20px rgba(30, 58, 138, 0.08);
-            background: white;
-            border: 1px solid rgba(30, 58, 138, 0.05);
-        }
-        
-        .card-header {
-            background: linear-gradient(135deg, rgba(30, 58, 138, 0.03) 0%, rgba(59, 130, 246, 0.03) 100%);
-            border-bottom: 2px solid rgba(30, 58, 138, 0.1);
-            padding: 1.25rem;
-            border-radius: 16px 16px 0 0 !important;
-        }
-        
-        .btn-primary {
-            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
-            border: none;
-            padding: 0.6rem 1.5rem;
-            border-radius: 10px;
-            font-weight: 600;
-            transition: all 0.3s;
-        }
-        
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(30, 58, 138, 0.3);
-        }
-        
-        .btn-success {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-            border: none;
-            border-radius: 10px;
-            font-weight: 600;
-            transition: all 0.3s;
-        }
-        
-        .btn-success:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(16, 185, 129, 0.3);
-        }
-        
-        .modal-content {
-            border-radius: 20px;
-            border: none;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
-        }
-        
-        .modal-header {
-            border-bottom: 2px solid rgba(30, 58, 138, 0.1);
-            border-radius: 20px 20px 0 0;
-            background: linear-gradient(135deg, rgba(30, 58, 138, 0.03) 0%, rgba(59, 130, 246, 0.03) 100%);
-        }
-        
-        .modal-footer {
-            border-top: 2px solid rgba(30, 58, 138, 0.1);
-        }
-        
-        .form-control, .form-select {
-            border-radius: 10px;
-            border: 1px solid rgba(30, 58, 138, 0.2);
-            padding: 0.6rem 1rem;
-        }
-        
-        .form-control:focus, .form-select:focus {
-            border-color: var(--primary);
-            box-shadow: 0 0 0 0.2rem rgba(30, 58, 138, 0.15);
-        }
-        
-        .calculator-box {
-            background: white;
-            border-radius: 16px;
-            padding: 1.5rem;
-            box-shadow: 0 8px 20px rgba(30, 58, 138, 0.08);
-            border: 1px solid rgba(30, 58, 138, 0.05);
-            margin-bottom: 1.5rem;
-        }
-        
-        .currency-toggle {
-            display: flex;
-            gap: 1rem;
-            margin-bottom: 1rem;
-        }
-        
-        .currency-btn {
-            flex: 1;
-            padding: 0.75rem;
-            border-radius: 10px;
-            border: 2px solid rgba(30, 58, 138, 0.2);
-            background: white;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
-        
-        .currency-btn.active {
-            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
-            color: white;
-            border-color: var(--primary);
-        }
-        
-        .price-display {
-            font-size: 2rem;
-            font-weight: 800;
-            color: var(--primary);
-            font-family: 'Righteous', cursive;
-        }
-        
-        .powered-by {
-            position: fixed;
-            bottom: 15px;
-            right: 15px;
-            background: white;
-            padding: 10px 16px;
-            border-radius: 25px;
-            box-shadow: 0 4px 15px rgba(30, 58, 138, 0.15);
-            font-size: 0.8rem;
-            font-weight: 600;
-            color: var(--primary);
-            z-index: 1000;
-        }
-        
-        .progress-custom {
-            height: 8px;
-            border-radius: 10px;
-            background: rgba(0,0,0,0.05);
-        }
-        
-        .progress-custom .progress-bar {
-            border-radius: 10px;
-        }
-        
-        .payment-info-box {
-            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
-            border: 2px solid #3b82f6;
-            border-radius: 12px;
-            padding: 1rem;
-            margin-top: 1rem;
-        }
-        
-        .service-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            color: var(--primary);
-            text-decoration: none;
-            font-size: 0.85rem;
-            font-weight: 600;
-            margin-top: 0.5rem;
-            transition: all 0.3s;
-        }
-        
-        .service-link:hover {
-            color: var(--primary-light);
-            transform: translateX(3px);
-        }
-        
-        .table {
-            font-size: 0.9rem;
-        }
-        
-        .table th {
-            font-weight: 600;
-            color: var(--primary);
-            border-bottom: 2px solid rgba(30, 58, 138, 0.1);
-            white-space: nowrap;
-        }
-        
-        .badge {
-            padding: 0.4rem 0.8rem;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 0.75rem;
-        }
-        
-        /* Mobile Table Card View */
-        @media (max-width: 768px) {
-            .table-responsive {
-                border: none;
-            }
-            
-            .payment-table-mobile {
-                display: block;
-            }
-            
-            .payment-table-mobile .table {
-                display: none;
-            }
-            
-            .mobile-payment-card {
-                background: white;
-                border-radius: 12px;
-                padding: 1rem;
-                margin-bottom: 1rem;
-                border: 1px solid rgba(30, 58, 138, 0.1);
-                box-shadow: 0 4px 10px rgba(30, 58, 138, 0.05);
-            }
-            
-            .mobile-payment-header {
-                display: flex;
-                justify-content: space-between;
-                align-items: start;
-                margin-bottom: 0.75rem;
-                padding-bottom: 0.75rem;
-                border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-            }
-            
-            .mobile-payment-service {
-                font-weight: 600;
-                color: var(--primary);
-                font-size: 0.95rem;
-            }
-            
-            .mobile-payment-detail {
-                display: flex;
-                justify-content: space-between;
-                padding: 0.4rem 0;
-                font-size: 0.85rem;
-            }
-            
-            .mobile-payment-detail .label {
-                color: #64748b;
-                font-weight: 500;
-            }
-            
-            .mobile-payment-detail .value {
-                font-weight: 600;
-                text-align: right;
-            }
-            
-            .mobile-payment-actions {
-                margin-top: 0.75rem;
-                padding-top: 0.75rem;
-                border-top: 1px solid rgba(0, 0, 0, 0.05);
-            }
-        }
-        
-        @media (min-width: 769px) {
-            .mobile-payment-card {
-                display: none;
-            }
-        }
-        
-        /* Mobile Responsive */
-        @media (max-width: 992px) {
-            .sidebar {
-                transform: translateX(-100%);
-            }
-            
-            .sidebar.active {
-                transform: translateX(0);
-            }
-            
-            .top-navbar {
-                left: 0;
-            }
-            
-            .main-content {
-                margin-left: 0;
-                padding: 1rem;
-            }
-            
-            .page-header {
-                padding: 1.5rem;
-            }
-            
-            .payment-card {
-                padding: 1.25rem;
-            }
-            
-            .countdown-number {
-                font-size: 2.5rem;
-            }
-            
-            .powered-by {
-                bottom: 10px;
-                right: 10px;
-                font-size: 0.7rem;
-                padding: 8px 12px;
-            }
-            
-            .price-display {
-                font-size: 1.5rem;
-            }
-        }
-        
-        @media (max-width: 576px) {
-            .top-navbar {
-                height: 60px;
-                padding: 0 1rem;
-            }
-            
-            .main-content {
-                margin-top: 60px;
-                padding: 0.75rem;
-            }
-            
-            .page-header {
-                padding: 1.25rem;
-                border-radius: 16px;
-            }
-            
-            .page-header h2 {
-                font-size: 1.5rem;
-            }
-            
-            .page-header p {
-                font-size: 0.9rem;
-            }
-            
-            .payment-card {
-                padding: 1rem;
-            }
-            
-            .payment-card h6 {
-                font-size: 0.95rem;
-            }
-            
-            .payment-icon {
-                width: 50px;
-                height: 50px;
-                font-size: 1.4rem;
-            }
-            
-            .countdown-number {
-                font-size: 2rem;
-            }
-            
-            .card-header {
-                padding: 1rem;
-            }
-            
-            .card-header h5 {
-                font-size: 1rem;
-            }
-            
-            .sidebar-header {
-                padding: 1.25rem;
-            }
-            
-            .logo-box {
-                width: 40px;
-                height: 40px;
-                font-size: 1.25rem;
-            }
-            
-            .service-detail {
-                font-size: 0.85rem;
-            }
-            
-            .service-detail span {
-                word-break: break-word;
-            }
-            
-            .calculator-box {
-                padding: 1rem;
-            }
-            
-            .price-display {
-                font-size: 1.25rem;
-            }
-            
-            .btn {
-                font-size: 0.9rem;
-                padding: 0.5rem 1rem;
-            }
-            
-            .penalty-banner h6 {
-                font-size: 0.95rem;
-            }
-            
-            .penalty-banner .small {
-                font-size: 0.8rem;
-            }
-            
-            .modal-dialog {
-                margin: 0.5rem;
-            }
-            
-            .table {
-                font-size: 0.8rem;
-            }
-        }
-        
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(10px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-        
-        .content-section {
-            animation: fadeIn 0.5s ease;
-        }
+/* ═══ TOP BAR ═══ */
+.top{position:sticky;top:0;z-index:20;margin-left:var(--sb);display:flex;align-items:center;gap:12px;padding:14px 28px;padding-top:calc(14px + env(safe-area-inset-top,0px));background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top h1{font-size:18px;font-weight:700;letter-spacing:-.3px}.top p{font-size:12px;color:var(--mut)}
+.grow{flex:1;min-width:0}
+.top h1,.top p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:30px;font-size:12px;font-weight:600;background:rgba(14,159,110,.12);color:var(--green)}
+.ib{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--mut);position:relative;flex:none}
+.ib:hover{color:var(--text)}
+.ib .dot{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:20px;background:var(--red);color:#fff;font-size:10px;font-weight:700;line-height:18px;text-align:center}
+.menu-btn{display:none}
+.scrim{display:none}
 
-        .spinner-border-sm {
-            width: 1rem;
-            height: 1rem;
-            border-width: 0.15em;
-        }
+/* ═══ MAIN ═══ */
+main{margin-left:var(--sb);padding:24px 28px 40px;max-width:1400px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;box-shadow:var(--shadow)}
+.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px 16px;flex-wrap:wrap}
+.ch h3{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);font-weight:700;display:flex;align-items:center;gap:7px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(217,138,11,.14);color:var(--amber);white-space:nowrap}
+.tag.red{background:rgba(224,69,69,.14);color:var(--red)}
+.tag.grn{background:rgba(14,159,110,.13);color:var(--green)}
+.tag.mut{background:var(--card2);color:var(--mut)}
+.empty{text-align:center;padding:30px 10px;color:var(--mut);font-size:12.5px}
+.empty i{display:block;font-size:28px;opacity:.35;margin-bottom:10px}
+.stack{display:flex;flex-direction:column;gap:24px;max-width:1100px}
 
-        .payment-details-grid {
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-        }
-        
-        .detail-row {
-            padding: 0.75rem;
-            background: linear-gradient(135deg, rgba(30, 58, 138, 0.02) 0%, rgba(59, 130, 246, 0.02) 100%);
-            border-radius: 10px;
-            border: 1px solid rgba(30, 58, 138, 0.05);
-        }
-        
-        .detail-label {
-            color: #64748b;
-            font-size: 0.85rem;
-            margin-bottom: 0.25rem;
-            font-weight: 500;
-        }
-        
-        .detail-value {
-            color: #1e3a8a;
-            font-size: 0.95rem;
-        }
-    </style>
+/* hero */
+.hero{background:var(--hero);color:#fff;border-radius:24px;padding:26px;position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(30,50,130,.35)}
+.hero:before{content:"";position:absolute;right:-70px;top:-70px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 70%)}
+.hero:after{content:"";position:absolute;left:-40px;bottom:-90px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(232,182,87,.18),transparent 70%)}
+.hero>*{position:relative;z-index:1}
+.hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.hl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;display:flex;align-items:center;gap:8px}
+.amt{font-size:clamp(32px,8vw,48px);font-weight:800;letter-spacing:-1.5px;margin:6px 0 10px;overflow-wrap:anywhere;line-height:1.1}
+.amt sup{font-size:.45em;font-weight:600;opacity:.7;margin-right:3px;vertical-align:super}
+.gain{display:inline-flex;align-items:center;gap:7px;background:rgba(45,212,160,.18);color:#6ff0c4;padding:5px 12px;border-radius:30px;font-size:12px;font-weight:600;max-width:100%}
+.hero .greet{font-size:13px;font-weight:600;opacity:.85;margin-bottom:14px;display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:24px}
+.hs>div{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px;min-width:0}
+.hs small{display:block;font-size:11px;opacity:.7;margin-bottom:3px}.hs b{font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.btn-hero{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);color:#fff}
+
+/* colours */
+.c-amber{background:rgba(217,138,11,.14);color:var(--amber)}.c-red{background:rgba(224,69,69,.13);color:var(--red)}
+.c-blue{background:rgba(47,107,255,.14);color:var(--brand)}.c-pink{background:rgba(219,39,119,.13);color:var(--pink)}
+.c-purple{background:rgba(109,74,255,.14);color:var(--brand2)}.c-green{background:rgba(14,159,110,.14);color:var(--green)}
+.c-cyan{background:rgba(8,145,178,.14);color:var(--cyan)}.c-mut{background:var(--card2);color:var(--mut)}
+
+/* buttons / inputs */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 16px;border-radius:12px;font-weight:600;font-size:13px;transition:.2s;line-height:1.25;white-space:nowrap}
+.btn:hover{opacity:.9}
+.btn:disabled{opacity:.6;cursor:default}
+.btn-p{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
+.btn-g{background:linear-gradient(135deg,#10b981,#059669);color:#fff}
+.btn-d{background:var(--red);color:#fff}
+.btn-o{background:var(--card2);border:1px solid var(--line);color:var(--text)}
+.btn-sm{padding:7px 12px;font-size:12px;border-radius:10px}
+.btn-block{width:100%}
+.fi{width:100%;min-width:0;padding:10px 14px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:13px;font-weight:500;color:var(--text);color-scheme:light dark}
+select.fi{font-weight:600;cursor:pointer}
+textarea.fi{resize:vertical;min-height:70px;line-height:1.5}
+.fi:focus{outline:none;border-color:var(--brand)}
+.fi[readonly],.fi:disabled{opacity:.75}
+
+/* countdown */
+.cd{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center;border-color:color-mix(in srgb,var(--red) 40%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--red) 6%,var(--card)),var(--card))}
+.cd .num{text-align:center;min-width:120px}
+.cd .num small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--red)}
+.cd .num b{display:block;font-size:clamp(40px,10vw,56px);font-weight:800;color:var(--red);line-height:1.05;letter-spacing:-2px;font-family:'JetBrains Mono',ui-monospace,monospace}
+.cd h4{font-size:15px;font-weight:700;overflow-wrap:anywhere}
+.cd .bar{height:8px;background:var(--card2);border-radius:6px;overflow:hidden;margin:12px 0 10px}
+.cd .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--amber),var(--red));border-radius:6px;width:0}
+.cd .warn{font-size:12px;color:var(--red);font-weight:600;display:flex;gap:8px;align-items:flex-start}
+.cd.ok{border-color:var(--line);background:var(--card)}
+.cd.ok .num small,.cd.ok .num b{color:var(--green)}
+.cd.ok .bar i{background:linear-gradient(90deg,var(--green),var(--brand))}
+.cd.ok .warn{color:var(--mut)}
+.cd.gone{display:block;text-align:center}
+
+/* policy */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.pi{display:flex;gap:12px;align-items:flex-start;background:var(--card2);border-radius:14px;padding:14px;min-width:0}
+.pi .ti{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;font-size:15px}
+.pi b{display:block;font-size:13px;font-weight:700;margin-bottom:2px}
+.pi p{font-size:12px;color:var(--mut);line-height:1.5}
+
+/* service cards */
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+.scard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;min-width:0;transition:.2s}
+.scard:hover{transform:translateY(-3px);border-color:var(--brand)}
+.sc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+.sc-top .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:18px;flex:none}
+.scard h4{font-size:15px;font-weight:700;margin-bottom:4px;overflow-wrap:anywhere}
+.scard .sd{font-size:12px;color:var(--mut);margin-bottom:12px;overflow-wrap:anywhere}
+.dr{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:12.5px}
+.dr span:first-child{color:var(--mut);flex:none}
+.dr span:last-child{font-weight:700;text-align:right;min-width:0;overflow-wrap:anywhere}
+.scard .link{display:inline-flex;align-items:center;gap:6px;color:var(--brand);font-size:12px;font-weight:600;margin:10px 0 0}
+.scard .btn{margin-top:auto}
+.scard .grow-sp{flex:1;min-height:12px}
+
+/* table */
+.tbl-wrap{container-type:inline-size;width:100%}
+.rtable{width:100%;border-collapse:separate;border-spacing:0}
+.rtable thead th{background:var(--card2);font-size:10.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;text-align:left;padding:12px 14px;white-space:nowrap;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.rtable thead th:first-child{border-left:1px solid var(--line);border-radius:12px 0 0 12px}
+.rtable thead th:last-child{border-right:1px solid var(--line);border-radius:0 12px 12px 0;text-align:right}
+.rtable td{padding:14px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:13px}
+.rtable tbody tr:last-child td{border-bottom:0}
+.rtable tbody tr:hover td{background:var(--card2)}
+.rtable td:last-child{text-align:right}
+.rtable .rd{font-size:12px;color:var(--mut);white-space:nowrap}
+.rtable .sv{min-width:140px}
+.rtable .sv b{display:block;font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
+.rtable .ra{font-weight:800;font-size:13px;min-width:110px;overflow-wrap:anywhere}
+.rtable .rf{font-size:12px;max-width:170px;overflow-wrap:anywhere}
+.rtable .mo{display:none}
+.ibtn{width:34px;height:34px;border-radius:10px;display:inline-grid;place-items:center;font-size:13px;flex:none;transition:.2s}
+.ibtn:hover{transform:translateY(-2px)}
+@container (max-width:720px){
+  .rtable{table-layout:fixed}
+  .rtable thead th,.rtable td{padding:12px 8px}
+  .rtable thead th:first-child{padding-left:12px}
+  .rtable thead th:last-child,.rtable td:last-child{padding-right:10px}
+  .rtable .dk{display:none}
+  .rtable .mo{display:block}
+  .rtable .c-a{width:38%;text-align:right}
+  .rtable thead th.c-a{text-align:right}
+  .rtable .c-x{width:50px}
+  .rtable .ra{min-width:0;font-size:12.5px}
+  .rtable .ra .mo{margin-top:6px;font-weight:600}
+  .rtable .sv{min-width:0}
+  .rtable .sv .d{display:block;font-size:11px;color:var(--mut);margin-top:3px}
+  .tag{font-size:10.5px;padding:3px 8px}
+}
+
+/* modals */
+.modal{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.5)}
+.modal.show{display:flex}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:22px;width:100%;max-width:480px;max-height:calc(100dvh - 32px);overflow-y:auto;box-shadow:0 30px 70px rgba(0,0,0,.4)}
+.sheet.lg{max-width:640px}
+.sh-head{background:var(--hero);color:#fff;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:2}
+.sh-head h4{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px;min-width:0}
+.sh-head button{width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;flex:none}
+.sh-body{padding:20px;display:flex;flex-direction:column;gap:16px}
+.sh-foot{padding:0 20px 20px;display:flex;gap:10px;justify-content:flex-end}
+.fg label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin-bottom:6px}
+.fg .req{color:var(--red)}
+.fg small{display:block;font-size:11.5px;color:var(--mut);margin-top:5px}
+.frow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.info-box{background:linear-gradient(135deg,rgba(47,107,255,.1),rgba(109,74,255,.08));border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.info-box h5{font-size:12px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px;color:var(--brand)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:12.5px}
+.kv span:first-child{color:var(--mut);flex:none}
+.kv span:last-child{font-weight:700;text-align:right;overflow-wrap:anywhere;min-width:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg button{padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:700;font-size:13px;color:var(--mut);transition:.2s}
+.seg button.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}
+.ckgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ck{display:flex;gap:10px;align-items:flex-start;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;min-width:0}
+.ck input{margin-top:3px;accent-color:var(--brand);flex:none;width:16px;height:16px}
+.ck span{min-width:0}
+.ck b{display:block;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.ck small{display:block;font-size:11px;color:var(--mut);overflow-wrap:anywhere}
+.total{text-align:center;padding:18px;border-radius:16px;background:var(--card2);border:1px solid var(--line)}
+.total small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
+.total b{display:block;font-size:clamp(24px,7vw,32px);font-weight:800;letter-spacing:-1px;color:var(--brand);overflow-wrap:anywhere}
+.total em{display:block;font-style:normal;font-size:12px;color:var(--mut);margin-top:4px}
+.sv-head{text-align:center}
+.sv-head b{display:block;font-size:16px;font-weight:700}
+.sv-head span{font-size:12.5px;color:var(--mut)}
+.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dgrid .f{background:var(--card2);border-radius:14px;padding:12px 14px;min-width:0}
+.dgrid .f.full{grid-column:1/-1}
+.dgrid small{display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin-bottom:4px}
+.dgrid b{font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.dgrid .big{font-size:18px;font-weight:800;color:var(--brand)}
+.dgrid .sub{display:block;font-size:11.5px;color:var(--mut);margin-top:2px;font-weight:500}
+.nsheet{max-width:400px;text-align:center;padding:28px 22px 22px}
+.nicon{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:30px;margin:0 auto 14px}
+.ntitle{font-size:18px;font-weight:800;margin-bottom:6px}
+.nmsg{color:var(--mut);font-size:13.5px;line-height:1.6;margin-bottom:20px;overflow-wrap:anywhere}
+.nfoot .btn{width:100%;padding:11px 16px}
+#successModal,#errorModal{z-index:400}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+.powered-by{text-align:center;font-size:11.5px;color:var(--mut);padding:28px 0 4px}
+.powered-by strong{color:var(--brand);letter-spacing:.04em}
+.tabs{display:none}
+
+@media(max-width:900px){
+  .sb{transform:translateX(-105%);visibility:hidden;transition:transform .3s,visibility 0s .3s;box-shadow:none;z-index:200;width:min(var(--sb),82vw)}
+  .sb.open{transform:none;visibility:visible;transition:transform .3s,visibility 0s;box-shadow:8px 0 40px rgba(0,0,0,.4)}
+  .top,main{margin-left:0}
+  .top{padding:12px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));padding-top:calc(12px + env(safe-area-inset-top,0px))}
+  main{padding:16px max(16px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left))}
+  .menu-btn{display:grid}.chip span{display:none}.chip{padding:9px}
+  .stack{gap:16px}
+  .tabs{display:flex;position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:8px;z-index:150;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;border-radius:15px;color:var(--mut);font-size:10.5px;font-weight:600;position:relative}
+  .tabs a.on{background:rgba(47,107,255,.14);color:var(--brand)}.tabs a i{font-size:16px}
+  .tabs .tab-badge{position:absolute;top:3px;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:9px;font-weight:700;border-radius:20px;padding:0 5px;line-height:15px}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:190}.scrim.show{display:block}
+}
+@media(max-width:700px){.chip{display:none}.card{padding:18px}}
+@media(max-width:600px){
+  .ib{width:38px;height:38px}.top{gap:10px}.top h1{font-size:16px}.top p{display:none}
+  .hero{padding:22px 20px;border-radius:22px}
+  .hero-top .btn{width:100%}
+  .cd{grid-template-columns:minmax(0,1fr);gap:14px;text-align:center}
+  .cd .warn{text-align:left}
+  .tcard{padding:14px 10px}
+  .tcard .ch{padding:0 4px}
+  .ch{flex-direction:column;align-items:stretch;gap:12px}
+  .sgrid{grid-template-columns:minmax(0,1fr)}
+  .modal{align-items:flex-end;padding:0}
+  .sheet,.sheet.lg{max-width:none;border-radius:24px 24px 0 0;max-height:90dvh}
+  .sh-body{padding:18px}
+  .sh-foot{padding:0 18px calc(18px + env(safe-area-inset-bottom,0px));flex-direction:column-reverse}
+  .sh-foot .btn{width:100%}
+  .nsheet{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
+  .ckgrid,.dgrid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:420px){.hs{grid-template-columns:1fr}.frow{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:340px){.tabs{left:8px;right:8px}.tabs a{font-size:9.5px}.tabs a i{font-size:15px}}
+@media print{.sb,.top,.tabs,.modal{display:none!important}main{margin:0;padding:0}}
+</style>
 </head>
 <body>
+<%
+  const _P = (typeof stats !== 'undefined' && stats && stats.pending) ? stats.pending : {};
+  const _adm = (typeof admin !== 'undefined' && admin) ? admin : {};
+  const roleName = (_adm.role && _adm.role.name) ? _adm.role.name : 'Super Admin';
+  const initials = ((_adm.firstName || 'A').charAt(0) + (_adm.lastName || '').charAt(0)).toUpperCase();
 
-    <!-- Sidebar Overlay -->
-    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+  /* ── RENEW EVERYTHING UNTIL ──
+     Display override: every service is shown as Active and due on this date.
+     Set to '' (empty) to go back to the real dates coming from the database. */
+  const RENEW_ALL_UNTIL = '2027-11-05';
 
-    <!-- ════════════════════════ SIDEBAR ════════════════════════ -->
-    <div class="sidebar" id="sidebar">
-        <div class="sidebar-header">
-            <div class="logo-row">
-                <div class="logo-box">C</div>
-                <div>
-                    <div class="sidebar-brand">Club De Stars<small>Admin Panel</small></div>
-                </div>
-            </div>
-            <div class="role-pill">
-                <i class="fas fa-shield-alt" style="font-size:.65rem;"></i>&nbsp;SUPER ADMIN
-            </div>
-        </div>
+  let _services = Array.isArray(services) ? services : [];
+  let _summary = Object.assign({}, summary || {});
+  if (RENEW_ALL_UNTIL) {
+    const until = new Date(RENEW_ALL_UNTIL + 'T12:00:00');
+    const periodStart = new Date(until); periodStart.setFullYear(periodStart.getFullYear() - 1);
+    _services = _services.map(function(s){ return Object.assign({}, s, { nextRenewalDate: until.toISOString(), status: 'Active' }); });
+    _summary.activeServices = _services.length;
+    _summary.expiringServices = 0;
+    _summary.expiredServices = 0;
+    _summary.nextRenewal = { nextRenewalDate: until.toISOString(), currentPeriodStart: periodStart.toISOString() };
+    _summary.daysUntilRenewal = Math.ceil((until - new Date()) / 86400000);
+  }
+%>
 
-        <div class="sidebar-nav">
-            <div class="nav-group">
-                <div class="nav-category"><i class="fas fa-home" style="font-size:.6rem;"></i>Main</div>
-                <a href="/admin/dashboard"><i class="fas fa-chart-pie"></i>Overview</a>
-            </div>
+<div class="scrim" id="sbOverlay" onclick="closeSidebar()"></div>
 
-            <div class="nav-group">
-                <div class="nav-category"><i class="fas fa-users" style="font-size:.6rem;"></i>Members</div>
-                <a href="/admin/manage-members"><i class="fas fa-users"></i>Manage Members</a>
-                <a href="/admin/kiddies-accounts"><i class="fas fa-baby"></i>Kiddies Accounts</a>
-                <a href="/admin/manage/memberType"><i class="fas fa-id-card"></i>Membership Types</a>
-            </div>
-
-            <div class="nav-group">
-                <div class="nav-category"><i class="fas fa-exchange-alt" style="font-size:.6rem;"></i>Transactions</div>
-                <a href="/admin/manage-payment"><i class="fas fa-credit-card"></i>Payments</a>
-                <a href="/admin/transaction-approvals"><i class="fas fa-tasks"></i>Approvals<span id="sidebarPendingBadge" class="nav-badge" style="display:none;">0</span></a>
-                <a href="/admin/manage-deposit"><i class="fas fa-coins"></i>Deposits</a>
-                <a href="/admin/kiddies-deposits"><i class="fas fa-piggy-bank"></i>Kiddies Deposits</a>
-                <a href="/admin/manage-withdrawals"><i class="fas fa-money-check-alt"></i>Withdrawals</a>
-            </div>
-
-            <div class="nav-group">
-                <div class="nav-category"><i class="fas fa-hand-holding-usd" style="font-size:.6rem;"></i>Loans</div>
-                <a href="/admin/manage-loan"><i class="fas fa-hand-holding-usd"></i>Loan Management</a>
-                <a href="/admin/loan-payments"><i class="fas fa-file-invoice-dollar"></i>Loan Payments</a>
-                <a href="/admin/loan/settings"><i class="fas fa-cogs"></i>Loan Settings</a>
-                <a href="/admin/external-loans"><i class="fas fa-building"></i>External Loans</a>
-            </div>
-
-            <div class="nav-group">
-                <div class="nav-category"><i class="fas fa-landmark" style="font-size:.6rem;"></i>Finance</div>
-                <a href="/admin/finance"><i class="fas fa-landmark"></i>Company Finance</a>
-                <a href="/admin/operating-earnings"><i class="fas fa-chart-line"></i>Operating Earnings</a>
-                <a href="/admin/manage-extra-charges"><i class="fas fa-chart-bar"></i>Company Revenue</a>
-            </div>
-
-                    <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-bullhorn" style="font-size:.6rem;"></i>Engagement</div>
-            <a href="/admin/manage-polls"><i class="fas fa-poll"></i>Manage Polls</a>
-        </div>
-
-            <div class="nav-group">
-                <div class="nav-category"><i class="fas fa-cog" style="font-size:.6rem;"></i>System</div>
-                                <a href="/admin/approvals"><i class="fas fa-user-check"></i>Approval Requests<span id="sidebarPendingBadge" class="nav-badge" style="display:none;">0</span></a>
-
-                <a href="/manage-subscriptions" class="active"><i class="fas fa-cube"></i>Manage Subscriptions</a>
-                <a href="/manage-roles"><i class="fas fa-user-shield"></i>Roles &amp; Permissions</a>
-                <a href="/admin/settings"><i class="fas fa-cog"></i>Settings</a>
-            </div>
-
-            <div class="nav-group">
-                <div class="nav-category"><i class="fas fa-file-alt" style="font-size:.6rem;"></i>Reporting</div>
-                <a href="/admin/reports"><i class="fas fa-file-alt"></i>Reports</a>
-                <a href="/admin/logs"><i class="fas fa-history"></i>Admin Logs</a>
-            </div>
-        </div>
-
-        <a href="/cds-cooperative/dashboard" class="nav-back">
-            <i class="fas fa-arrow-left"></i>Back to Dashboard
-        </a>
+<!-- ════ SIDEBAR ════ -->
+<aside class="sb" id="sidebar">
+  <div class="brand">
+    <div class="logo">
+      <img src="/media/assets/logo/log.png" alt="Logo"
+           onerror="this.style.display='none';this.parentNode.innerHTML='<i class=&quot;fa-solid fa-star&quot;></i>'">
     </div>
-    <!-- ════════════════════════ END SIDEBAR ════════════════════════ -->
+    <div><b>Club De Stars</b><small>Admin Panel</small></div>
+  </div>
+  <div class="who">
+    <div class="av"><%= initials %></div>
+    <div><b><%= _adm.firstName || 'Admin' %> <%= _adm.lastName || '' %></b><small><i class="fa-solid fa-shield-halved"></i> <%= roleName %></small></div>
+  </div>
+  <nav class="nav">
+    <h6>Main</h6>
+    <a href="/admin/dashboard"><i class="fa-solid fa-chart-pie"></i>Overview</a>
+    <a href="/admin/transaction-approvals"><i class="fa-solid fa-list-check"></i>Approvals<span class="pill" id="sbTxBadge" <%= _P.approvals > 0 ? '' : 'hidden' %>><%= _P.approvals || 0 %></span></a>
 
-    <!-- Top Navbar -->
-    <div class="top-navbar">
-        <i class="fas fa-bars d-lg-none me-3"
-           style="cursor: pointer; color: var(--primary); font-size: 1.5rem;"
-           onclick="toggleSidebar()"></i>
-        
-        <div class="flex-grow-1">
-            <h5 class="mb-0 fw-bold d-none d-md-block" style="color: var(--primary)">Payments Management</h5>
-            <h6 class="mb-0 fw-bold d-md-none" style="color: var(--primary)">Payments</h6>
-            <small class="text-muted d-none d-sm-block">Track all service subscriptions & renewals</small>
-        </div>
-        
-        <div class="d-flex align-items-center gap-3">
-            <div class="position-relative">
-                <i class="fas fa-bell" style="color: var(--primary); font-size: 1.25rem; cursor: pointer;"></i>
-                <% if (summary.expiringServices > 0) { %>
-                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.65rem;"><%= summary.expiringServices %></span>
-                <% } %>
-            </div>
-        </div>
+    <h6>Members</h6>
+    <a href="/admin/manage-members"><i class="fa-solid fa-users"></i>Manage Members</a>
+    <a href="/admin/kiddies-accounts"><i class="fa-solid fa-baby"></i>Kiddies Accounts</a>
+    <a href="/admin/manage/memberType"><i class="fa-solid fa-id-card"></i>Membership Types</a>
+    <a href="/admin/approvals"><i class="fa-solid fa-user-check"></i>Approval Requests<span class="pill" id="sbApprovalBadge" hidden>0</span></a>
+
+    <h6>Money In &amp; Out</h6>
+    <a href="/admin/manage-payment"><i class="fa-solid fa-credit-card"></i>Payments</a>
+    <a href="/admin/manage-deposit"><i class="fa-solid fa-coins"></i>Deposits<% if (_P.deposits > 0) { %><span class="pill"><%= _P.deposits %></span><% } %></a>
+    <a href="/admin/kiddies-deposits"><i class="fa-solid fa-piggy-bank"></i>Kiddies Deposits</a>
+    <a href="/admin/manage-withdrawals"><i class="fa-solid fa-money-check-dollar"></i>Withdrawals<% if (_P.withdrawals > 0) { %><span class="pill"><%= _P.withdrawals %></span><% } %></a>
+
+    <h6>Loans</h6>
+    <a href="/admin/manage-loan"><i class="fa-solid fa-hand-holding-dollar"></i>Loan Management</a>
+    <a href="/admin/loan-payments"><i class="fa-solid fa-file-invoice-dollar"></i>Loan Payments<% if (_P.loanPayments > 0) { %><span class="pill"><%= _P.loanPayments %></span><% } %></a>
+    <a href="/admin/external-loans"><i class="fa-solid fa-building"></i>External Loans</a>
+    <a href="/admin/loan/settings"><i class="fa-solid fa-sliders"></i>Loan Settings</a>
+
+    <h6>Finance</h6>
+    <a href="/admin/finance"><i class="fa-solid fa-landmark"></i>Company Finance</a>
+    <a href="/admin/operating-earnings"><i class="fa-solid fa-chart-line"></i>Operating Earnings</a>
+    <a href="/admin/manage-extra-charges"><i class="fa-solid fa-chart-column"></i>Company Revenue</a>
+
+    <h6>Engagement</h6>
+    <a href="/admin/manage-polls"><i class="fa-solid fa-square-poll-vertical"></i>Manage Polls</a>
+
+    <h6>System</h6>
+    <a class="on" href="/manage-subscriptions"><i class="fa-solid fa-cube"></i>Subscriptions</a>
+    <a href="/manage-roles"><i class="fa-solid fa-user-shield"></i>Roles &amp; Permissions</a>
+    <a href="/admin/settings"><i class="fa-solid fa-gear"></i>Settings</a>
+
+    <h6>Reporting</h6>
+    <a href="/admin/reports"><i class="fa-solid fa-file-lines"></i>Reports</a>
+    <a href="/admin/logs"><i class="fa-solid fa-clock-rotate-left"></i>Admin Logs</a>
+  </nav>
+  <div class="sb-foot nav" style="flex:none">
+    <a href="/cds-cooperative/dashboard"><i class="fa-solid fa-arrow-left"></i>Member Dashboard</a>
+    <a href="/logout" style="color:var(--red)"><i class="fa-solid fa-arrow-right-from-bracket"></i>Sign Out</a>
+  </div>
+  <div class="sb-powered">Powered by <strong>JESZ LIMITED</strong></div>
+</aside>
+
+<!-- ════ TOP BAR ════ -->
+<header class="top">
+  <button class="ib menu-btn hamburger" onclick="toggleSidebar()" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+  <div class="grow">
+    <h1>Payments</h1>
+    <p>Track all service subscriptions &amp; renewals</p>
+  </div>
+  <span class="chip"><i class="fa-solid fa-shield-halved"></i><span><%= roleName %></span></span>
+  <% if (_summary.expiringServices > 0) { %>
+  <span class="ib" title="Expiring soon" style="color:var(--amber)"><i class="fa-solid fa-bell"></i><span class="dot"><%= _summary.expiringServices %></span></span>
+  <% } %>
+  <button class="ib" onclick="location.reload()" aria-label="Refresh"><i class="fa-solid fa-rotate"></i></button>
+  <button class="ib" onclick="toggleTheme()" aria-label="Theme"><i class="fa-solid fa-circle-half-stroke"></i></button>
+</header>
+
+<!-- ════ MAIN ════ -->
+<main>
+  <div class="stack">
+
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-top">
+        <div class="greet"><i class="fa-regular fa-calendar"></i><span id="currentDate"></span><span>·</span><i class="fa-solid fa-building"></i>Techmayorco Team</div>
+        <button class="btn btn-hero" onclick="openCalculator()"><i class="fa-solid fa-calculator"></i>Calculator</button>
+      </div>
+      <div class="hl"><i class="fa-solid fa-money-bill-wave"></i>Total Spend</div>
+      <div class="amt"><sup>₦</sup><%= Number(_summary.totalSpend || 0).toLocaleString() %></div>
+      <span class="gain"><i class="fa-solid fa-circle-check"></i><%= _summary.activeServices || 0 %> active service<%= (_summary.activeServices || 0) === 1 ? '' : 's' %></span>
+      <div class="hs">
+        <div><small>Active</small><b><%= _summary.activeServices || 0 %></b></div>
+        <div><small>Expiring Soon</small><b><%= _summary.expiringServices || 0 %></b></div>
+        <div><small>Expired</small><b><%= _summary.expiredServices || 0 %></b></div>
+      </div>
+    </section>
+
+    <!-- Countdown -->
+    <div id="countdown"></div>
+
+    <!-- Policy -->
+    <section class="card">
+      <div class="ch"><h3><i class="fa-solid fa-shield-halved"></i>Renewal &amp; Penalty Policy</h3></div>
+      <div class="pgrid">
+        <div class="pi"><div class="ti c-green"><i class="fa-solid fa-calendar-check"></i></div><div><b>Pay 1 Month Early</b><p>Renew at least a month before the due date. Waiting until the last week risks termination.</p></div></div>
+        <div class="pi"><div class="ti c-amber"><i class="fa-solid fa-circle-exclamation"></i></div><div><b>1 Week Grace Period</b><p>Sites automatically stop after 1 week of non-payment. Penalty fees apply for reactivation.</p></div></div>
+        <div class="pi"><div class="ti c-red"><i class="fa-solid fa-ban"></i></div><div><b>2 Week Deletion</b><p>After 2 weeks of expiration, all data will be permanently deleted.</p></div></div>
+        <div class="pi"><div class="ti c-cyan"><i class="fa-solid fa-screwdriver-wrench"></i></div><div><b>Maintenance Charges</b><p>Custom maintenance: ₦100,000+ per page. Contact Techmayorco Team.</p></div></div>
+      </div>
+    </section>
+
+    <!-- Services -->
+    <section>
+      <div class="ch" style="margin-bottom:14px"><h3><i class="fa-solid fa-cubes"></i>Services</h3></div>
+      <div class="sgrid" id="servicesGrid"></div>
+    </section>
+
+    <!-- Payment history -->
+    <section class="card tcard">
+      <div class="ch">
+        <h3><i class="fa-solid fa-clock-rotate-left"></i>Payment History</h3>
+        <select class="fi" id="serviceFilter" style="max-width:240px" aria-label="Filter by service" onchange="filterPayments()">
+          <option value="all">All Services</option>
+        </select>
+      </div>
+      <div class="tbl-wrap">
+        <table class="rtable">
+          <thead>
+            <tr><th class="dk">Date</th><th>Service</th><th class="c-a">Amount<span class="mo"> / Status</span></th><th class="dk">Status</th><th class="dk">Reference</th><th class="dk">Recorded By</th><th class="c-x">View</th></tr>
+          </thead>
+          <tbody id="paymentHistoryBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="powered-by" style="max-width:1100px"><i class="fa-solid fa-bolt" style="color:var(--gold);margin-right:5px"></i>Powered by <strong>JESZ LIMITED</strong></div>
+</main>
+
+<!-- ════ CALCULATOR MODAL ════ -->
+<div class="modal" id="calculatorModal" onclick="if(event.target===this)closeModal('calculatorModal')">
+  <div class="sheet lg" role="dialog" aria-modal="true">
+    <div class="sh-head"><h4><i class="fa-solid fa-calculator"></i>Payment Calculator</h4><button onclick="closeModal('calculatorModal')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="sh-body">
+      <div class="seg">
+        <button class="on" id="nairaBtn" onclick="setCurrency('NGN')">Naira (₦)</button>
+        <button id="dollarBtn" onclick="setCurrency('USD')">Dollar ($)</button>
+      </div>
+      <div class="info-box"><div class="kv"><span>Exchange rate</span><span>$1 = ₦<%= Number(exchangeRate || 0).toLocaleString() %></span></div></div>
+      <div class="ckgrid" id="calcList"></div>
+      <div class="total"><small>Total Amount</small><b id="totalAmount">₦0</b><em id="conversionNote"></em></div>
+      <div class="info-box">
+        <h5><i class="fa-solid fa-building-columns"></i>Payment Information</h5>
+        <div class="kv"><span>Bank Name</span><span>OPAY</span></div>
+        <div class="kv"><span>Account Number</span><span>6409765034</span></div>
+        <div class="kv"><span>Account Name</span><span>Techmayor Company Limited</span></div>
+      </div>
     </div>
+    <div class="sh-foot"><button class="btn btn-o" onclick="closeModal('calculatorModal')">Close</button></div>
+  </div>
+</div>
 
-    <!-- Main Content -->
-    <div class="main-content">
-        <!-- Page Header -->
-        <div class="page-header position-relative">
-            <div class="row align-items-center position-relative" style="z-index: 1;">
-                <div class="col-md-8">
-                    <h2 class="mb-2 fw-bold"><i class="fas fa-credit-card me-2"></i>Payments & Subscriptions</h2>
-                    <p class="mb-3 opacity-90">Manage all hosting, domain, and maintenance payments</p>
-                    <div class="d-flex gap-2 flex-wrap">
-                        <div class="badge bg-light text-dark">
-                            <i class="fas fa-calendar me-1"></i>
-                            <span id="currentDate"></span>
-                        </div>
-                        <div class="badge bg-light text-dark">
-                            <i class="fas fa-building me-1"></i>
-                            Techmayorco Team
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-4 text-md-end mt-3 mt-md-0">
-                    <button class="btn btn-light fw-semibold" onclick="openCalculator()">
-                        <i class="fas fa-calculator me-2"></i>Calculator
-                    </button>
-                </div>
-            </div>
+<!-- ════ RENEWAL MODAL ════ -->
+<div class="modal" id="renewalModal" onclick="if(event.target===this)closeModal('renewalModal')">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sh-head"><h4><i class="fa-solid fa-rotate"></i>Record Payment</h4><button onclick="closeModal('renewalModal')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <form id="paymentForm">
+      <div class="sh-body">
+        <div id="renewalContent"></div>
+        <div class="info-box">
+          <h5><i class="fa-solid fa-building-columns"></i>Payment Details</h5>
+          <div class="kv"><span>Bank Name</span><span>OPAY</span></div>
+          <div class="kv"><span>Account Number</span><span>6409765034</span></div>
+          <div class="kv"><span>Account Name</span><span>Techmayor Company Limited</span></div>
         </div>
-
-        <!-- Summary Stats -->
-        <div class="row g-3 mb-4">
-            <div class="col-md-3 col-sm-6">
-                <div class="card">
-                    <div class="card-body text-center">
-                        <div class="text-primary mb-2">
-                            <i class="fas fa-check-circle" style="font-size: 2rem;"></i>
-                        </div>
-                        <h3 class="fw-bold mb-1"><%= summary.activeServices %></h3>
-                        <p class="text-muted mb-0 small">Active Services</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3 col-sm-6">
-                <div class="card">
-                    <div class="card-body text-center">
-                        <div class="text-warning mb-2">
-                            <i class="fas fa-clock" style="font-size: 2rem;"></i>
-                        </div>
-                        <h3 class="fw-bold mb-1"><%= summary.expiringServices %></h3>
-                        <p class="text-muted mb-0 small">Expiring Soon</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3 col-sm-6">
-                <div class="card">
-                    <div class="card-body text-center">
-                        <div class="text-danger mb-2">
-                            <i class="fas fa-times-circle" style="font-size: 2rem;"></i>
-                        </div>
-                        <h3 class="fw-bold mb-1"><%= summary.expiredServices %></h3>
-                        <p class="text-muted mb-0 small">Expired</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3 col-sm-6">
-                <div class="card">
-                    <div class="card-body text-center">
-                        <div class="text-success mb-2">
-                            <i class="fas fa-money-bill-wave" style="font-size: 2rem;"></i>
-                        </div>
-                        <h3 class="fw-bold mb-1">₦<%= summary.totalSpend.toLocaleString() %></h3>
-                        <p class="text-muted mb-0 small">Total Spend</p>
-                    </div>
-                </div>
-            </div>
+        <input type="hidden" id="serviceId">
+        <div class="fg">
+          <label for="transactionReference">Transaction Reference <span class="req">*</span></label>
+          <input type="text" class="fi" id="transactionReference" placeholder="Enter payment reference" required>
+          <small>Enter the bank transaction reference number</small>
         </div>
-
-        <!-- Countdown Timer -->
-        <% if (summary.nextRenewal && summary.daysUntilRenewal >= 0) { 
-            // Find the service that has the next renewal
-            const nextRenewalService = services.find(s => 
-                s.nextRenewalDate && 
-                new Date(s.nextRenewalDate).getTime() === new Date(summary.nextRenewal.nextRenewalDate).getTime()
-            );
-            const serviceName = nextRenewalService ? nextRenewalService.name : 'Service';
-        %>
-        <div class="countdown-timer">
-            <div class="row align-items-center">
-                <div class="col-md-4 mb-3 mb-md-0">
-                    <h6 class="fw-bold mb-2" style="color: #991b1b;">
-                        <i class="fas fa-clock me-2"></i>TIME UNTIL RENEWAL
-                    </h6>
-                    <div class="countdown-number" id="daysLeft"><%= summary.daysUntilRenewal %></div>
-                    <small class="fw-semibold" style="color: #991b1b;">Days Remaining</small>
-                </div>
-                <div class="col-md-8">
-                    <h6 class="fw-bold mb-2" style="color: #991b1b;">
-                        Next Renewal: <%= serviceName %> - <%= new Date(summary.nextRenewal.nextRenewalDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) %>
-                    </h6>
-                    <div class="progress-custom mb-2">
-                        <% 
-                            // Calculate progress based on when the service started vs when it expires
-                            const now = new Date();
-                            const renewalDate = new Date(summary.nextRenewal.nextRenewalDate);
-                            const startDate = new Date(summary.nextRenewal.currentPeriodStart);
-                            const totalPeriod = renewalDate - startDate;
-                            const elapsed = now - startDate;
-                            const progressPercent = Math.min(100, Math.max(0, (elapsed / totalPeriod) * 100));
-                        %>
-                        <div class="progress-bar bg-danger" role="progressbar" style="width: <%= progressPercent.toFixed(2) %>%" id="timeProgress"></div>
-                    </div>
-                    <small class="fw-semibold" style="color: #991b1b;">
-                        <i class="fas fa-exclamation-triangle me-1"></i>
-                        Pay at least 1 month before this date — sites automatically stop 1 week after the due date
-                    </small>
-                </div>
-            </div>
+        <div class="fg">
+          <label for="paymentDate">Payment Date <span class="req">*</span></label>
+          <input type="date" class="fi" id="paymentDate" required>
         </div>
-        <% } else if (summary.nextRenewal) { %>
-        <div class="countdown-timer" style="background: linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(220, 38, 38, 0.2) 100%);">
-            <div class="text-center">
-                <h5 class="fw-bold mb-2" style="color: #991b1b;">
-                    <i class="fas fa-exclamation-triangle me-2"></i>SERVICE EXPIRED
-                </h5>
-                <p class="mb-0 fw-semibold" style="color: #991b1b;">
-                    Renewal was due on <%= new Date(summary.nextRenewal.nextRenewalDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) %>. 
-                    Please renew immediately to avoid service disruption.
-                </p>
-            </div>
+        <div class="frow">
+          <div class="fg"><label for="amount">Amount <span class="req">*</span></label><input type="number" step="0.01" class="fi" id="amount" placeholder="0.00" required readonly></div>
+          <div class="fg"><label for="currency">Currency <span class="req">*</span></label>
+            <select class="fi" id="currency" required disabled><option value="NGN">NGN (₦)</option><option value="USD">USD ($)</option></select></div>
         </div>
-        <% } %>
-
-        <!-- Critical Alerts -->
-        <div class="penalty-banner">
-            <h6 class="fw-bold mb-3" style="color: #92400e;">
-                <i class="fas fa-shield-alt me-2"></i>IMPORTANT: Renewal & Penalty Policy
-            </h6>
-            <div class="row g-3">
-                <div class="col-md-3">
-                    <div class="d-flex align-items-start gap-2">
-                        <i class="fas fa-calendar-check" style="color: #059669; font-size: 1.5rem; flex-shrink: 0;"></i>
-                        <div style="flex: 1;">
-                            <strong>Pay 1 Month Early</strong>
-                            <p class="mb-0 small">Renew at least a month before the due date. Waiting until the last week risks termination.</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="d-flex align-items-start gap-2">
-                        <i class="fas fa-exclamation-circle" style="color: #f59e0b; font-size: 1.5rem; flex-shrink: 0;"></i>
-                        <div style="flex: 1;">
-                            <strong>1 Week Grace Period</strong>
-                            <p class="mb-0 small">Sites automatically stop after 1 week of non-payment. Penalty fees apply for reactivation.</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="d-flex align-items-start gap-2">
-                        <i class="fas fa-ban" style="color: #ef4444; font-size: 1.5rem; flex-shrink: 0;"></i>
-                        <div style="flex: 1;">
-                            <strong>2 Week Deletion</strong>
-                            <p class="mb-0 small">After 2 weeks of expiration, all data will be permanently deleted.</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="d-flex align-items-start gap-2">
-                        <i class="fas fa-tools" style="color: #06b6d4; font-size: 1.5rem; flex-shrink: 0;"></i>
-                        <div style="flex: 1;">
-                            <strong>Maintenance Charges</strong>
-                            <p class="mb-0 small">Custom maintenance: ₦100,000+ per page. Contact Techmayorco Team.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div class="fg">
+          <label for="notes">Notes (optional)</label>
+          <textarea class="fi" id="notes" rows="2" placeholder="Add any additional notes about this payment"></textarea>
         </div>
+      </div>
+      <div class="sh-foot">
+        <button type="button" class="btn btn-o" onclick="closeModal('renewalModal')">Cancel</button>
+        <button type="submit" class="btn btn-g" id="recordPaymentBtn"><i class="fa-solid fa-check"></i>Record Payment</button>
+      </div>
+    </form>
+  </div>
+</div>
 
-        <!-- Service Payment Cards -->
-        <div class="row g-3 mb-4">
-            <% services.forEach(function(service, index) { 
-                const statusColors = {
-                    'Active': 'success',
-                    'Expiring Soon': 'warning',
-                    'Expired': 'danger',
-                    'Grace Period': 'warning',
-                    'Suspended': 'secondary'
-                };
-                const statusColor = statusColors[service.status] || 'secondary';
-                
-                const iconColors = [
-                    'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
-                    'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                    'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)',
-                    'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
-                    'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)'
-                ];
-                
-                const icons = ['fa-globe', 'fa-envelope', 'fa-paper-plane', 'fa-database', 'fa-server', 'fa-cloud'];
-                
-                let priceDisplay = '';
-                if (service.currency === 'NGN') {
-                    priceDisplay = `₦${service.price.toLocaleString('en-NG', {minimumFractionDigits: 2})}/${service.billingPeriod}`;
-                } else {
-                    if (service.billingPeriod === 'month') {
-                        const yearlyUSD = service.price * 12;
-                        const yearlyNGN = yearlyUSD * exchangeRate;
-                        priceDisplay = `$${service.price}/month (₦${yearlyNGN.toLocaleString('en-NG')}/year)`;
-                    } else {
-                        const nairaPrice = service.price * exchangeRate;
-                        priceDisplay = `$${service.price}/${service.billingPeriod} (₦${nairaPrice.toLocaleString('en-NG')})`;
-                    }
-                }
-            %>
-            <div class="col-lg-4 col-md-6">
-                <div class="payment-card">
-                    <span class="status-badge bg-<%= statusColor %> text-white">
-                        <i class="fas fa-<%= service.status === 'Active' ? 'check-circle' : 'clock' %> me-1"></i><%= service.status %>
-                    </span>
-                    <div class="payment-icon" style="background: <%= iconColors[index % iconColors.length] %>; color: white;">
-                        <i class="fas <%= icons[index % icons.length] %>"></i>
-                    </div>
-                    <h6 class="fw-bold mb-2"><%= service.name %></h6>
-                    <p class="text-muted small mb-3"><%= service.description %></p>
-                    <div class="service-detail">
-                        <span class="text-muted small">Provider:</span>
-                        <span class="fw-semibold"><%= service.provider %></span>
-                    </div>
-                    <div class="service-detail">
-                        <span class="text-muted small">Price:</span>
-                        <span class="fw-bold text-primary"><%= priceDisplay %></span>
-                    </div>
-                    <% if (service.nextRenewalDate) { %>
-                    <div class="service-detail">
-                        <span class="text-muted small">Due Date:</span>
-                        <span class="fw-bold text-danger"><%= new Date(service.nextRenewalDate).toLocaleDateString('en-US', {year: 'numeric', month: 'short', day: 'numeric'}) %></span>
-                    </div>
-                    <% } %>
-                    <% if (service.lastPaymentDate) { %>
-                    <div class="service-detail">
-                        <span class="text-muted small">Last Paid:</span>
-                        <span class="text-success"><%= new Date(service.lastPaymentDate).toLocaleDateString('en-US', {year: 'numeric', month: 'short', day: 'numeric'}) %></span>
-                    </div>
-                    <% } %>
-                    <% if (service.providerLink) { %>
-                    <a href="<%= service.providerLink %>" target="_blank" class="service-link">
-                        <i class="fas fa-external-link-alt"></i> View <%= service.provider %>
-                    </a>
-                    <% } %>
-                    <button class="btn btn-primary btn-sm w-100 mt-3" onclick="openRenewalModal('<%= service.serviceKey %>')">
-                        <i class="fas fa-sync-alt me-1"></i>Renew Now
-                    </button>
-                </div>
-            </div>
-            <% }); %>
-        </div>
+<!-- ════ PAYMENT DETAILS MODAL ════ -->
+<div class="modal" id="paymentDetailsModal" onclick="if(event.target===this)closeModal('paymentDetailsModal')">
+  <div class="sheet lg" role="dialog" aria-modal="true">
+    <div class="sh-head"><h4><i class="fa-solid fa-receipt"></i>Payment Details</h4><button onclick="closeModal('paymentDetailsModal')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="sh-body" id="paymentDetailsContent"></div>
+    <div class="sh-foot"><button class="btn btn-o" onclick="closeModal('paymentDetailsModal')">Close</button></div>
+  </div>
+</div>
 
-        <!-- Payment History Table -->
-        <div class="card mb-4">
-            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <h5 class="mb-0 fw-bold" style="color: var(--primary);"><i class="fas fa-history me-2"></i>Payment History</h5>
-                <div class="d-flex gap-2 flex-wrap">
-                    <select class="form-select form-select-sm" style="max-width: 150px;" id="serviceFilter" onchange="filterPayments()">
-                        <option value="all">All Services</option>
-                        <% services.forEach(function(service) { %>
-                        <option value="<%= service.serviceKey %>"><%= service.name %></option>
-                        <% }); %>
-                    </select>
-                </div>
-            </div>
-            <div class="card-body">
-                <!-- Desktop Table View -->
-                <div class="table-responsive d-none d-md-block">
-                    <table class="table table-hover" id="paymentTable">
-                        <thead>
-                            <tr>
-                                <th>Date</th>
-                                <th>Service</th>
-                                <th>Amount</th>
-                                <th>Status</th>
-                                <th>Reference</th>
-                                <th>Recorded By</th>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
-                        <tbody id="paymentHistoryBody">
-                            <% paymentHistory.forEach(function(payment) { 
-                                let amountDisplay = '';
-                                if (payment.currency === 'NGN') {
-                                    amountDisplay = `₦${payment.amount.toLocaleString('en-NG', {minimumFractionDigits: 2})}`;
-                                } else {
-                                    amountDisplay = `$${payment.amount} (₦${payment.amountInNaira.toLocaleString('en-NG')})`;
-                                }
-                                
-                                const statusColors = {
-                                    'Paid': 'success',
-                                    'Pending': 'warning',
-                                    'Failed': 'danger',
-                                    'Refunded': 'secondary'
-                                };
-                                const statusColor = statusColors[payment.status] || 'secondary';
-                            %>
-                            <tr data-service="<%= payment.service.serviceKey %>">
-                                <td><%= new Date(payment.paymentDate).toLocaleDateString('en-US', {year: 'numeric', month: 'short', day: 'numeric'}) %></td>
-                                <td><%= payment.serviceName %></td>
-                                <td><%= amountDisplay %></td>
-                                <td><span class="badge bg-<%= statusColor %>"><%= payment.status %></span></td>
-                                <td class="small"><%= payment.transactionReference %></td>
-                                <td class="small"><%= payment.recordedBy ? payment.recordedBy.firstName + ' ' + payment.recordedBy.lastName : 'System' %></td>
-                                <td>
-                                    <button class="btn btn-sm btn-outline-primary" onclick='viewPaymentDetails(<%= JSON.stringify(payment) %>)'>
-                                        <i class="fas fa-eye"></i>
-                                    </button>
-                                </td>
-                            </tr>
-                            <% }); %>
-                        </tbody>
-                    </table>
-                </div>
+<!-- ════ SUCCESS MODAL ════ -->
+<div class="modal" id="successModal">
+  <div class="sheet nsheet" role="alertdialog" aria-modal="true">
+    <div class="nicon c-green"><i class="fa-solid fa-circle-check"></i></div>
+    <div class="ntitle" id="successTitle">Success!</div>
+    <div class="nmsg" id="successMessage"></div>
+    <div class="nfoot"><button class="btn btn-g" onclick="location.reload()"><i class="fa-solid fa-check"></i>Got it</button></div>
+  </div>
+</div>
 
-                <!-- Mobile Card View -->
-                <div id="mobilePaymentsList" class="d-md-none">
-                    <% paymentHistory.forEach(function(payment) { 
-                        let amountDisplay = '';
-                        if (payment.currency === 'NGN') {
-                            amountDisplay = `₦${payment.amount.toLocaleString('en-NG', {minimumFractionDigits: 2})}`;
-                        } else {
-                            amountDisplay = `$${payment.amount} (₦${payment.amountInNaira.toLocaleString('en-NG')})`;
-                        }
-                        
-                        const statusColors = {
-                            'Paid': 'success',
-                            'Pending': 'warning',
-                            'Failed': 'danger',
-                            'Refunded': 'secondary'
-                        };
-                        const statusColor = statusColors[payment.status] || 'secondary';
-                    %>
-                    <div class="mobile-payment-card" data-service="<%= payment.service.serviceKey %>">
-                        <div class="mobile-payment-header">
-                            <div>
-                                <div class="mobile-payment-service"><%= payment.serviceName %></div>
-                                <small class="text-muted"><%= new Date(payment.paymentDate).toLocaleDateString('en-US', {year: 'numeric', month: 'short', day: 'numeric'}) %></small>
-                            </div>
-                            <span class="badge bg-<%= statusColor %>"><%= payment.status %></span>
-                        </div>
-                        <div class="mobile-payment-detail">
-                            <span class="label">Amount:</span>
-                            <span class="value text-primary"><%= amountDisplay %></span>
-                        </div>
-                        <div class="mobile-payment-detail">
-                            <span class="label">Reference:</span>
-                            <span class="value"><%= payment.transactionReference %></span>
-                        </div>
-                        <div class="mobile-payment-detail">
-                            <span class="label">Recorded By:</span>
-                            <span class="value"><%= payment.recordedBy ? payment.recordedBy.firstName + ' ' + payment.recordedBy.lastName : 'System' %></span>
-                        </div>
-                        <div class="mobile-payment-actions">
-                            <button class="btn btn-outline-primary btn-sm w-100" onclick='viewPaymentDetails(<%= JSON.stringify(payment) %>)'>
-                                <i class="fas fa-eye me-2"></i>View Details
-                            </button>
-                        </div>
-                    </div>
-                    <% }); %>
-                </div>
-            </div>
-        </div>
-    </div>
+<!-- ════ ERROR MODAL ════ -->
+<div class="modal" id="errorModal">
+  <div class="sheet nsheet" role="alertdialog" aria-modal="true">
+    <div class="nicon c-red"><i class="fa-solid fa-circle-exclamation"></i></div>
+    <div class="ntitle" id="errorTitle">Oops!</div>
+    <div class="nmsg" id="errorMessage"></div>
+    <div class="nfoot"><button class="btn btn-d" onclick="closeModal('errorModal')"><i class="fa-solid fa-xmark"></i>Close</button></div>
+  </div>
+</div>
 
-    <!-- Calculator Modal -->
-    <div class="modal fade" id="calculatorModal" tabindex="-1">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title fw-bold" style="color: var(--primary);">
-                        <i class="fas fa-calculator me-2"></i>Payment Calculator
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <!-- Currency Toggle -->
-                    <div class="currency-toggle">
-                        <button class="currency-btn active" id="nairaBtn" onclick="setCurrency('NGN')">
-                            <i class="fas fa-naira-sign me-1"></i> Naira (₦)
-                        </button>
-                        <button class="currency-btn" id="dollarBtn" onclick="setCurrency('USD')">
-                            <i class="fas fa-dollar-sign me-1"></i> Dollar ($)
-                        </button>
-                    </div>
+<!-- ════ MOBILE TAB BAR ════ -->
+<nav class="tabs" aria-label="Quick navigation">
+  <a href="/admin/dashboard"><i class="fa-solid fa-chart-pie"></i>Overview</a>
+  <a href="/admin/transaction-approvals"><i class="fa-solid fa-list-check"></i>Approvals<% if (_P.approvals > 0) { %><span class="tab-badge"><%= _P.approvals %></span><% } %></a>
+  <a href="/admin/manage-members"><i class="fa-solid fa-users"></i>Members</a>
+  <a href="/admin/manage-loan"><i class="fa-solid fa-hand-holding-dollar"></i>Loans</a>
+  <a class="on" href="#" data-sb-toggle onclick="toggleSidebar();return false"><i class="fa-solid fa-ellipsis"></i>More</a>
+</nav>
 
-                    <div class="alert alert-info">
-                        <i class="fas fa-info-circle me-2"></i>
-                        <strong>Exchange Rate:</strong> $1 = ₦<%= exchangeRate.toLocaleString() %>
-                    </div>
+<script>
+(function(){
+  try{ const saved = localStorage.getItem('cds-theme'); if(saved) document.documentElement.setAttribute('data-theme', saved); }catch(e){}
+})();
+function toggleTheme(){
+  const r = document.documentElement;
+  const cur = r.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  r.setAttribute('data-theme', next);
+  try{ localStorage.setItem('cds-theme', next); }catch(e){}
+}
+function toggleSidebar(){
+  const open = document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sbOverlay').classList.toggle('show', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sbOverlay').classList.remove('show');
+  document.body.style.overflow = '';
+}
+document.addEventListener('click', function(e){
+  const sb = document.getElementById('sidebar');
+  if(window.innerWidth<=900 && sb.classList.contains('open') && !sb.contains(e.target) && !e.target.closest('.hamburger,[data-sb-toggle]')) closeSidebar();
+});
+(async function(){
+  try{
+    const data = await (await fetch('/admin/pending-approvals-count')).json();
+    const b = document.getElementById('sbApprovalBadge');
+    if(b && data.count > 0){ b.hidden = false; b.textContent = data.count; }
+  }catch(_){}
+})();
 
-                    <!-- Services Checklist -->
-                    <div class="row g-3 mb-3">
-                        <% services.forEach(function(service) { 
-                            let priceDisplay = '';
-                            if (service.currency === 'NGN') {
-                                priceDisplay = `₦${service.price.toLocaleString('en-NG', {minimumFractionDigits: 2})}/${service.billingPeriod}`;
-                            } else {
-                                if (service.billingPeriod === 'month') {
-                                    const yearlyUSD = service.price * 12;
-                                    priceDisplay = `$${service.price}/month × 12 = $${yearlyUSD.toFixed(2)}`;
-                                } else {
-                                    priceDisplay = `$${service.price}/${service.billingPeriod}`;
-                                }
-                            }
-                        %>
-                        <div class="col-md-6">
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" 
-                                       id="calc<%= service.serviceKey %>" 
-                                       data-service="<%= service.serviceKey %>"
-                                       data-price="<%= service.price %>"
-                                       data-currency="<%= service.currency %>"
-                                       data-period="<%= service.billingPeriod %>"
-                                       onchange="calculateTotal()">
-                                <label class="form-check-label fw-semibold" for="calc<%= service.serviceKey %>">
-                                    <%= service.name %>
-                                    <span class="text-muted small d-block"><%= priceDisplay %></span>
-                                </label>
-                            </div>
-                        </div>
-                        <% }); %>
-                    </div>
+/* ═══════════ HELPERS ═══════════ */
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => /^https?:\/\//i.test(String(u || '')) ? String(u) : '';
+const n2 = v => Number(v || 0).toLocaleString('en-NG', {minimumFractionDigits:2});
+const n0 = v => Number(v || 0).toLocaleString('en-NG');
+const fd = (d, long) => d ? new Date(d).toLocaleDateString('en-US', {year:'numeric', month: long ? 'long' : 'short', day:'numeric'}) : '—';
+function lockScroll(){ document.body.style.overflow = document.querySelector('.modal.show') ? 'hidden' : ''; }
+function openModal(id){ document.getElementById(id).classList.add('show'); lockScroll(); }
+function closeModal(id){ document.getElementById(id).classList.remove('show'); lockScroll(); }
+document.addEventListener('keydown', e => {
+  if(e.key !== 'Escape') return;
+  ['calculatorModal','renewalModal','paymentDetailsModal','errorModal'].forEach(id => { if(document.getElementById(id).classList.contains('show')) closeModal(id); });
+});
+function showSuccessModal(t, m){ document.getElementById('successTitle').textContent = t; document.getElementById('successMessage').textContent = m; openModal('successModal'); }
+function showErrorModal(t, m){ document.getElementById('errorTitle').textContent = t; document.getElementById('errorMessage').textContent = m; openModal('errorModal'); }
 
-                    <!-- Total Display -->
-                    <div class="calculator-box text-center">
-                        <h6 class="text-muted mb-2">TOTAL AMOUNT</h6>
-                        <div class="price-display" id="totalAmount">₦0</div>
-                        <div class="text-muted small mt-2" id="conversionNote"></div>
-                    </div>
+/* ═══════════ DATA ═══════════ */
+let currentCurrency = 'NGN';
+let currentService = null;
+const EXCHANGE_RATE = <%= Number(exchangeRate) || 0 %>;
+const servicesData  = <%- JSON.stringify(_services).replace(/</g,'\\u003c') %>;
+const summaryData   = <%- JSON.stringify(_summary).replace(/</g,'\\u003c') %>;
+const paymentsData  = <%- JSON.stringify(typeof paymentHistory !== 'undefined' ? (paymentHistory || []) : []).replace(/</g,'\\u003c') %>;
 
-                    <!-- Payment Info -->
-                    <div class="payment-info-box">
-                        <h6 class="fw-bold mb-2" style="color: var(--primary);">
-                            <i class="fas fa-university me-2"></i>Payment Information
-                        </h6>
-                        <div class="row g-2 small">
-                            <div class="col-6"><strong>Bank Name:</strong></div>
-                            <div class="col-6">OPAY</div>
-                            <div class="col-6"><strong>Account Number:</strong></div>
-                            <div class="col-6">6409765034</div>
-                            <div class="col-6"><strong>Account Name:</strong></div>
-                            <div class="col-6">Techmayor Company Limited</div>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                </div>
-            </div>
-        </div>
-    </div>
+const SVC_STATUS = { 'Active':'grn', 'Expiring Soon':'', 'Expired':'red', 'Grace Period':'', 'Suspended':'mut' };
+const PAY_STATUS = { 'Paid':'grn', 'Pending':'', 'Failed':'red', 'Refunded':'mut' };
+const ICONS  = ['fa-globe','fa-envelope','fa-paper-plane','fa-database','fa-server','fa-cloud'];
+const ICOCLS = ['c-blue','c-green','c-purple','c-amber','c-cyan'];
+const tagOf = (map, s) => `<span class="tag ${map[s] != null ? map[s] : 'mut'}">${esc(s)}</span>`;
 
-    <!-- Renewal Modal -->
-    <div class="modal fade" id="renewalModal" tabindex="-1">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title fw-bold" style="color: var(--primary);">
-                        <i class="fas fa-sync-alt me-2"></i>Record Payment
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <form id="paymentForm">
-                    <div class="modal-body">
-                        <div id="renewalContent"></div>
-                        
-                        <!-- Payment Info -->
-                        <div class="payment-info-box mt-3">
-                            <h6 class="fw-bold mb-2" style="color: var(--primary);">
-                                <i class="fas fa-university me-2"></i>Payment Details
-                            </h6>
-                            <div class="row g-2 small">
-                                <div class="col-6"><strong>Bank Name:</strong></div>
-                                <div class="col-6">OPAY</div>
-                                <div class="col-6"><strong>Account Number:</strong></div>
-                                <div class="col-6">6409765034</div>
-                                <div class="col-6"><strong>Account Name:</strong></div>
-                                <div class="col-6">Techmayor Company Limited</div>
-                            </div>
-                        </div>
+function cardPrice(s){
+  if(s.currency === 'NGN') return `₦${n2(s.price)}/${s.billingPeriod}`;
+  if(s.billingPeriod === 'month') return `$${s.price}/month (₦${n0(s.price * 12 * EXCHANGE_RATE)}/year)`;
+  return `$${s.price}/${s.billingPeriod} (₦${n0(s.price * EXCHANGE_RATE)})`;
+}
+function renewPrice(s){
+  let amount = s.price, display = '';
+  if(s.currency === 'NGN'){
+    if(s.billingPeriod === 'month'){ amount = s.price * 12; display = `₦${n2(s.price)}/month (₦${n0(amount)}/year)`; }
+    else display = `₦${n2(s.price)}/${s.billingPeriod}`;
+  } else if(s.billingPeriod === 'month'){
+    amount = s.price * 12;
+    display = `$${s.price}/month ($${amount.toFixed(2)}/year or ₦${n0(amount * EXCHANGE_RATE)}/year)`;
+  } else display = `$${s.price}/${s.billingPeriod} (₦${n0(s.price * EXCHANGE_RATE)})`;
+  return { amount, display };
+}
+function payAmount(p){
+  return p.currency === 'NGN' ? `₦${n2(p.amount)}` : `$${p.amount} (₦${n0(p.amountInNaira)})`;
+}
+const recBy = p => p.recordedBy ? `${p.recordedBy.firstName || ''} ${p.recordedBy.lastName || ''}`.trim() : 'System';
 
-                        <!-- Payment Confirmation Form -->
-                        <div class="mt-3">
-                            <h6 class="fw-bold mb-3">Payment Information</h6>
-                            
-                            <input type="hidden" id="serviceId" name="serviceId">
-                            
-                            <div class="mb-3">
-                                <label class="form-label">Transaction Reference <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" id="transactionReference" name="transactionReference" 
-                                       placeholder="Enter payment reference" required>
-                                <small class="text-muted">Enter the bank transaction reference number</small>
-                            </div>
-                            
-                            <div class="mb-3">
-                                <label class="form-label">Payment Date <span class="text-danger">*</span></label>
-                                <input type="date" class="form-control" id="paymentDate" name="paymentDate" required>
-                            </div>
-                            
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Amount <span class="text-danger">*</span></label>
-                                    <input type="number" step="0.01" class="form-control" id="amount" name="amount" 
-                                           placeholder="0.00" required readonly>
-                                </div>
-                                
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Currency <span class="text-danger">*</span></label>
-                                    <select class="form-select" id="currency" name="currency" required disabled>
-                                        <option value="NGN">NGN (₦)</option>
-                                        <option value="USD">USD ($)</option>
-                                    </select>
-                                </div>
-                            </div>
-                            
-                            <div class="mb-3">
-                                <label class="form-label">Notes (Optional)</label>
-                                <textarea class="form-control" id="notes" name="notes" rows="2" 
-                                          placeholder="Add any additional notes about this payment"></textarea>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-success" id="recordPaymentBtn">
-                            <i class="fas fa-check me-2"></i>Record Payment
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
+/* ═══════════ RENDER ═══════════ */
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-US', {year:'numeric', month:'short', day:'numeric'});
+  setTodayDate();
+  renderCountdown();
+  setInterval(renderCountdown, 3600000);
+  renderServices();
+  buildServiceFilter();
+  renderPayments('all');
+});
 
-    <!-- Success Modal -->
-    <div class="modal fade" id="successModal" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header border-0 pb-0">
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body text-center py-4">
-                    <div class="mb-3">
-                        <i class="fas fa-check-circle" style="font-size: 4rem; color: var(--success);"></i>
-                    </div>
-                    <h5 class="fw-bold mb-2" id="successTitle">Success!</h5>
-                    <p class="text-muted" id="successMessage"></p>
-                </div>
-                <div class="modal-footer border-0 pt-0">
-                    <button type="button" class="btn btn-success w-100" data-bs-dismiss="modal" onclick="location.reload()">
-                        <i class="fas fa-check me-2"></i>Got it
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
+function renderCountdown(){
+  const el = document.getElementById('countdown');
+  const nr = summaryData.nextRenewal;
+  if(!nr || !nr.nextRenewalDate){ el.innerHTML = ''; return; }
+  const now = new Date(), due = new Date(nr.nextRenewalDate);
+  const days = Math.ceil((due - now) / 86400000);
+  const dueLabel = fd(due, true);
+  if(days < 0){
+    el.innerHTML = `<section class="card cd gone"><h4 style="color:var(--red)"><i class="fa-solid fa-triangle-exclamation"></i> SERVICE EXPIRED</h4><p style="margin-top:6px;font-size:13px;color:var(--red);font-weight:600">Renewal was due on ${esc(dueLabel)}. Please renew immediately to avoid service disruption.</p></section>`;
+    return;
+  }
+  const svc = servicesData.find(s => s.nextRenewalDate && new Date(s.nextRenewalDate).getTime() === due.getTime());
+  let pct = 0;
+  if(nr.currentPeriodStart){
+    const start = new Date(nr.currentPeriodStart);
+    pct = Math.min(100, Math.max(0, ((now - start) / (due - start)) * 100));
+  }
+  const ok = days > 60;
+  el.innerHTML = `
+    <section class="card cd ${ok ? 'ok' : ''}">
+      <div class="num"><small>Time until renewal</small><b>${days}</b><small>Days remaining</small></div>
+      <div>
+        <h4>Next renewal: ${esc(svc ? svc.name : 'Service')} · ${esc(dueLabel)}</h4>
+        <div class="bar"><i style="width:${pct.toFixed(2)}%"></i></div>
+        <div class="warn"><i class="fa-solid fa-triangle-exclamation" style="margin-top:2px"></i><span>Pay at least 1 month before this date — sites automatically stop 1 week after the due date.</span></div>
+      </div>
+    </section>`;
+}
 
-    <!-- Error Modal -->
-    <div class="modal fade" id="errorModal" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header border-0 pb-0">
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body text-center py-4">
-                    <div class="mb-3">
-                        <i class="fas fa-exclamation-circle" style="font-size: 4rem; color: var(--danger);"></i>
-                    </div>
-                    <h5 class="fw-bold mb-2" id="errorTitle">Oops!</h5>
-                    <p class="text-muted" id="errorMessage"></p>
-                </div>
-                <div class="modal-footer border-0 pt-0">
-                    <button type="button" class="btn btn-danger w-100" data-bs-dismiss="modal">
-                        <i class="fas fa-times me-2"></i>Close
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
+function renderServices(){
+  const el = document.getElementById('servicesGrid');
+  if(!servicesData.length){ el.innerHTML = '<div class="card" style="grid-column:1/-1"><div class="empty"><i class="fa-solid fa-cubes"></i>No services found</div></div>'; return; }
+  el.innerHTML = servicesData.map((s, i) => {
+    const link = safeUrl(s.providerLink);
+    return `
+    <div class="scard">
+      <div class="sc-top">
+        <div class="ic ${ICOCLS[i % ICOCLS.length]}"><i class="fa-solid ${ICONS[i % ICONS.length]}"></i></div>
+        ${tagOf(SVC_STATUS, s.status)}
+      </div>
+      <h4>${esc(s.name)}</h4>
+      <div class="sd">${esc(s.description)}</div>
+      <div class="dr"><span>Provider</span><span>${esc(s.provider)}</span></div>
+      <div class="dr"><span>Price</span><span style="color:var(--brand)">${esc(cardPrice(s))}</span></div>
+      ${s.nextRenewalDate ? `<div class="dr"><span>Due Date</span><span style="color:var(--red)">${fd(s.nextRenewalDate)}</span></div>` : ''}
+      ${s.lastPaymentDate ? `<div class="dr"><span>Last Paid</span><span style="color:var(--green)">${fd(s.lastPaymentDate)}</span></div>` : ''}
+      ${link ? `<a class="link" href="${esc(link)}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i>View ${esc(s.provider)}</a>` : ''}
+      <div class="grow-sp"></div>
+      <button class="btn btn-p btn-block" style="margin-top:14px" data-renew="${esc(s.serviceKey)}"><i class="fa-solid fa-rotate"></i>Renew Now</button>
+    </div>`;
+  }).join('');
+}
+document.getElementById('servicesGrid').addEventListener('click', e => {
+  const b = e.target.closest('[data-renew]'); if(b) openRenewalModal(b.dataset.renew);
+});
 
-    <!-- Payment Details Modal -->
-    <div class="modal fade" id="paymentDetailsModal" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title fw-bold" style="color: var(--primary);">
-                        <i class="fas fa-receipt me-2"></i>Payment Details
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div id="paymentDetailsContent"></div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                </div>
-            </div>
-        </div>
-    </div>
+function buildServiceFilter(){
+  const sel = document.getElementById('serviceFilter');
+  servicesData.forEach(s => { const o = document.createElement('option'); o.value = s.serviceKey; o.textContent = s.name; sel.appendChild(o); });
+}
+function filterPayments(){ renderPayments(document.getElementById('serviceFilter').value); }
 
-    <!-- Powered By Badge -->
-    <div class="powered-by">
-        Powered by <strong>JESZ LIMITED</strong>
-    </div>
+function renderPayments(filter){
+  const body = document.getElementById('paymentHistoryBody');
+  const rows = [];
+  paymentsData.forEach((p, i) => {
+    const key = p.service && p.service.serviceKey;
+    if(filter === 'all' || key === filter) rows.push({p, i});
+  });
+  if(!rows.length){
+    body.innerHTML = '<tr><td colspan="7" style="text-align:center"><div class="empty"><i class="fa-solid fa-inbox"></i>No payments found</div></td></tr>';
+    return;
+  }
+  body.innerHTML = rows.map(({p, i}) => `
+    <tr>
+      <td class="rd dk">${fd(p.paymentDate)}</td>
+      <td class="sv"><b>${esc(p.serviceName)}</b><span class="d mo">${fd(p.paymentDate)}</span></td>
+      <td class="ra c-a">${esc(payAmount(p))}<div class="mo">${tagOf(PAY_STATUS, p.status)}</div></td>
+      <td class="dk">${tagOf(PAY_STATUS, p.status)}</td>
+      <td class="rf dk">${esc(p.transactionReference)}</td>
+      <td class="rf dk">${esc(recBy(p))}</td>
+      <td class="c-x"><button class="ibtn c-blue" data-pay="${i}" aria-label="View details" title="View details"><i class="fa-solid fa-eye"></i></button></td>
+    </tr>`).join('');
+}
+document.getElementById('paymentHistoryBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-pay]'); if(b) viewPaymentDetails(paymentsData[Number(b.dataset.pay)]);
+});
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
-    <script>
-        // Global Variables
-        let currentCurrency = 'NGN';
-        let currentService = null;
-        const EXCHANGE_RATE = <%= exchangeRate %>;
-        
-        // Services data from backend
-        const servicesData = <%- JSON.stringify(services) %>;
-        
-        // Summary data for timer
-        const summaryData = <%- JSON.stringify(summary) %>;
+/* ═══════════ CALCULATOR ═══════════ */
+function openCalculator(){
+  const list = document.getElementById('calcList');
+  if(!list.dataset.built){
+    list.innerHTML = servicesData.map(s => {
+      let pd;
+      if(s.currency === 'NGN') pd = `₦${n2(s.price)}/${s.billingPeriod}`;
+      else if(s.billingPeriod === 'month') pd = `$${s.price}/month × 12 = $${(s.price * 12).toFixed(2)}`;
+      else pd = `$${s.price}/${s.billingPeriod}`;
+      return `<label class="ck"><input type="checkbox" data-key="${esc(s.serviceKey)}" onchange="calculateTotal()"><span><b>${esc(s.name)}</b><small>${esc(pd)}</small></span></label>`;
+    }).join('');
+    list.dataset.built = '1';
+  }
+  openModal('calculatorModal');
+  calculateTotal();
+}
+function setCurrency(c){
+  currentCurrency = c;
+  document.getElementById('nairaBtn').classList.toggle('on', c === 'NGN');
+  document.getElementById('dollarBtn').classList.toggle('on', c === 'USD');
+  calculateTotal();
+}
+function calculateTotal(){
+  let totalNGN = 0;
+  servicesData.forEach(s => {
+    const cb = document.querySelector(`#calcList input[data-key="${CSS.escape(String(s.serviceKey))}"]`);
+    if(!cb || !cb.checked) return;
+    let p = s.price;
+    if(s.currency === 'USD') p = (s.billingPeriod === 'month' ? s.price * 12 : s.price) * EXCHANGE_RATE;
+    else if(s.billingPeriod === 'month') p = s.price * 12;
+    totalNGN += p;
+  });
+  const t = document.getElementById('totalAmount'), note = document.getElementById('conversionNote');
+  if(currentCurrency === 'NGN'){
+    t.textContent = '₦' + totalNGN.toLocaleString('en-NG', {minimumFractionDigits:2, maximumFractionDigits:2});
+    note.textContent = '';
+  } else {
+    const usd = EXCHANGE_RATE ? totalNGN / EXCHANGE_RATE : 0;
+    t.textContent = '$' + usd.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+    note.textContent = '≈ ₦' + totalNGN.toLocaleString('en-NG', {minimumFractionDigits:2, maximumFractionDigits:2});
+  }
+}
 
-        // Initialize
-        document.addEventListener('DOMContentLoaded', function() {
-            updateCurrentDate();
-            setTodayDate();
-            updateCountdownTimer();
-            // Update timer every hour
-            setInterval(updateCountdownTimer, 3600000);
-        });
+/* ═══════════ RENEWAL ═══════════ */
+function setTodayDate(){ const d = document.getElementById('paymentDate'); if(d) d.value = new Date().toISOString().split('T')[0]; }
 
-        function updateCurrentDate() {
-            const today = new Date();
-            const options = { year: 'numeric', month: 'short', day: 'numeric' };
-            document.getElementById('currentDate').textContent = today.toLocaleDateString('en-US', options);
-        }
+function openRenewalModal(serviceKey){
+  const s = servicesData.find(x => x.serviceKey === serviceKey);
+  if(!s){ showErrorModal('Error', 'Service not found'); return; }
+  currentService = s;
+  const rp = renewPrice(s), link = safeUrl(s.providerLink);
+  document.getElementById('renewalContent').innerHTML = `
+    <div class="sv-head"><b>${esc(s.name)}</b><span>${esc(s.provider)}</span></div>
+    <div style="margin-top:10px">
+      <div class="dr"><span>Price</span><span style="color:var(--brand)">${esc(rp.display)}</span></div>
+      ${s.nextRenewalDate ? `<div class="dr"><span>Due Date</span><span style="color:var(--red)">${fd(s.nextRenewalDate)}</span></div>` : ''}
+      ${link ? `<div class="dr"><span>Provider Link</span><span><a href="${esc(link)}" target="_blank" rel="noopener" style="color:var(--brand)">${esc(s.provider)} <i class="fa-solid fa-arrow-up-right-from-square"></i></a></span></div>` : ''}
+    </div>`;
+  document.getElementById('serviceId').value = s._id;
+  document.getElementById('amount').value = rp.amount;
+  document.getElementById('currency').value = s.currency;
+  document.getElementById('transactionReference').value = '';
+  document.getElementById('notes').value = '';
+  setTodayDate();
+  openModal('renewalModal');
+}
 
-        function updateCountdownTimer() {
-            if (!summaryData.nextRenewal || !summaryData.nextRenewal.nextRenewalDate) {
-                return;
-            }
-            
-            const now = new Date();
-            const renewalDate = new Date(summaryData.nextRenewal.nextRenewalDate);
-            const diffTime = renewalDate - now;
-            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-            
-            const daysLeftElement = document.getElementById('daysLeft');
-            if (daysLeftElement) {
-                daysLeftElement.textContent = diffDays >= 0 ? diffDays : 0;
-            }
-            
-            const progressElement = document.getElementById('timeProgress');
-            if (progressElement && summaryData.nextRenewal.currentPeriodStart) {
-                const startDate = new Date(summaryData.nextRenewal.currentPeriodStart);
-                const totalPeriod = renewalDate - startDate;
-                const elapsed = now - startDate;
-                const progress = (elapsed / totalPeriod) * 100;
-                progressElement.style.width = Math.min(100, Math.max(0, progress)) + '%';
-            }
-        }
-
-        function setTodayDate() {
-            const today = new Date().toISOString().split('T')[0];
-            const paymentDateInput = document.getElementById('paymentDate');
-            if (paymentDateInput) {
-                paymentDateInput.value = today;
-            }
-        }
-
-        function toggleSidebar() {
-            const sidebar = document.getElementById('sidebar');
-            const overlay = document.getElementById('sidebarOverlay');
-            sidebar.classList.toggle('active');
-            overlay.classList.toggle('active');
-        }
-
-        function closeSidebar() {
-            const sidebar = document.getElementById('sidebar');
-            const overlay = document.getElementById('sidebarOverlay');
-            sidebar.classList.remove('active');
-            overlay.classList.remove('active');
-        }
-
-        function openCalculator() {
-            const modal = new bootstrap.Modal(document.getElementById('calculatorModal'));
-            modal.show();
-            calculateTotal();
-        }
-
-        function setCurrency(currency) {
-            currentCurrency = currency;
-            
-            const nairaBtn = document.getElementById('nairaBtn');
-            const dollarBtn = document.getElementById('dollarBtn');
-            
-            if (currency === 'NGN') {
-                nairaBtn.classList.add('active');
-                dollarBtn.classList.remove('active');
-            } else {
-                dollarBtn.classList.add('active');
-                nairaBtn.classList.remove('active');
-            }
-            
-            calculateTotal();
-        }
-
-        function calculateTotal() {
-            let totalNGN = 0;
-            
-            servicesData.forEach(function(service) {
-                const checkbox = document.getElementById('calc' + service.serviceKey);
-                if (checkbox && checkbox.checked) {
-                    let servicePrice = service.price;
-                    
-                    // Convert to NGN if needed
-                    if (service.currency === 'USD') {
-                        if (service.billingPeriod === 'month') {
-                            servicePrice = service.price * 12 * EXCHANGE_RATE;
-                        } else {
-                            servicePrice = service.price * EXCHANGE_RATE;
-                        }
-                    } else {
-                        if (service.billingPeriod === 'month') {
-                            servicePrice = service.price * 12;
-                        }
-                    }
-                    
-                    totalNGN += servicePrice;
-                }
-            });
-            
-            const totalElement = document.getElementById('totalAmount');
-            const conversionNote = document.getElementById('conversionNote');
-            
-            if (currentCurrency === 'NGN') {
-                totalElement.textContent = '₦' + totalNGN.toLocaleString('en-NG', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-                conversionNote.textContent = '';
-            } else {
-                const usdTotal = totalNGN / EXCHANGE_RATE;
-                totalElement.textContent = '$' + usdTotal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-                conversionNote.textContent = '≈ ₦' + totalNGN.toLocaleString('en-NG', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-            }
-        }
-
-        function openRenewalModal(serviceKey) {
-            const service = servicesData.find(s => s.serviceKey === serviceKey);
-            
-            if (!service) {
-                showErrorModal('Error', 'Service not found');
-                return;
-            }
-            
-            currentService = service;
-            
-            let priceDisplay = '';
-            let amountForPayment = service.price;
-            let currencyForPayment = service.currency;
-            
-            if (service.currency === 'NGN') {
-                if (service.billingPeriod === 'month') {
-                    amountForPayment = service.price * 12;
-                    priceDisplay = `₦${service.price.toLocaleString('en-NG', {minimumFractionDigits: 2})}/month (₦${amountForPayment.toLocaleString('en-NG')}/year)`;
-                } else {
-                    priceDisplay = `₦${service.price.toLocaleString('en-NG', {minimumFractionDigits: 2})}/${service.billingPeriod}`;
-                }
-            } else {
-                const nairaPrice = service.price * EXCHANGE_RATE;
-                if (service.billingPeriod === 'month') {
-                    const yearlyUSD = service.price * 12;
-                    amountForPayment = yearlyUSD;
-                    const yearlyNGN = yearlyUSD * EXCHANGE_RATE;
-                    priceDisplay = `$${service.price}/month ($${yearlyUSD.toFixed(2)}/year or ₦${yearlyNGN.toLocaleString('en-NG')}/year)`;
-                } else {
-                    priceDisplay = `$${service.price}/${service.billingPeriod} (₦${nairaPrice.toLocaleString('en-NG')})`;
-                }
-            }
-            
-            const content = `
-                <div class="text-center mb-3">
-                    <h5 class="fw-bold">${service.name}</h5>
-                    <p class="text-muted">${service.provider}</p>
-                </div>
-                <div class="service-detail">
-                    <span class="text-muted">Price:</span>
-                    <span class="fw-bold text-primary">${priceDisplay}</span>
-                </div>
-                ${service.nextRenewalDate ? `
-                <div class="service-detail">
-                    <span class="text-muted">Due Date:</span>
-                    <span class="fw-bold text-danger">${new Date(service.nextRenewalDate).toLocaleDateString('en-US', {year: 'numeric', month: 'short', day: 'numeric'})}</span>
-                </div>
-                ` : ''}
-                ${service.providerLink ? `
-                <div class="service-detail">
-                    <span class="text-muted">Provider Link:</span>
-                    <a href="${service.providerLink}" target="_blank" class="fw-semibold">${service.provider} <i class="fas fa-external-link-alt"></i></a>
-                </div>
-                ` : ''}
-            `;
-            
-            document.getElementById('renewalContent').innerHTML = content;
-            document.getElementById('serviceId').value = service._id;
-            document.getElementById('amount').value = amountForPayment;
-            document.getElementById('currency').value = currencyForPayment;
-            
-            setTodayDate();
-            
-            const modal = new bootstrap.Modal(document.getElementById('renewalModal'));
-            modal.show();
-        }
-
-        function viewPaymentDetails(payment) {
-            let amountDisplay = '';
-            if (payment.currency === 'NGN') {
-                amountDisplay = `₦${payment.amount.toLocaleString('en-NG', {minimumFractionDigits: 2})}`;
-            } else {
-                amountDisplay = `$${payment.amount} (₦${payment.amountInNaira.toLocaleString('en-NG')})`;
-            }
-            
-            const statusColors = {
-                'Paid': 'success',
-                'Pending': 'warning',
-                'Failed': 'danger',
-                'Refunded': 'secondary'
-            };
-            const statusColor = statusColors[payment.status] || 'secondary';
-            
-            const recordedByName = payment.recordedBy 
-                ? `${payment.recordedBy.firstName} ${payment.recordedBy.lastName}` 
-                : 'System';
-            
-            const recordedByEmail = payment.recordedBy 
-                ? payment.recordedBy.email 
-                : 'N/A';
-            
-            const content = `
-                <div class="payment-details-grid">
-                    <div class="detail-row">
-                        <div class="detail-label"><i class="fas fa-calendar me-2"></i>Payment Date</div>
-                        <div class="detail-value fw-bold">${new Date(payment.paymentDate).toLocaleDateString('en-US', {year: 'numeric', month: 'long', day: 'numeric'})}</div>
-                    </div>
-                    <div class="detail-row">
-                        <div class="detail-label"><i class="fas fa-cog me-2"></i>Service</div>
-                        <div class="detail-value fw-bold">${payment.serviceName}</div>
-                    </div>
-                    <div class="detail-row">
-                        <div class="detail-label"><i class="fas fa-building me-2"></i>Provider</div>
-                        <div class="detail-value">${payment.provider}</div>
-                    </div>
-                    <div class="detail-row">
-                        <div class="detail-label"><i class="fas fa-money-bill-wave me-2"></i>Amount</div>
-                        <div class="detail-value text-primary fw-bold fs-5">${amountDisplay}</div>
-                    </div>
-                    ${payment.exchangeRate > 1 ? `
-                    <div class="detail-row">
-                        <div class="detail-label"><i class="fas fa-exchange-alt me-2"></i>Exchange Rate</div>
-                        <div class="detail-value">$1 = ₦${payment.exchangeRate.toLocaleString('en-NG')}</div>
-                    </div>
-                    ` : ''}
-                    <div class="detail-row">
-                        <div class="detail-label"><i class="fas fa-check-circle me-2"></i>Status</div>
-                        <div class="detail-value"><span class="badge bg-${statusColor}">${payment.status}</span></div>
-                    </div>
-                    <div class="detail-row">
-                        <div class="detail-label"><i class="fas fa-hashtag me-2"></i>Transaction Reference</div>
-                        <div class="detail-value fw-bold">${payment.transactionReference}</div>
-                    </div>
-                    <div class="detail-row">
-                        <div class="detail-label"><i class="fas fa-credit-card me-2"></i>Payment Method</div>
-                        <div class="detail-value">${payment.paymentMethod}</div>
-                    </div>
-                    <div class="detail-row">
-                        <div class="detail-label"><i class="fas fa-university me-2"></i>Bank Details</div>
-                        <div class="detail-value">
-                            ${payment.bankDetails.bankName} - ${payment.bankDetails.accountNumber}<br>
-                            <small class="text-muted">${payment.bankDetails.accountName}</small>
-                        </div>
-                    </div>
-                    ${payment.renewalPeriod ? `
-                    <div class="detail-row">
-                        <div class="detail-label"><i class="fas fa-calendar-alt me-2"></i>Renewal Period</div>
-                        <div class="detail-value">
-                            ${new Date(payment.renewalPeriod.startDate).toLocaleDateString('en-US', {year: 'numeric', month: 'short', day: 'numeric'})} 
-                            - 
-                            ${new Date(payment.renewalPeriod.endDate).toLocaleDateString('en-US', {year: 'numeric', month: 'short', day: 'numeric'})}
-                        </div>
-                    </div>
-                    ` : ''}
-                    <div class="detail-row">
-                        <div class="detail-label"><i class="fas fa-user me-2"></i>Recorded By</div>
-                        <div class="detail-value">
-                            ${recordedByName}<br>
-                            <small class="text-muted">${recordedByEmail}</small>
-                        </div>
-                    </div>
-                    ${payment.notes ? `
-                    <div class="detail-row">
-                        <div class="detail-label"><i class="fas fa-sticky-note me-2"></i>Notes</div>
-                        <div class="detail-value">${payment.notes}</div>
-                    </div>
-                    ` : ''}
-                    <div class="detail-row">
-                        <div class="detail-label"><i class="fas fa-clock me-2"></i>Recorded On</div>
-                        <div class="detail-value text-muted small">${new Date(payment.createdAt).toLocaleString('en-US', {year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'})}</div>
-                    </div>
-                </div>
-            `;
-            
-            document.getElementById('paymentDetailsContent').innerHTML = content;
-            
-            const modal = new bootstrap.Modal(document.getElementById('paymentDetailsModal'));
-            modal.show();
-        }
-
-        // Handle payment form submission
-        document.getElementById('paymentForm').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const btn = document.getElementById('recordPaymentBtn');
-            const originalText = btn.innerHTML;
-            btn.disabled = true;
-            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
-            
-            const formData = {
-                serviceId: document.getElementById('serviceId').value,
-                transactionReference: document.getElementById('transactionReference').value,
-                paymentDate: document.getElementById('paymentDate').value,
-                amount: document.getElementById('amount').value,
-                currency: document.getElementById('currency').value,
-                notes: document.getElementById('notes').value
-            };
-            
-            try {
-                const response = await fetch('/admin/record-payment', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify(formData)
-                });
-                
-                const data = await response.json();
-                
-                if (data.success) {
-                    // Close renewal modal
-                    const renewalModal = bootstrap.Modal.getInstance(document.getElementById('renewalModal'));
-                    renewalModal.hide();
-                    
-                    // Show success modal
-                    showSuccessModal('Payment Recorded Successfully!', `Payment for ${currentService.name} has been recorded with reference: ${formData.transactionReference}`);
-                } else {
-                    showErrorModal('Payment Recording Failed', data.message || 'An error occurred while recording the payment');
-                    btn.disabled = false;
-                    btn.innerHTML = originalText;
-                }
-            } catch (error) {
-                console.error('Error:', error);
-                showErrorModal('Network Error', 'Failed to connect to the server. Please try again.');
-                btn.disabled = false;
-                btn.innerHTML = originalText;
-            }
-        });
-
-        function showSuccessModal(title, message) {
-            document.getElementById('successTitle').textContent = title;
-            document.getElementById('successMessage').textContent = message;
-            const modal = new bootstrap.Modal(document.getElementById('successModal'));
-            modal.show();
-        }
-
-        function showErrorModal(title, message) {
-            document.getElementById('errorTitle').textContent = title;
-            document.getElementById('errorMessage').textContent = message;
-            const modal = new bootstrap.Modal(document.getElementById('errorModal'));
-            modal.show();
-        }
-
-        function filterPayments() {
-            const filter = document.getElementById('serviceFilter').value;
-            const desktopRows = document.querySelectorAll('#paymentHistoryBody tr');
-            const mobileCards = document.querySelectorAll('#mobilePaymentsList .mobile-payment-card');
-            
-            // Filter desktop table
-            desktopRows.forEach(row => {
-                const serviceKey = row.getAttribute('data-service');
-                if (filter === 'all' || serviceKey === filter) {
-                    row.style.display = '';
-                } else {
-                    row.style.display = 'none';
-                }
-            });
-            
-            // Filter mobile cards
-            mobileCards.forEach(card => {
-                const serviceKey = card.getAttribute('data-service');
-                if (filter === 'all' || serviceKey === filter) {
-                    card.style.display = '';
-                } else {
-                    card.style.display = 'none';
-                }
-            });
-        }
-    </script>
-
-    <script>
-    async function loadSidebarPendingCount() {
-      try {
-        console.log("Loading sidebar approval count...");
-
-        const res = await fetch('/admin/pending-approvals-count');
-        const data = await res.json();
-
-        console.log("Pending approvals count:", data);
-
-        const badge = document.getElementById('sidebarPendingBadge');
-
-        if (!badge) {
-          console.log("Sidebar badge not found on page");
-          return;
-        }
-
-        if (data.count > 0) {
-          badge.style.display = 'inline-block';
-          badge.textContent = data.count;
-        } else {
-          badge.style.display = 'none';
-        }
-
-      } catch (err) {
-        console.error("Sidebar count error:", err);
-      }
+document.getElementById('paymentForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  const btn = document.getElementById('recordPaymentBtn');
+  const original = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span>Processing…';
+  const formData = {
+    serviceId: document.getElementById('serviceId').value,
+    transactionReference: document.getElementById('transactionReference').value,
+    paymentDate: document.getElementById('paymentDate').value,
+    amount: document.getElementById('amount').value,
+    currency: document.getElementById('currency').value,
+    notes: document.getElementById('notes').value
+  };
+  try{
+    const res = await fetch('/admin/record-payment', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(formData) });
+    const data = await res.json();
+    if(data.success){
+      closeModal('renewalModal');
+      showSuccessModal('Payment Recorded Successfully!', `Payment for ${currentService.name} has been recorded with reference: ${formData.transactionReference}`);
+    } else {
+      showErrorModal('Payment Recording Failed', data.message || 'An error occurred while recording the payment');
     }
+  } catch(err){
+    console.error('Error:', err);
+    showErrorModal('Network Error', 'Failed to connect to the server. Please try again.');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = original;
+  }
+});
 
-    document.addEventListener("DOMContentLoaded", loadSidebarPendingCount);
-    </script>
+/* ═══════════ DETAILS ═══════════ */
+function viewPaymentDetails(p){
+  if(!p) return;
+  const bd = p.bankDetails || {};
+  const email = p.recordedBy ? p.recordedBy.email : 'N/A';
+  document.getElementById('paymentDetailsContent').innerHTML = `
+    <div class="dgrid">
+      <div class="f full"><small>Amount</small><b class="big">${esc(payAmount(p))}</b></div>
+      <div class="f"><small>Payment Date</small><b>${fd(p.paymentDate, true)}</b></div>
+      <div class="f"><small>Status</small>${tagOf(PAY_STATUS, p.status)}</div>
+      <div class="f"><small>Service</small><b>${esc(p.serviceName)}</b></div>
+      <div class="f"><small>Provider</small><b>${esc(p.provider)}</b></div>
+      ${p.exchangeRate > 1 ? `<div class="f"><small>Exchange Rate</small><b>$1 = ₦${n0(p.exchangeRate)}</b></div>` : ''}
+      <div class="f"><small>Payment Method</small><b>${esc(p.paymentMethod)}</b></div>
+      <div class="f full"><small>Transaction Reference</small><b>${esc(p.transactionReference)}</b></div>
+      <div class="f full"><small>Bank Details</small><b>${esc(bd.bankName)} - ${esc(bd.accountNumber)}</b><span class="sub">${esc(bd.accountName)}</span></div>
+      ${p.renewalPeriod ? `<div class="f full"><small>Renewal Period</small><b>${fd(p.renewalPeriod.startDate)} – ${fd(p.renewalPeriod.endDate)}</b></div>` : ''}
+      <div class="f full"><small>Recorded By</small><b>${esc(recBy(p))}</b><span class="sub">${esc(email)}</span></div>
+      ${p.notes ? `<div class="f full"><small>Notes</small><b style="font-weight:500">${esc(p.notes)}</b></div>` : ''}
+      <div class="f full"><small>Recorded On</small><b style="font-weight:500">${p.createdAt ? new Date(p.createdAt).toLocaleString('en-US', {year:'numeric', month:'long', day:'numeric', hour:'2-digit', minute:'2-digit'}) : '—'}</b></div>
+    </div>`;
+  openModal('paymentDetailsModal');
+}
+</script>
 </body>
 </html>

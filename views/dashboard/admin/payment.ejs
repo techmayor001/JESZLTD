@@ -1,1845 +1,857 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Payment Management - Club De Stars Admin</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
-    <style>
-        :root {
-            --primary:       #1e3a8a;
-            --primary-dark:  #1e40af;
-            --primary-light: #3b82f6;
-            --secondary:     #64748b;
-            --success:       #10b981;
-            --danger:        #ef4444;
-            --warning:       #f59e0b;
-            --info:          #06b6d4;
-            --sidebar-width: 280px;
-            --navbar-h:      70px;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Payments | Club De Stars Admin</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f7;--card:#fff;--card2:#f5f7fb;--line:rgba(15,23,42,.08);--text:#0f172a;--text2:#334155;--mut:#64748b;
+  --brand:#2f6bff;--brand2:#6d4aff;--gold:#c8902a;--green:#0e9f6e;--red:#e04545;--amber:#d98a0b;--pink:#db2777;
+  --hero:linear-gradient(135deg,#12264f 0%,#1d3a7a 55%,#3a2f9e 100%);--shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);
+  --sb:240px;--r:18px;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#080d1a;--card:#101830;--card2:#17213d;--line:rgba(255,255,255,.07);--text:#eef2ff;--text2:#c5cfe8;--mut:#8593b3;
+  --brand:#5b8dff;--brand2:#8b6bff;--gold:#e8b657;--green:#2dd4a0;--red:#ff6b6b;--amber:#f5b041;--pink:#f472b6;
+  --shadow:0 8px 28px rgba(0,0,0,.35);}}
+:root[data-theme="dark"]{
+  --bg:#080d1a;--card:#101830;--card2:#17213d;--line:rgba(255,255,255,.07);--text:#eef2ff;--text2:#c5cfe8;--mut:#8593b3;
+  --brand:#5b8dff;--brand2:#8b6bff;--gold:#e8b657;--green:#2dd4a0;--red:#ff6b6b;--amber:#f5b041;--pink:#f472b6;
+  --shadow:0 8px 28px rgba(0,0,0,.35);}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%;overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
+html,body{width:100%;max-width:100%;position:relative}
+@supports (overflow:clip){html,body{overflow-x:clip}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;min-height:100vh;-webkit-font-smoothing:antialiased}
+a{text-decoration:none;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+img,svg{max-width:100%}
+main,.stack,.stack>*,.grid>*{min-width:0}
+@media (pointer:coarse){input,select,textarea{font-size:16px!important}}
+[hidden]{display:none!important}
 
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+/* sidebar */
+.sb{position:fixed;inset:0 auto 0 0;width:var(--sb);background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:20px 14px 14px;z-index:30;padding-top:calc(20px + env(safe-area-inset-top,0px))}
+.brand{display:flex;gap:11px;align-items:center;padding:0 8px 14px}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--gold),#f5d58a);display:grid;place-items:center;color:#2a1c00;font-size:16px;overflow:hidden;flex:none}
+.logo img{width:100%;height:100%;object-fit:cover}
+.brand b{display:block;font-size:14px;font-weight:700}.brand small{font-size:10px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase}
+.who{display:flex;gap:10px;align-items:center;background:var(--card2);border:1px solid var(--line);padding:10px;border-radius:14px;margin-bottom:6px}
+.av{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.who>div:last-child{min-width:0}
+.who b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{font-size:10px;font-weight:700;color:var(--red);letter-spacing:.06em;text-transform:uppercase}
+.nav{flex:1;overflow-y:auto;scrollbar-width:thin}
+.nav h6{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);padding:14px 10px 6px;font-weight:600}
+.nav a{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:11px;color:var(--mut);font-weight:500;font-size:13px;margin-bottom:2px}
+.nav a i{width:16px;text-align:center}
+.nav a:hover{background:var(--card2);color:var(--text)}
+.nav a.on{background:linear-gradient(90deg,rgba(47,107,255,.14),rgba(47,107,255,.03));color:var(--brand);font-weight:600}
+.pill{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;border-radius:20px;padding:1px 7px}
+.sb-foot{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+.sb-powered{font-size:10.5px;color:var(--mut);padding:6px 12px 0}.sb-powered strong{color:var(--brand)}
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-            background: linear-gradient(135deg, #f8fafc 0%, #e0e7ff 100%);
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
+/* top */
+.top{position:sticky;top:0;z-index:20;margin-left:var(--sb);display:flex;align-items:center;gap:12px;padding:14px 28px;padding-top:calc(14px + env(safe-area-inset-top,0px));background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top h1{font-size:18px;font-weight:700;letter-spacing:-.3px}.top p{font-size:12px;color:var(--mut)}
+.top h1,.top p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grow{flex:1;min-width:0}
+.ib{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--mut);position:relative;flex:none}
+.menu-btn{display:none}
+.scrim{display:none}
 
-        /* ══════════ SIDEBAR ══════════ */
-        .sidebar {
-            position: fixed; left: 0; top: 0; bottom: 0;
-            width: var(--sidebar-width);
-            background: linear-gradient(180deg, #0f2357 0%, #1e3a8a 40%, #1e40af 100%);
-            z-index: 1040; overflow-y: auto;
-            transition: transform .3s ease;
-            box-shadow: 4px 0 24px rgba(30,58,138,.25);
-            scrollbar-width: thin;
-            scrollbar-color: rgba(255,255,255,.15) transparent;
-        }
-        .sidebar::-webkit-scrollbar { width: 4px; }
-        .sidebar::-webkit-scrollbar-track { background: transparent; }
-        .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 4px; }
+main{margin-left:var(--sb);padding:24px 28px 40px;max-width:1400px}
+.stack{display:flex;flex-direction:column;gap:24px;max-width:1100px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;box-shadow:var(--shadow)}
+.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px 16px;flex-wrap:wrap}
+.ch h3{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);font-weight:700;display:flex;align-items:center;gap:7px}
+.ch a{font-size:12px;color:var(--brand);font-weight:600}
 
-        .sidebar-header {
-            padding: 1.4rem 1.25rem 1.1rem;
-            border-bottom: 1px solid rgba(255,255,255,.08);
-            background: rgba(0,0,0,.18);
-            position: sticky; top: 0; z-index: 2;
-        }
-        .logo-row { display: flex; align-items: center; gap: 11px; margin-bottom: 10px; }
-        .logo-box {
-            width: 42px; height: 42px; background: white; border-radius: 10px;
-            display: flex; align-items: center; justify-content: center;
-            font-weight: 800; color: var(--primary); font-size: 1.3rem;
-            box-shadow: 0 4px 12px rgba(0,0,0,.25); flex-shrink: 0;
-        }
-        .sidebar-brand { font-size: .95rem; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: .05em; line-height: 1.2; }
-        .sidebar-brand small { font-size: .65rem; font-weight: 500; opacity: .55; display: block; letter-spacing: .08em; }
-        .role-pill {
-            display: inline-flex; align-items: center; gap: 7px;
-            padding: 4px 10px; background: rgba(239,68,68,.2);
-            border-radius: 20px; border: 1px solid rgba(239,68,68,.3);
-            font-weight: 700; font-size: .7rem; color: #fca5a5;
-        }
+.hero{background:var(--hero);color:#fff;border-radius:24px;padding:26px;position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(30,50,130,.35)}
+.hero:before{content:"";position:absolute;right:-70px;top:-70px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 70%)}
+.hero:after{content:"";position:absolute;left:-40px;bottom:-90px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(232,182,87,.18),transparent 70%)}
+.hero>*{position:relative;z-index:1}
+.hero h2{font-size:clamp(20px,5vw,26px);font-weight:800;letter-spacing:-.5px;margin:6px 0 8px}
+.hero p{font-size:13px;opacity:.8}
+.hl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;display:flex;align-items:center;gap:8px}
 
-        .nav-group { padding: .5rem 0; border-bottom: 1px solid rgba(255,255,255,.06); }
-        .nav-group:last-child { border-bottom: none; }
-        .nav-category {
-            display: flex; align-items: center; gap: 7px;
-            padding: .55rem 1.25rem .3rem;
-            font-size: .62rem; font-weight: 800;
-            color: rgba(255,255,255,.38);
-            text-transform: uppercase; letter-spacing: .1em;
-            user-select: none;
-        }
-        .nav-category::after {
-            content: ''; flex: 1; height: 1px;
-            background: rgba(255,255,255,.08); margin-left: 4px;
-        }
+.notice{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;font-size:12.5px;background:rgba(217,138,11,.1);border:1px solid rgba(217,138,11,.3);color:var(--text2)}
+.notice i{color:var(--amber);margin-top:2px;flex:none}
+.notice.red{background:rgba(224,69,69,.08);border-color:rgba(224,69,69,.25)}.notice.red i{color:var(--red)}
+.notice.pink{background:rgba(219,39,119,.08);border-color:rgba(219,39,119,.25)}.notice.pink i{color:var(--pink)}
 
-        .sidebar-nav a {
-            display: flex; align-items: center; gap: 11px;
-            padding: .62rem 1.25rem; color: rgba(255,255,255,.72);
-            text-decoration: none; font-weight: 500; font-size: .84rem;
-            border-left: 3px solid transparent; transition: all .18s;
-        }
-        .sidebar-nav a:hover  { background: rgba(255,255,255,.09); color: white; border-left-color: rgba(255,255,255,.4); }
-        .sidebar-nav a.active { background: rgba(255,255,255,.15); color: white; border-left-color: white; }
-        .sidebar-nav a i { width: 18px; font-size: .9rem; flex-shrink: 0; opacity: .8; text-align: center; }
-        .sidebar-nav a.active i { opacity: 1; }
-        .nav-badge {
-            margin-left: auto; font-size: .63rem; font-weight: 800;
-            padding: 2px 7px; border-radius: 10px;
-            background: rgba(239,68,68,.9); color: white; flex-shrink: 0; line-height: 1.4;
-        }
-        .nav-back {
-            display: flex; align-items: center; gap: 10px;
-            padding: .7rem 1.25rem .9rem; font-size: .8rem; font-weight: 600;
-            color: rgba(255,255,255,.42); text-decoration: none;
-            transition: color .18s; border-top: 1px solid rgba(255,255,255,.07); margin-top: .25rem;
-        }
-        .nav-back:hover { color: rgba(255,255,255,.7); }
+/* type cards */
+.types{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.act{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 10px 18px;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:600;font-size:13px;box-shadow:var(--shadow);transition:.2s;text-align:center;position:relative;width:100%}
+.act:hover{transform:translateY(-3px);border-color:var(--brand)}
+.act.active{border-color:var(--brand);background:linear-gradient(180deg,color-mix(in srgb,var(--brand) 8%,var(--card)),var(--card))}
+.act .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:17px;margin-bottom:2px}
+.act small{font-size:11px;color:var(--mut);font-weight:500}
+.act.locked{opacity:.55;cursor:not-allowed}.act.locked:hover{transform:none;border-color:var(--line)}
+.act .lk{position:absolute;top:10px;right:10px;color:var(--red);font-size:12px}
+.c-green{background:rgba(14,159,110,.14);color:var(--green)}.c-red{background:rgba(224,69,69,.13);color:var(--red)}
+.c-amber{background:rgba(217,138,11,.14);color:var(--amber)}.c-purple{background:rgba(109,74,255,.14);color:var(--brand2)}
 
-        .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 1035; }
-        .sidebar-overlay.active { display: block; }
+/* form */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.fg{margin-bottom:16px}
+.fg label.l{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.07em;margin-bottom:7px}
+.req{color:var(--red)}
+.in{width:100%;padding:12px 14px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:14px;min-width:0}
+.in:focus{outline:none;border-color:var(--brand)}
+.in.bad{border-color:var(--red)}.in.ok{border-color:var(--green)}
+textarea.in{resize:vertical}
+.ac{position:relative}
+.dd{position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(--card);border:1px solid var(--brand);border-radius:14px;max-height:320px;overflow-y:auto;z-index:50;box-shadow:var(--shadow);display:none}
+.dd.show{display:block}
+.ai{padding:12px 14px;cursor:pointer;border-bottom:1px solid var(--line)}
+.ai:last-child{border:0}.ai:hover{background:var(--card2)}
+.ai b{display:block;font-size:13.5px}.ai small{color:var(--mut);font-size:12px;display:block;overflow-wrap:anywhere}
+.bal{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:20px;background:rgba(14,159,110,.13);color:var(--green);font-size:11px;font-weight:700}
+.kt{display:inline-flex;gap:5px;align-items:center;padding:2px 8px;border-radius:20px;font-size:10.5px;font-weight:700;background:rgba(219,39,119,.13);color:var(--pink);margin-bottom:3px}
+.mres{padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card2);margin-bottom:16px;display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
+.mres.kid{border-color:rgba(219,39,119,.3)}
+.mres>div:first-child{min-width:0}
+.mres h4{font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere}
+.mres small{color:var(--mut);font-size:12px;overflow-wrap:anywhere}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(217,138,11,.14);color:var(--amber);white-space:nowrap}
+.tag.grn{background:rgba(14,159,110,.13);color:var(--green)}.tag.red{background:rgba(224,69,69,.14);color:var(--red)}.tag.pk{background:rgba(219,39,119,.13);color:var(--pink)}.tag.bl{background:rgba(47,107,255,.14);color:var(--brand)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:12px;font-weight:600;font-size:13px;transition:.2s;line-height:1.25}
+.btn:hover{opacity:.9}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-p{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
+.btn-o{background:var(--card2);border:1px solid var(--line)}
+.btn-d{background:rgba(224,69,69,.12);color:var(--red)}
+.btn-sm{padding:7px 12px;font-size:12px}
+.btn-w{width:100%}
+.lnbox{margin-top:10px;padding:12px;border-radius:12px;background:rgba(217,138,11,.08);border:1px solid rgba(217,138,11,.3);display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lnbox small{display:block;color:var(--mut);font-size:11px}
 
-        /* ══════════ NAVBAR ══════════ */
-        .top-navbar {
-            position: fixed; top: 0; left: var(--sidebar-width); right: 0; height: var(--navbar-h);
-            background: rgba(255,255,255,.97); backdrop-filter: blur(10px);
-            box-shadow: 0 4px 15px rgba(30,58,138,.08); z-index: 1030;
-            display: flex; align-items: center; padding: 0 1.5rem;
-            border-bottom: 1px solid rgba(30,58,138,.1);
-        }
+/* approvers */
+.apl{border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--card2);max-height:300px;overflow-y:auto}
+.apl.locked{pointer-events:none;opacity:.45}
+.api{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;border:1.5px solid transparent;cursor:pointer;background:var(--card);margin-bottom:8px;transition:.2s}
+.api:last-child{margin:0}.api:hover{border-color:var(--line)}
+.api.sel{border-color:var(--brand);background:linear-gradient(180deg,color-mix(in srgb,var(--brand) 8%,var(--card)),var(--card))}
+.api input{width:18px;height:18px;accent-color:var(--brand);flex:none}
+.api .av{width:36px;height:36px;border-radius:50%}
+.api .i{flex:1;min-width:0}
+.api .i b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.api .i small{font-size:11px;color:var(--mut);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.api .ck{color:var(--brand);display:none}.api.sel .ck{display:block}
 
-        /* ══════════ MAIN ══════════ */
-        .main-content {
-            margin-left: var(--sidebar-width); margin-top: var(--navbar-h);
-            padding: 1.5rem; min-height: calc(100vh - var(--navbar-h));
-        }
+/* summary */
+.sum{position:sticky;top:calc(80px + env(safe-area-inset-top,0px))}
+.sr{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.sr span:first-child{color:var(--mut)}
+.sr:last-child{border:0}
+.sr.t{font-size:16px;font-weight:800}
+.box{margin-top:12px;padding:12px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}
+.box small.h{display:block;font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px}
+.empty{text-align:center;padding:26px 10px;color:var(--mut);font-size:12.5px}
+.empty i{display:block;font-size:26px;opacity:.35;margin-bottom:10px}
 
-        /* ══════════ PAGE HEADER ══════════ */
-        .page-header {
-            background: linear-gradient(130deg, #1e3a8a 0%, #1e40af 45%, #3b82f6 100%);
-            color: white; border-radius: 20px; padding: 2rem; margin-bottom: 1.5rem;
-            box-shadow: 0 10px 36px rgba(30,58,138,.28); position: relative; overflow: hidden;
-        }
-        .page-header::before {
-            content: ''; position: absolute; top: -50%; right: -20%;
-            width: 400px; height: 400px; background: rgba(255,255,255,.05); border-radius: 50%; pointer-events: none;
-        }
+/* tx list */
+.tx{display:flex;align-items:center;gap:14px;padding:15px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.tx:last-child{border:0;padding-bottom:0}.tx:first-child{padding-top:0}
+.tx .m{min-width:0;flex:1}
+.ti{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;font-size:14px}
+.tx b{font-size:13.5px;display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx small{color:var(--mut);font-size:11.5px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.st{padding:1px 7px;border-radius:5px;font-size:10.5px;font-weight:700}
+.tx .v{margin-left:auto;text-align:right;font-weight:700;font-size:13.5px;flex:none}
+.tx .v small{display:block;font-weight:500}
+.sel{padding:9px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:13px;font-weight:600;max-width:100%}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 
-        /* ══════════ CARDS ══════════ */
-        .card {
-            border: 1px solid rgba(30,58,138,.05); border-radius: 16px;
-            box-shadow: 0 8px 20px rgba(30,58,138,.08); background: white;
-        }
-        .card-header {
-            background: linear-gradient(135deg, rgba(30,58,138,.03) 0%, rgba(59,130,246,.03) 100%);
-            border-bottom: 2px solid rgba(30,58,138,.1);
-            padding: 1.25rem; border-radius: 16px 16px 0 0 !important;
-        }
+/* modal */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:500;display:none;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+.mo.show{display:flex}
+.md{background:var(--card);border-radius:22px;width:100%;max-width:440px;padding:26px 22px;text-align:center;box-shadow:0 25px 60px rgba(0,0,0,.35);max-height:92vh;overflow-y:auto;animation:pop .3s cubic-bezier(.34,1.56,.64,1)}
+.md.lg{max-width:620px;text-align:left}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.mi{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;margin:0 auto 14px;font-size:28px}
+.mi.success{background:rgba(14,159,110,.15);color:var(--green)}.mi.error{background:rgba(224,69,69,.15);color:var(--red)}
+.mi.warning{background:rgba(217,138,11,.15);color:var(--amber)}.mi.info{background:rgba(47,107,255,.15);color:var(--brand)}
+.md h4{font-size:18px;margin-bottom:6px}
+.md .msg{color:var(--mut);font-size:13.5px;white-space:pre-line;margin-bottom:18px;overflow-wrap:anywhere}
+.mf{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.mf .btn{flex:1 1 120px}
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.dg div small{display:block;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.dg div b{font-size:13.5px;overflow-wrap:anywhere}
+.dg .f{grid-column:1/-1}
+#printReceipt{display:none}
 
-        /* ══════════ PAYMENT TYPE CARDS ══════════ */
-        .payment-type-card {
-            background: white; border-radius: 16px; padding: 1.5rem;
-            box-shadow: 0 8px 20px rgba(30,58,138,.08); transition: all .3s;
-            cursor: pointer; border: 2px solid transparent; height: 100%; position: relative;
-        }
-        .payment-type-card:hover {
-            transform: translateY(-5px); box-shadow: 0 15px 35px rgba(30,58,138,.15);
-            border-color: var(--primary);
-        }
-        .payment-type-card.active {
-            border-color: var(--primary);
-            background: linear-gradient(135deg, rgba(30,58,138,.03) 0%, rgba(59,130,246,.03) 100%);
-        }
-        .payment-type-card.locked { cursor: not-allowed; opacity: .6; }
-        .payment-type-card.locked:hover {
-            transform: none; box-shadow: 0 8px 20px rgba(30,58,138,.08); border-color: transparent;
-        }
-        .lock-overlay {
-            position: absolute; inset: 0; display: flex; flex-direction: column;
-            align-items: center; justify-content: center; gap: 6px; border-radius: 14px;
-            background: rgba(255,255,255,.6); backdrop-filter: blur(2px);
-        }
-        .lock-overlay i   { font-size: 1.8rem; color: var(--danger); }
-        .lock-overlay span { font-size: .7rem; font-weight: 700; color: var(--danger); letter-spacing: .03em; }
+.powered-by{text-align:center;font-size:11.5px;color:var(--mut);padding:28px 0 4px;max-width:1100px}
+.powered-by strong{color:var(--brand);letter-spacing:.04em}
+.tabs{display:none}
 
-        .payment-icon {
-            width: 60px; height: 60px; border-radius: 14px;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 1.8rem; margin-bottom: 1rem;
-        }
-
-        /* ══════════ FORM CONTROLS ══════════ */
-        .form-label { font-weight: 600; color: var(--primary); margin-bottom: .5rem; }
-        .form-control, .form-select {
-            border: 2px solid rgba(30,58,138,.1); border-radius: 10px;
-            padding: .75rem; transition: all .3s;
-        }
-        .form-control:focus, .form-select:focus {
-            border-color: var(--primary); box-shadow: 0 0 0 .2rem rgba(30,58,138,.1);
-        }
-        .form-control.is-invalid { border-color: var(--danger) !important; }
-        .form-control.is-valid   { border-color: var(--success) !important; }
-
-        /* ══════════ BUTTONS ══════════ */
-        .btn-primary {
-            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
-            border: none; padding: .75rem 1.5rem; border-radius: 10px;
-            font-weight: 600; transition: all .3s;
-        }
-        .btn-primary:hover:not(:disabled) {
-            transform: translateY(-2px); box-shadow: 0 8px 25px rgba(30,58,138,.3);
-        }
-
-        /* ══════════ AUTOCOMPLETE ══════════ */
-        .autocomplete-wrapper { position: relative; }
-        .autocomplete-dropdown {
-            position: absolute; top: 100%; left: 0; right: 0;
-            background: white; border: 2px solid var(--primary); border-top: none;
-            border-radius: 0 0 10px 10px; max-height: 340px; overflow-y: auto;
-            z-index: 1050; box-shadow: 0 8px 20px rgba(30,58,138,.15); display: none;
-        }
-        .autocomplete-dropdown.show { display: block; }
-        .autocomplete-item {
-            padding: 1rem; cursor: pointer;
-            border-bottom: 1px solid rgba(30,58,138,.1); transition: all .2s;
-        }
-        .autocomplete-item:last-child { border-bottom: none; }
-        .autocomplete-item:hover {
-            background: linear-gradient(135deg, rgba(30,58,138,.05) 0%, rgba(59,130,246,.05) 100%);
-        }
-        .autocomplete-item.kiddies-item:hover {
-            background: linear-gradient(135deg, rgba(236,72,153,.05) 0%, rgba(219,39,119,.05) 100%);
-        }
-        .autocomplete-item-name    { font-weight: 600; color: var(--primary); margin-bottom: .25rem; }
-        .autocomplete-item.kiddies-item .autocomplete-item-name { color: #db2777; }
-        .autocomplete-item-details { font-size: .85rem; color: var(--secondary); }
-        .autocomplete-item-balance {
-            display: inline-block; margin-top: .25rem; padding: .2rem .5rem;
-            background: rgba(16,185,129,.1); color: var(--success);
-            border-radius: 6px; font-size: .8rem; font-weight: 600;
-        }
-        .kiddies-tag {
-            display: inline-flex; align-items: center; gap: 4px;
-            padding: 2px 8px; border-radius: 20px; font-size: .72rem; font-weight: 700;
-            background: rgba(236,72,153,.12); color: #db2777;
-            border: 1px solid rgba(236,72,153,.25); margin-bottom: 2px;
-        }
-
-        /* ══════════ MEMBER RESULT CARD ══════════ */
-        .member-search-result {
-            padding: 1rem; border: 2px solid rgba(30,58,138,.1);
-            border-radius: 10px; margin-bottom: 1rem; background: rgba(30,58,138,.02);
-        }
-        .member-search-result.kiddies-result {
-            border-color: rgba(236,72,153,.25); background: rgba(236,72,153,.03);
-        }
-        .kiddies-info-panel {
-            display: flex; align-items: center; gap: 8px;
-            padding: 6px 10px; margin-top: 8px;
-            background: rgba(236,72,153,.07); border: 1px solid rgba(236,72,153,.2);
-            border-radius: 8px; font-size: .82rem;
-        }
-        .kiddies-info-panel i { color: #db2777; flex-shrink: 0; }
-        .ref-required-notice {
-            display: flex; align-items: flex-start; gap: 8px;
-            padding: 8px 12px; margin-top: 8px;
-            background: rgba(245,158,11,.08); border: 1px solid rgba(245,158,11,.3);
-            border-radius: 8px; font-size: .82rem; color: #92400e;
-        }
-        .ref-required-notice i { flex-shrink: 0; margin-top: 1px; }
-
-        /* ══════════ TABLE ══════════ */
-        .table-responsive { border-radius: 0 0 16px 16px; overflow: hidden; }
-        .table { margin: 0; }
-        .table thead {
-            background: linear-gradient(135deg, rgba(30,58,138,.05) 0%, rgba(59,130,246,.05) 100%);
-        }
-        .table thead th {
-            border: none; padding: 1rem; font-weight: 600;
-            color: var(--primary); white-space: nowrap;
-        }
-        .table tbody td {
-            padding: 1rem; vertical-align: middle;
-            border-bottom: 1px solid rgba(30,58,138,.05);
-        }
-        .table tbody tr:last-child td { border-bottom: none; }
-        .table tbody tr:hover { background: rgba(30,58,138,.02); }
-        .table tbody tr.kiddies-row { background: rgba(236,72,153,.02); }
-        .table tbody tr.kiddies-row:hover { background: rgba(236,72,153,.04); }
-
-        /* ══════════ PAYMENT SUMMARY ══════════ */
-        .payment-summary {
-            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
-            border: 2px solid #10b981; border-radius: 12px; padding: 1.5rem; margin-top: 1rem;
-        }
-        .summary-row {
-            display: flex; justify-content: space-between;
-            padding: .5rem 0; border-bottom: 1px solid rgba(16,185,129,.2);
-        }
-        .summary-row:last-child {
-            border-bottom: none; font-weight: bold; font-size: 1.1rem; padding-top: 1rem;
-        }
-
-        /* ══════════ APPROVER SELECTOR ══════════ */
-        .approver-selector {
-            border: 2px solid rgba(30,58,138,.1); border-radius: 12px;
-            padding: 1rem; background: #fafbff; max-height: 300px; overflow-y: auto;
-            transition: opacity .2s;
-        }
-        .approver-selector.locked { pointer-events: none; opacity: .45; }
-        .approver-item {
-            display: flex; align-items: center; gap: 10px; padding: .75rem;
-            border-radius: 10px; border: 2px solid transparent; cursor: pointer;
-            transition: all .2s; background: white; margin-bottom: .5rem;
-            box-shadow: 0 2px 6px rgba(30,58,138,.06);
-        }
-        .approver-item:last-child { margin-bottom: 0; }
-        .approver-item:hover { border-color: rgba(30,58,138,.3); background: rgba(30,58,138,.02); }
-        .approver-item.selected {
-            border-color: var(--primary);
-            background: linear-gradient(135deg, rgba(30,58,138,.05) 0%, rgba(59,130,246,.05) 100%);
-        }
-        .approver-item input[type="checkbox"] {
-            width: 18px; height: 18px; accent-color: var(--primary); flex-shrink: 0; cursor: pointer;
-        }
-        .approver-avatar {
-            width: 38px; height: 38px; border-radius: 50%;
-            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
-            color: white; display: flex; align-items: center; justify-content: center;
-            font-weight: bold; font-size: .9rem; flex-shrink: 0;
-        }
-        .approver-info { flex: 1; min-width: 0; }
-        .approver-name { font-weight: 600; font-size: .9rem; color: #1f2937; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .approver-role { font-size: .75rem; color: var(--secondary); }
-        .approver-check { color: var(--primary); display: none; flex-shrink: 0; }
-        .approver-item.selected .approver-check { display: block; }
-
-        .approval-count-badge {
-            display: inline-flex; align-items: center; gap: 6px;
-            padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: .8rem;
-        }
-        .approval-count-badge.insufficient {
-            background: rgba(239,68,68,.1); color: var(--danger); border: 1px solid rgba(239,68,68,.3);
-        }
-        .approval-count-badge.sufficient {
-            background: rgba(16,185,129,.1); color: var(--success); border: 1px solid rgba(16,185,129,.3);
-        }
-        .approver-locked-notice {
-            display: flex; align-items: flex-start; gap: 10px;
-            padding: .875rem 1rem;
-            background: rgba(239,68,68,.06); border: 2px solid rgba(239,68,68,.2);
-            border-radius: 12px; margin-bottom: .75rem; font-size: .875rem;
-        }
-        .approver-locked-notice i { color: var(--danger); flex-shrink: 0; margin-top: 2px; }
-        .approval-notice {
-            background: linear-gradient(135deg, rgba(245,158,11,.08) 0%, rgba(217,119,6,.08) 100%);
-            border: 2px solid rgba(245,158,11,.3); border-radius: 12px;
-            padding: 1rem 1.25rem; margin-bottom: 1.5rem;
-        }
-
-        /* ══════════ NOTIFICATION MODAL ══════════ */
-        #notifyModal .modal-content {
-            border-radius: 20px; border: none; overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,.18);
-        }
-        #notifyModal .modal-body { padding: 2rem; text-align: center; }
-        .notify-icon-wrap {
-            width: 80px; height: 80px; border-radius: 50%;
-            display: flex; align-items: center; justify-content: center;
-            margin: 0 auto 1.25rem; font-size: 2.2rem;
-            animation: notifyPop .4s cubic-bezier(.34,1.56,.64,1) both;
-        }
-        @keyframes notifyPop { from{transform:scale(.4);opacity:0;} to{transform:scale(1);opacity:1;} }
-        .notify-icon-wrap.success { background: linear-gradient(135deg,#d1fae5,#6ee7b7); color: #059669; }
-        .notify-icon-wrap.error   { background: linear-gradient(135deg,#fee2e2,#fca5a5); color: #dc2626; }
-        .notify-icon-wrap.warning { background: linear-gradient(135deg,#fef3c7,#fcd34d); color: #d97706; }
-        .notify-icon-wrap.info    { background: linear-gradient(135deg,#dbeafe,#93c5fd); color: #2563eb; }
-        .notify-title { font-size: 1.25rem; font-weight: 700; margin-bottom: .5rem; }
-        .notify-title.success{color:#065f46;} .notify-title.error{color:#7f1d1d;}
-        .notify-title.warning{color:#78350f;} .notify-title.info{color:#1e3a8a;}
-        .notify-message { color: #475569; font-size: .95rem; line-height: 1.6; margin-bottom: 1.5rem; white-space: pre-line; }
-        .notify-footer { display: flex; gap: .75rem; justify-content: center; flex-wrap: wrap; }
-        .notify-btn-ok {
-            padding: .6rem 2rem; border-radius: 10px; border: none;
-            font-weight: 600; font-size: .95rem; cursor: pointer; transition: all .25s; color: white;
-        }
-        .notify-btn-ok.success{background:linear-gradient(135deg,#10b981,#059669);}
-        .notify-btn-ok.error  {background:linear-gradient(135deg,#ef4444,#dc2626);}
-        .notify-btn-ok.warning{background:linear-gradient(135deg,#f59e0b,#d97706);}
-        .notify-btn-ok.info   {background:linear-gradient(135deg,#1e3a8a,#3b82f6);}
-        .notify-btn-ok:hover  {transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.18);}
-        .notify-btn-cancel {
-            padding: .6rem 1.5rem; border-radius: 10px;
-            border: 2px solid #e2e8f0; background: white; color: #64748b;
-            font-weight: 600; font-size: .95rem; cursor: pointer; transition: all .25s;
-        }
-        .notify-btn-cancel:hover { background: #f1f5f9; border-color: #cbd5e1; }
-
-        /* ══════════ MODALS ══════════ */
-        #unauthorizedModal .modal-content { border: none; border-radius: 16px; overflow: hidden; }
-        #unauthorizedModal .modal-header { background: linear-gradient(135deg, #7f1d1d 0%, #ef4444 100%); }
-
-        /* ══════════ RECEIPT ══════════ */
-        .receipt-container { max-width: 800px; margin: 0 auto; background: white; padding: 2rem; border: 2px solid #e5e7eb; }
-        .receipt-header { text-align: center; border-bottom: 3px solid var(--primary); padding-bottom: 1.5rem; margin-bottom: 1.5rem; }
-        .receipt-logo { width: 80px; height: 80px; background: linear-gradient(135deg,#1e3a8a,#3b82f6); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; font-weight: bold; margin: 0 auto 1rem; }
-        .receipt-title    { font-size: 1.8rem; font-weight: bold; color: var(--primary); margin-bottom: .5rem; }
-        .receipt-subtitle { color: var(--secondary); font-size: .9rem; }
-        .receipt-section  { margin-bottom: 1.5rem; }
-        .receipt-section-title { font-weight: bold; color: var(--primary); border-bottom: 2px solid #e5e7eb; padding-bottom: .5rem; margin-bottom: 1rem; }
-        .receipt-row { display: flex; justify-content: space-between; padding: .5rem 0; border-bottom: 1px dashed #e5e7eb; }
-        .receipt-row:last-child { border-bottom: none; }
-        .receipt-label { color: var(--secondary); font-weight: 500; }
-        .receipt-value { font-weight: 600; color: #1f2937; }
-        .receipt-amount { background: linear-gradient(135deg,#f0fdf4,#dcfce7); border: 2px solid var(--success); border-radius: 10px; padding: 1rem; text-align: center; margin: 1.5rem 0; }
-        .receipt-amount-label { color: var(--secondary); font-size: .9rem; margin-bottom: .5rem; }
-        .receipt-amount-value { font-size: 2.5rem; font-weight: bold; color: var(--success); }
-        .receipt-footer { text-align: center; border-top: 3px solid var(--primary); padding-top: 1.5rem; margin-top: 2rem; }
-        .receipt-stamp { display: inline-block; border: 3px solid var(--success); color: var(--success); padding: .5rem 1.5rem; border-radius: 10px; font-weight: bold; transform: rotate(-5deg); margin: 1rem 0; }
-
-        /* ══════════ POWERED BY ══════════ */
-        .powered-by {
-            position: fixed; bottom: 15px; right: 15px; background: white;
-            padding: 10px 16px; border-radius: 25px;
-            box-shadow: 0 4px 15px rgba(30,58,138,.15);
-            font-size: .8rem; font-weight: 600; color: var(--primary); z-index: 1000;
-        }
-
-        /* ══════════ ANIMATIONS ══════════ */
-        @keyframes fadeIn { from{opacity:0;transform:translateY(10px);} to{opacity:1;transform:translateY(0);} }
-        .fade-in { animation: fadeIn .4s ease; }
-
-        /* ══════════ RESPONSIVE ══════════ */
-        @media (max-width: 992px) {
-            .sidebar { transform: translateX(-100%); }
-            .sidebar.active { transform: translateX(0); }
-            .top-navbar { left: 0; }
-            .main-content { margin-left: 0; padding: 1rem; }
-            .table thead { display: none; }
-            .table tbody tr { display: block; margin-bottom: 1rem; border: 2px solid rgba(30,58,138,.1); border-radius: 12px; overflow: hidden; background: white; }
-            .table tbody td { display: flex; justify-content: space-between; align-items: center; padding: .75rem 1rem; border-bottom: 1px solid rgba(30,58,138,.05); }
-            .table tbody td::before { content: attr(data-label); font-weight: 600; color: var(--primary); margin-right: 1rem; flex-shrink: 0; }
-        }
-        @media (max-width: 576px) {
-            :root { --navbar-h: 60px; }
-            .main-content { padding: .75rem; }
-            .page-header { padding: 1.25rem; border-radius: 16px; }
-            .powered-by { bottom: 10px; right: 10px; font-size: .7rem; padding: 8px 12px; }
-        }
-        @media print {
-            body * { visibility: hidden; }
-            #printReceipt, #printReceipt * { visibility: visible; }
-            #printReceipt { position: absolute; left: 0; top: 0; width: 100%; }
-            .sidebar, .top-navbar, .powered-by { display: none !important; }
-        }
-    </style>
+@media(max-width:1000px){.grid{grid-template-columns:1fr}.sum{position:static}}
+@media(max-width:900px){
+  .sb{transform:translateX(-105%);visibility:hidden;transition:transform .3s,visibility 0s .3s;z-index:200;width:min(var(--sb),82vw)}
+  .sb.open{transform:none;visibility:visible;transition:transform .3s,visibility 0s;box-shadow:8px 0 40px rgba(0,0,0,.4)}
+  .top,main{margin-left:0}
+  .top{padding:12px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));padding-top:calc(12px + env(safe-area-inset-top,0px))}
+  main{padding:16px max(16px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left))}
+  .menu-btn{display:grid}.stack{gap:16px}
+  .tabs{display:flex;position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:8px;z-index:150;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;border-radius:15px;color:var(--mut);font-size:10.5px;font-weight:600;position:relative}
+  .tabs a.on{background:rgba(47,107,255,.14);color:var(--brand)}.tabs a i{font-size:16px}
+  .tab-badge{position:absolute;top:3px;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:9px;font-weight:700;border-radius:20px;padding:0 5px;line-height:15px}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:190}.scrim.show{display:block}
+}
+@media(max-width:700px){.types{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{padding:18px}.top p{display:none}.top h1{font-size:16px}.hero{padding:22px 20px;border-radius:22px}}
+@media(max-width:480px){
+  .act{padding:16px 8px 14px}.act small{display:none}
+  .mres{flex-direction:column}.mres .btn{width:100%}
+  .ch{flex-direction:column;align-items:stretch}.ctl select{flex:1}
+  .tx{gap:10px}.ti{width:36px;height:36px}
+  .dg{grid-template-columns:1fr}
+  .lnbox{grid-template-columns:1fr}
+}
+@media print{body>*:not(#printReceipt){display:none!important}#printReceipt{display:block!important;color:#000;background:#fff;padding:20px}}
+</style>
 </head>
 <body>
+<%
+  const initials = ((admin.firstName || 'A').charAt(0) + (admin.lastName || '').charAt(0)).toUpperCase();
+  const roleName = (admin.role && admin.role.name ? admin.role.name : 'Admin');
+  const typesMap = {
+    'deposit':{label:'Deposit',color:'#0e9f6e',icon:'fa-plus',sign:'+'},
+    'withdrawal':{label:'Withdrawal',color:'#e04545',icon:'fa-minus',sign:'-'},
+    'loan-repayment':{label:'Loan Repayment',color:'#d98a0b',icon:'fa-hand-holding-dollar',sign:''},
+    'direct-debit':{label:'Direct Debit',color:'#6d4aff',icon:'fa-building-columns',sign:'-'}
+  };
+  const statusColors = {successful:'#0e9f6e',pending:'#d98a0b',rejected:'#e04545'};
+%>
+<div class="scrim" id="sbOverlay" onclick="closeSidebar()"></div>
 
-<!-- ════════════════════════ SIDEBAR ════════════════════════ -->
-<div class="sidebar" id="sidebar">
-    <div class="sidebar-header">
-        <div class="logo-row">
-            <div class="logo-box">C</div>
+<!-- SIDEBAR -->
+<aside class="sb" id="sidebar">
+  <div class="brand">
+    <div class="logo"><img src="/media/assets/logo/log.png" alt="Logo" onerror="this.style.display='none';this.parentNode.innerHTML='<i class=&quot;fa-solid fa-star&quot;></i>'"></div>
+    <div><b>Club De Stars</b><small>Admin Panel</small></div>
+  </div>
+  <div class="who">
+    <div class="av"><%= initials %></div>
+    <div><b><%= admin.firstName %> <%= admin.lastName || '' %></b><small><i class="fa-solid fa-shield-halved"></i> <%= roleName %></small></div>
+  </div>
+  <nav class="nav">
+    <h6>Main</h6>
+    <a href="/admin/dashboard"><i class="fa-solid fa-chart-pie"></i>Overview</a>
+    <a href="/admin/transaction-approvals"><i class="fa-solid fa-list-check"></i>Approvals<span class="pill" id="sbTxBadge" hidden>0</span></a>
+    <h6>Members</h6>
+    <a href="/admin/manage-members"><i class="fa-solid fa-users"></i>Manage Members</a>
+    <a href="/admin/kiddies-accounts"><i class="fa-solid fa-baby"></i>Kiddies Accounts</a>
+    <a href="/admin/manage/memberType"><i class="fa-solid fa-id-card"></i>Membership Types</a>
+    <a href="/admin/approvals"><i class="fa-solid fa-user-check"></i>Approval Requests<span class="pill" id="sbApprovalBadge" hidden>0</span></a>
+    <h6>Money In &amp; Out</h6>
+    <a class="on" href="/admin/manage-payment"><i class="fa-solid fa-credit-card"></i>Payments</a>
+    <a href="/admin/manage-deposit"><i class="fa-solid fa-coins"></i>Deposits</a>
+    <a href="/admin/kiddies-deposits"><i class="fa-solid fa-piggy-bank"></i>Kiddies Deposits</a>
+    <a href="/admin/manage-withdrawals"><i class="fa-solid fa-money-check-dollar"></i>Withdrawals</a>
+    <h6>Loans</h6>
+    <a href="/admin/manage-loan"><i class="fa-solid fa-hand-holding-dollar"></i>Loan Management</a>
+    <a href="/admin/loan-payments"><i class="fa-solid fa-file-invoice-dollar"></i>Loan Payments</a>
+    <a href="/admin/external-loans"><i class="fa-solid fa-building"></i>External Loans</a>
+    <a href="/admin/loan/settings"><i class="fa-solid fa-sliders"></i>Loan Settings</a>
+    <h6>Finance</h6>
+    <a href="/admin/finance"><i class="fa-solid fa-landmark"></i>Company Finance</a>
+    <a href="/admin/operating-earnings"><i class="fa-solid fa-chart-line"></i>Operating Earnings</a>
+    <a href="/admin/manage-extra-charges"><i class="fa-solid fa-chart-column"></i>Company Revenue</a>
+    <h6>Engagement</h6>
+    <a href="/admin/manage-polls"><i class="fa-solid fa-square-poll-vertical"></i>Manage Polls</a>
+    <h6>System</h6>
+    <a href="/manage-subscriptions"><i class="fa-solid fa-cube"></i>Subscriptions</a>
+    <a href="/manage-roles"><i class="fa-solid fa-user-shield"></i>Roles &amp; Permissions</a>
+    <a href="/admin/settings"><i class="fa-solid fa-gear"></i>Settings</a>
+    <h6>Reporting</h6>
+    <a href="/admin/reports"><i class="fa-solid fa-file-lines"></i>Reports</a>
+    <a href="/admin/logs"><i class="fa-solid fa-clock-rotate-left"></i>Admin Logs</a>
+  </nav>
+  <div class="sb-foot nav" style="flex:none">
+    <a href="/cds-cooperative/dashboard"><i class="fa-solid fa-arrow-left"></i>Member Dashboard</a>
+    <a href="/logout" style="color:var(--red)"><i class="fa-solid fa-arrow-right-from-bracket"></i>Sign Out</a>
+  </div>
+  <div class="sb-powered">Powered by <strong>JESZ LIMITED</strong></div>
+</aside>
+
+<!-- TOP BAR -->
+<header class="top">
+  <button class="ib menu-btn hamburger" onclick="toggleSidebar()" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+  <div class="grow"><h1>Payments</h1><p>Member &amp; kiddies payments · requires 3 approvals</p></div>
+  <a href="/admin/transaction-approvals" class="ib" aria-label="My approvals"><i class="fa-solid fa-list-check"></i><span class="pill" id="topBadge" hidden style="position:absolute;top:-6px;right:-6px">0</span></a>
+  <button class="ib" onclick="toggleTheme()" aria-label="Theme"><i class="fa-solid fa-circle-half-stroke"></i></button>
+</header>
+
+<main>
+<div class="stack">
+
+  <section class="hero">
+    <div class="hl"><i class="fa-solid fa-credit-card"></i>Payment Management</div>
+    <h2>Process a transaction</h2>
+    <p>Every payment is held as <b>pending</b> until 3 officers approve it. A single decline rejects it.</p>
+  </section>
+
+  <!-- Type selection -->
+  <section class="card">
+    <div class="ch"><h3><i class="fa-solid fa-list"></i>Select Payment Type</h3></div>
+    <div class="types">
+      <button class="act" id="card-deposit" onclick="handlePaymentTypeClick('deposit',this)"><span class="ic c-green"><i class="fa-solid fa-plus"></i></span>Deposit<small>Add funds to an account</small></button>
+      <button class="act" id="card-withdrawal" onclick="handlePaymentTypeClick('withdrawal',this)"><span class="ic c-red"><i class="fa-solid fa-minus"></i></span>Withdrawal<small>Debit an account</small></button>
+      <button class="act" id="card-loan-repayment" onclick="handlePaymentTypeClick('loan-repayment',this)"><span class="ic c-amber"><i class="fa-solid fa-hand-holding-dollar"></i></span>Loan Repayment<small>Members only</small></button>
+      <button class="act" id="card-direct-debit" onclick="handlePaymentTypeClick('direct-debit',this)"><span class="ic c-purple"><i class="fa-solid fa-building-columns"></i></span>Direct Debit<small>Charges &amp; fees</small></button>
+    </div>
+  </section>
+
+  <!-- Form -->
+  <section id="paymentForm" style="display:none">
+    <div class="grid">
+      <div class="card">
+        <div class="ch">
+          <h3 id="formTitle"><i class="fa-solid fa-file-invoice-dollar"></i>Payment Details</h3>
+          <button class="btn btn-o btn-sm" onclick="resetForm()"><i class="fa-solid fa-xmark"></i>Cancel</button>
+        </div>
+
+        <div class="fg">
+          <label class="l" for="memberSearch"><span><i class="fa-solid fa-magnifying-glass"></i> Member or Kiddies Account <span class="req">*</span></span></label>
+          <div class="ac">
+            <input type="text" class="in" id="memberSearch" placeholder="Name, account ID or email…" autocomplete="off" oninput="handleMemberSearch()" onfocus="handleMemberSearch()">
+            <div class="dd" id="autocompleteDropdown"></div>
+          </div>
+        </div>
+
+        <div id="memberDetails" style="display:none">
+          <div class="mres" id="memberResultCard">
             <div>
-                <div class="sidebar-brand">Club De Stars<small>Admin Panel</small></div>
+              <h4><span id="memberName"></span><span class="tag pk" id="kiddiesAccountBadge" style="display:none"><i class="fa-solid fa-baby"></i>Kiddies</span></h4>
+              <small><span id="memberID"></span> · <span id="memberEmail"></span></small>
+              <div id="kiddiesParentInfo" class="notice pink" style="display:none;margin-top:8px"><i class="fa-solid fa-user-group"></i><span>Parent: <b id="kiddiesParentName">—</b> · ID: <b id="kiddiesParentID">—</b></span></div>
+              <div style="margin-top:8px"><span class="tag grn"><i class="fa-solid fa-wallet"></i>₦<span id="memberBalance">0</span></span></div>
             </div>
+            <button class="btn btn-d btn-sm" onclick="clearMember()"><i class="fa-solid fa-xmark"></i>Clear</button>
+          </div>
+
+          <div id="kiddiesLoanWarning" class="notice" style="display:none;margin-bottom:16px"><i class="fa-solid fa-triangle-exclamation"></i>Kiddies accounts do not support loan repayment. Please pick a different payment type.</div>
+
+          <div class="fg">
+            <label class="l" for="paymentAmount"><span><i class="fa-solid fa-money-bill-wave"></i> Amount (₦) <span class="req">*</span></span></label>
+            <input type="number" inputmode="decimal" class="in" id="paymentAmount" placeholder="Enter amount" min="1" step="0.01" oninput="calculateTotal()">
+          </div>
+
+          <div class="fg" id="loanSelection" style="display:none">
+            <label class="l" for="loanSelect"><span><i class="fa-solid fa-file-contract"></i> Select Loan <span class="req">*</span></span></label>
+            <select id="loanSelect" class="in" onchange="updateLoanDetails()"><option value="">— Select a loan —</option></select>
+            <div id="loanDetailsBox" class="lnbox" hidden>
+              <div><small>Total Repayable</small><b>₦<span id="loanTotalRepay">0</span></b></div>
+              <div><small>Balance Remaining</small><b style="color:var(--red)">₦<span id="loanBalanceRemaining">0</span></b></div>
+            </div>
+          </div>
+
+          <div class="fg" id="chargeTypeDiv" style="display:none">
+            <label class="l" for="chargeSelect"><span><i class="fa-solid fa-tags"></i> Charge Type <span class="req">*</span></span></label>
+            <select class="in" id="chargeSelect">
+              <option value="">— Select charge type —</option>
+              <option value="admin-fee">Administrative Fee</option>
+              <option value="penalty">Late Payment Penalty</option>
+              <option value="service">Service Charge</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+
+          <div class="fg">
+            <label class="l" for="paymentMethod"><span><i class="fa-solid fa-credit-card"></i> Payment Method</span></label>
+            <select class="in" id="paymentMethod">
+              <option value="cash">Cash</option><option value="bank-transfer">Bank Transfer</option><option value="pos">POS</option><option value="online">Online Payment</option><option value="cheque">Cheque</option>
+            </select>
+          </div>
+
+          <div class="fg">
+            <label class="l" for="referenceNumber"><span><i class="fa-solid fa-hashtag"></i> Reference Number <span class="req">*</span></span></label>
+            <input type="text" class="in" id="referenceNumber" placeholder="Bank / receipt reference number" oninput="updateSubmitButton()">
+            <div class="notice" style="margin-top:8px"><i class="fa-solid fa-triangle-exclamation"></i><span>A reference number is <b>required</b> before this can be submitted or approved.</span></div>
+          </div>
+
+          <div class="fg">
+            <label class="l" for="paymentNotes"><span><i class="fa-solid fa-comment"></i> Notes</span></label>
+            <textarea class="in" id="paymentNotes" rows="3" placeholder="Optional notes for this transaction"></textarea>
+          </div>
+
+          <div class="fg" id="approverSection">
+            <label class="l">
+              <span><i class="fa-solid fa-user-check"></i> Select 3 Approvers <span class="req">*</span></span>
+              <span id="approverCountBadge" class="tag red"><i class="fa-solid fa-circle-exclamation" id="approverCountIcon"></i><span id="approverCountText">0 / 3 selected</span></span>
+            </label>
+            <div class="notice red" id="approverLockedNotice" style="display:none;margin-bottom:10px"><i class="fa-solid fa-lock"></i><span>You don't have permission to <b>authorize transactions</b> and cannot assign approvers or submit.</span></div>
+            <div class="apl" id="approverList">
+              <% if (!availableApprovers || availableApprovers.length === 0) { %>
+              <div class="empty"><i class="fa-solid fa-users-slash"></i>No eligible approvers found. Ensure other users have non-member roles.</div>
+              <% } else { availableApprovers.forEach(function(a){
+                const ini = (((a.firstName||'')[0]||'') + ((a.lastName||'')[0]||'')).toUpperCase(); %>
+              <label class="api" data-id="<%= a._id %>">
+                <input type="checkbox" value="<%= a._id %>" data-name="<%= a.firstName %> <%= a.lastName %>" onchange="handleApproverToggle(this)">
+                <div class="av"><%= ini %></div>
+                <div class="i"><b><%= a.firstName %> <%= a.lastName %></b><small><%= a.role ? a.role.name : 'Officer' %> · <%= a.email %></small></div>
+                <i class="fa-solid fa-circle-check ck"></i>
+              </label>
+              <% }); } %>
+            </div>
+          </div>
         </div>
-        <div class="role-pill">
-            <i class="fas fa-shield-alt" style="font-size:.65rem;"></i>&nbsp;<%= admin.role?.name?.toUpperCase() || 'ADMIN' %>
+      </div>
+
+      <!-- Summary -->
+      <div class="card sum">
+        <div class="ch" style="margin-bottom:10px"><h3><i class="fa-solid fa-receipt"></i>Summary</h3></div>
+        <div id="summaryPlaceholder" class="empty"><i class="fa-solid fa-calculator"></i>Select a member and enter an amount to see the summary</div>
+        <div id="summaryDetails" style="display:none">
+          <div class="sr"><span>Type</span><b id="summaryType">—</b></div>
+          <div class="sr" id="summaryMemberTypeRow" style="display:none"><span>Account</span><b style="color:var(--pink)">Kiddies</b></div>
+          <div class="sr"><span>Amount</span><b>₦<span id="summaryAmount">0</span></b></div>
+          <div class="sr" id="chargeRow" style="display:none"><span>Fee</span><b class="dn" style="color:var(--red)">₦<span id="summaryCharge">0</span></b></div>
+          <div class="sr t"><span>Total</span><b style="color:var(--green)">₦<span id="summaryTotal">0</span></b></div>
+          <div class="box">
+            <div class="sr" style="padding-top:0"><span>Current balance</span><b>₦<span id="summaryCurrentBalance">0</span></b></div>
+            <div class="sr" style="padding-bottom:0"><span>Balance after</span><b style="color:var(--brand)">₦<span id="summaryNewBalance">0</span></b></div>
+          </div>
+          <div class="box"><small class="h"><i class="fa-solid fa-hashtag"></i> Reference</small><div id="summaryRefValue" style="color:var(--mut);font-style:italic;font-size:13px;overflow-wrap:anywhere">Not entered yet</div></div>
+          <div class="box"><small class="h"><i class="fa-solid fa-user-check"></i> Approvers</small><div id="sidebarApproverList"><small style="color:var(--mut);font-style:italic">None selected yet</small></div></div>
+          <button class="btn btn-p btn-w" id="submitBtn" style="margin-top:16px" onclick="submitForApproval()" disabled><i class="fa-solid fa-paper-plane"></i>Submit for Approval</button>
+          <small style="display:block;text-align:center;color:var(--mut);margin-top:8px;font-size:11.5px"><i class="fa-solid fa-lock"></i> Needs reference + 3 approvals</small>
         </div>
+      </div>
     </div>
+  </section>
 
-    <div class="sidebar-nav">
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-home" style="font-size:.6rem;"></i>Main</div>
-            <a href="/admin/dashboard"><i class="fas fa-chart-pie"></i>Overview</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-users" style="font-size:.6rem;"></i>Members</div>
-            <a href="/admin/manage-members"><i class="fas fa-users"></i>Manage Members</a>
-            <a href="/admin/kiddies-accounts"><i class="fas fa-baby"></i>Kiddies Accounts</a>
-            <a href="/admin/manage/memberType"><i class="fas fa-id-card"></i>Membership Types</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-exchange-alt" style="font-size:.6rem;"></i>Transactions</div>
-            <a href="/admin/manage-payment" class='active'><i class="fas fa-credit-card"></i>Payments</a>
-            <a href="/admin/transaction-approvals"><i class="fas fa-tasks"></i>Approvals<span id="sidebarPendingBadge" class="nav-badge" style="display:none;">0</span></a>
-            <a href="/admin/manage-deposit"><i class="fas fa-coins"></i>Deposits</a>
-            <a href="/admin/kiddies-deposits"><i class="fas fa-piggy-bank"></i>Kiddies Deposits</a>
-            <a href="/admin/manage-withdrawals"><i class="fas fa-money-check-alt"></i>Withdrawals</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-hand-holding-usd" style="font-size:.6rem;"></i>Loans</div>
-            <a href="/admin/manage-loan"><i class="fas fa-hand-holding-usd"></i>Loan Management</a>
-            <a href="/admin/loan-payments"><i class="fas fa-file-invoice-dollar"></i>Loan Payments</a>
-            <a href="/admin/loan/settings"><i class="fas fa-cogs"></i>Loan Settings</a>
-            <a href="/admin/external-loans"><i class="fas fa-building"></i>External Loans</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-landmark" style="font-size:.6rem;"></i>Finance</div>
-            <a href="/admin/finance"><i class="fas fa-landmark"></i>Company Finance</a>
-            <a href="/admin/operating-earnings"><i class="fas fa-chart-line"></i>Operating Earnings</a>
-            <a href="/admin/manage-extra-charges"><i class="fas fa-chart-bar"></i>Company Revenue</a>
-        </div>
-
-                <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-bullhorn" style="font-size:.6rem;"></i>Engagement</div>
-            <a href="/admin/manage-polls"><i class="fas fa-poll"></i>Manage Polls</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-cog" style="font-size:.6rem;"></i>System</div>
-                            <a href="/admin/approvals"><i class="fas fa-user-check"></i>Approval Requests<span id="sidebarPendingBadge" class="nav-badge" style="display:none;">0</span></a>
-
-            <a href="/manage-subscriptions"><i class="fas fa-cube"></i>Manage Subscriptions</a>
-            <a href="/manage-roles"><i class="fas fa-user-shield"></i>Roles &amp; Permissions</a>
-            <a href="/admin/settings"><i class="fas fa-cog"></i>Settings</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-file-alt" style="font-size:.6rem;"></i>Reporting</div>
-            <a href="/admin/reports"><i class="fas fa-file-alt"></i>Reports</a>
-            <a href="/admin/logs"><i class="fas fa-history"></i>Admin Logs</a>
-        </div>
+  <!-- Recent transactions -->
+  <section class="card">
+    <div class="ch">
+      <h3><i class="fa-solid fa-clock-rotate-left"></i>Recent Transactions</h3>
+      <div class="ctl">
+        <select class="sel" id="filterStatus" onchange="filterTable()" aria-label="Status">
+          <option value="">All statuses</option><option value="successful">Successful</option><option value="pending">Pending</option><option value="rejected">Rejected</option>
+        </select>
+        <button class="btn btn-o btn-sm" onclick="exportTransactions()"><i class="fa-solid fa-file-csv"></i>CSV</button>
+        <button class="btn btn-o btn-sm" onclick="exportTransactionsPDF()"><i class="fa-solid fa-file-pdf"></i>PDF</button>
+      </div>
     </div>
-
-    <a href="/cds-cooperative/dashboard" class="nav-back"><i class="fas fa-arrow-left"></i>Back to Dashboard</a>
+    <div id="txList">
+    <% if (!adminPayments || adminPayments.length === 0) { %>
+      <div class="empty"><i class="fa-solid fa-inbox"></i>No transactions yet</div>
+    <% } else { adminPayments.forEach(function(txn){
+        const d = new Date(txn.createdAt);
+        const type = typesMap[txn.paymentType] || {label:txn.paymentType,color:'#64748b',icon:'fa-receipt',sign:''};
+        const isKiddies = txn.memberType === 'kiddies' || !!txn.kiddiesMember;
+        const memberName = isKiddies
+          ? (txn.kiddiesMember ? (txn.kiddiesMember.childFirstName + ' ' + txn.kiddiesMember.childLastName) : 'Kiddies Account')
+          : (txn.member ? (txn.member.firstName + ' ' + txn.member.lastName) : 'Deleted Member');
+        const mid = isKiddies ? (txn.kiddiesMember?.accountID || 'N/A') : (txn.member?.membershipID || 'N/A');
+        const processedBy = txn.admin ? (txn.admin.firstName + ' ' + txn.admin.lastName) : 'System';
+        const status = txn.status || 'successful';
+        const sc = statusColors[status] || '#64748b';
+        const approverNames = (txn.selectedApprovers || []).filter(a => a && a.firstName).map(a => a.firstName + ' ' + a.lastName).join(' | ');
+        const approvalDetail = (txn.approvals || []).map(function(ap){
+          const ar = (txn.selectedApprovers || []).find(u => u && String(u._id) === String(ap.user?._id || ap.user));
+          const name = ar ? (ar.firstName + ' ' + ar.lastName) : (ap.user?.firstName ? ap.user.firstName + ' ' + ap.user.lastName : 'Unknown');
+          const when = new Date(ap.respondedAt).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
+          return name + ' (' + ap.action + ' — ' + when + ')';
+        }).join(' | ');
+        const data = {
+          id: txn._id.toString(),
+          date: d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}),
+          time: d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}),
+          dateRaw: d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),
+          type: type.label, typeColor: type.color, status: status, statusColor: sc,
+          reference: txn.reference || 'N/A', memberName: memberName, memberId: mid,
+          memberEmail: isKiddies ? (txn.kiddiesMember?.parent?.email || 'N/A') : (txn.member?.email || 'N/A'),
+          memberPhone: isKiddies ? (txn.kiddiesMember?.parent?.phone || 'N/A') : (txn.member?.phone || 'N/A'),
+          isKiddies: isKiddies, amount: txn.amount, method: txn.paymentMethod.replace(/-/g,' ').toUpperCase(),
+          fee: txn.chargeAmount || 0, balanceBefore: txn.balanceBefore, balanceAfter: txn.balanceAfter,
+          processedBy: processedBy, notes: txn.notes || 'No additional notes',
+          approverNames: approverNames || 'N/A', approvalDetail: approvalDetail || 'N/A',
+          finalizedAt: txn.finalizedAt ? new Date(txn.finalizedAt).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}) : 'N/A'
+        }; %>
+      <div class="tx" data-status="<%= status %>" data-txn="<%= JSON.stringify(data) %>" tabindex="0" role="button">
+        <div class="ti" style="background:<%= type.color %>1a;color:<%= type.color %>"><i class="fa-solid <%= type.icon %>"></i></div>
+        <div class="m">
+          <b><%= memberName %><% if (isKiddies) { %> <span class="tag pk" style="padding:1px 7px;font-size:10px">Kiddies</span><% } %></b>
+          <small><span class="st" style="background:<%= sc %>1a;color:<%= sc %>"><%= status.charAt(0).toUpperCase() + status.slice(1) %></span><%= type.label %> · <%= data.date %></small>
+        </div>
+        <div class="v" style="color:<%= type.color %>"><%= type.sign %>₦<%= Number(txn.amount).toLocaleString() %><small style="color:var(--mut)"><%= data.method %></small></div>
+      </div>
+    <% }); } %>
+    </div>
+  </section>
 </div>
+<div class="powered-by"><i class="fa-solid fa-bolt" style="color:var(--gold);margin-right:5px"></i>Powered by <strong>JESZ LIMITED</strong></div>
+</main>
 
-<!-- Top Navbar -->
-<div class="top-navbar">
-    <i class="fas fa-bars d-lg-none me-3"
-       style="cursor:pointer;color:var(--primary);font-size:1.5rem;"
-       onclick="toggleSidebar()"></i>
-    <div class="flex-grow-1 d-none d-lg-block">
-        <h5 class="mb-0 fw-bold" style="color:var(--primary)">Payment Management</h5>
-        <small class="text-muted">Process member &amp; kiddies account payments — requires 3 approvals</small>
-    </div>
-    <div class="d-lg-none"><span class="fw-bold" style="color:var(--primary);font-size:.95rem;">Payments</span></div>
-    <a href="/admin/transaction-approvals" class="btn btn-outline-primary btn-sm ms-auto position-relative">
-        <i class="fas fa-tasks me-1"></i>My Approvals
-        <span id="navbarPendingBadge"
-              class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
-              style="display:none;">0</span>
-    </a>
-</div>
+<!-- MOBILE TAB BAR -->
+<nav class="tabs" aria-label="Quick navigation">
+  <a href="/admin/dashboard"><i class="fa-solid fa-chart-pie"></i>Overview</a>
+  <a class="on" href="/admin/manage-payment"><i class="fa-solid fa-credit-card"></i>Payments</a>
+  <a href="/admin/transaction-approvals"><i class="fa-solid fa-list-check"></i>Approvals<span class="tab-badge" id="tabBadge" hidden>0</span></a>
+  <a href="/admin/manage-members"><i class="fa-solid fa-users"></i>Members</a>
+  <a href="#" data-sb-toggle onclick="toggleSidebar();return false"><i class="fa-solid fa-ellipsis"></i>More</a>
+</nav>
 
-<div id="sidebarOverlay" class="sidebar-overlay" onclick="closeSidebar()"></div>
+<!-- MODALS -->
+<div class="mo" id="notifyModal"><div class="md">
+  <div class="mi info" id="notifyIconWrap"><i id="notifyIconEl" class="fa-solid fa-circle-info"></i></div>
+  <h4 id="notifyTitle">Info</h4><div class="msg" id="notifyMessage"></div>
+  <div class="mf" id="notifyFooter"><button class="btn btn-p" id="notifyOkBtn" onclick="notifyClose(true)">OK</button></div>
+</div></div>
 
-<!-- ════════════════════════ MAIN CONTENT ════════════════════════ -->
-<div class="main-content">
+<div class="mo" id="successModal"><div class="md">
+  <div class="mi warning"><i class="fa-solid fa-hourglass-half"></i></div>
+  <h4>Awaiting Approval</h4>
+  <div class="msg">Your transaction is pending review. All selected approvers have been notified.</div>
+  <div class="box" style="margin:0 0 18px"><small class="h">Approval Reference</small><b id="approvalIdDisplay" style="font-size:13px;word-break:break-all">—</b></div>
+  <div class="mf"><a href="/admin/transaction-approvals" class="btn btn-o">View Approvals</a><button class="btn btn-p" onclick="closeM('successModal');resetForm()">New Transaction</button></div>
+</div></div>
 
-    <!-- Page Header -->
-    <div class="page-header">
-        <div class="row align-items-center position-relative" style="z-index:1;">
-            <div class="col-md-8">
-                <h2 class="mb-2 fw-bold"><i class="fas fa-credit-card me-3"></i>Payment Management</h2>
-                <p class="mb-0 opacity-90">All transactions require approval from 3 officers before processing</p>
-            </div>
-            <div class="col-md-4 text-md-end mt-3 mt-md-0">
-                <div class="badge bg-light text-dark p-2">
-                    <i class="fas fa-calendar me-1"></i><span id="currentDate"></span>
-                </div>
-            </div>
-        </div>
-    </div>
+<div class="mo" id="detailsModal"><div class="md lg">
+  <div class="ch"><h3><i class="fa-solid fa-file-invoice"></i>Transaction Details</h3><button class="ib" onclick="closeM('detailsModal')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+  <div class="dg" id="detailGrid"></div>
+  <div class="mf"><button class="btn btn-o" onclick="printReceipt()"><i class="fa-solid fa-print"></i>Print Receipt</button><button class="btn btn-p" onclick="closeM('detailsModal')">Close</button></div>
+</div></div>
 
-    <!-- Approval Notice -->
-    <div class="approval-notice d-flex align-items-start gap-3">
-        <i class="fas fa-info-circle mt-1" style="color:var(--warning);font-size:1.2rem;flex-shrink:0;"></i>
-        <div>
-            <strong style="color:#92400e;">Transaction Approval Required</strong>
-            <p class="mb-0 mt-1 text-muted" style="font-size:.9rem;">
-                Every transaction submitted here will be placed in a <strong>pending</strong> state.
-                You must select 3 non-member officers who will each review and approve the transaction
-                before it is processed. A single decline will reject the transaction immediately.
-                Supports both <strong>regular members</strong> and <strong>kiddies accounts</strong>.
-            </p>
-        </div>
-    </div>
+<div id="printReceipt"></div>
 
-    <!-- Payment Type Selection -->
-    <div class="card mb-4">
-        <div class="card-header">
-            <h5 class="mb-0 fw-bold">
-                <i class="fas fa-list me-2" style="color:var(--primary);"></i>Select Payment Type
-            </h5>
-        </div>
-        <div class="card-body">
-            <div class="row g-3">
-                <div class="col-lg-3 col-md-6 col-6">
-                    <div class="payment-type-card" id="card-deposit" onclick="handlePaymentTypeClick('deposit', this)">
-                        <div class="payment-icon" style="background:linear-gradient(135deg,#10b981,#059669);color:white;">
-                            <i class="fas fa-plus-circle"></i>
-                        </div>
-                        <h6 class="fw-bold mb-1">Member Deposit</h6>
-                        <small class="text-muted">Add funds to member / kiddies account</small>
-                    </div>
-                </div>
-                <div class="col-lg-3 col-md-6 col-6">
-                    <div class="payment-type-card" id="card-withdrawal" onclick="handlePaymentTypeClick('withdrawal', this)">
-                        <div class="payment-icon" style="background:linear-gradient(135deg,#ef4444,#dc2626);color:white;">
-                            <i class="fas fa-minus-circle"></i>
-                        </div>
-                        <h6 class="fw-bold mb-1">Process Withdrawal</h6>
-                        <small class="text-muted">Debit member / kiddies account</small>
-                    </div>
-                </div>
-                <div class="col-lg-3 col-md-6 col-6">
-                    <div class="payment-type-card" id="card-loan-repayment" onclick="handlePaymentTypeClick('loan-repayment', this)">
-                        <div class="payment-icon" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:white;">
-                            <i class="fas fa-hand-holding-usd"></i>
-                        </div>
-                        <h6 class="fw-bold mb-1">Loan Repayment</h6>
-                        <small class="text-muted">Process loan payment (members only)</small>
-                    </div>
-                </div>
-                <div class="col-lg-3 col-md-6 col-6">
-                    <div class="payment-type-card" id="card-direct-debit" onclick="handlePaymentTypeClick('direct-debit', this)">
-                        <div class="payment-icon" style="background:linear-gradient(135deg,#8b5cf6,#7c3aed);color:white;">
-                            <i class="fas fa-university"></i>
-                        </div>
-                        <h6 class="fw-bold mb-1">Direct Debit</h6>
-                        <small class="text-muted">Deduct charges / fees</small>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Payment Form -->
-    <div id="paymentForm" class="card fade-in" style="display:none;">
-        <div class="card-header d-flex align-items-center justify-content-between">
-            <h5 class="mb-0 fw-bold" id="formTitle">
-                <i class="fas fa-file-invoice-dollar me-2" style="color:var(--primary);"></i>Payment Details
-            </h5>
-            <button class="btn btn-sm btn-outline-secondary" onclick="resetForm()">
-                <i class="fas fa-times me-1"></i>Cancel
-            </button>
-        </div>
-        <div class="card-body">
-            <div class="row g-4">
-
-                <!-- Left Column -->
-                <div class="col-lg-8">
-
-                    <!-- Member Search -->
-                    <div class="mb-4">
-                        <label class="form-label">
-                            <i class="fas fa-search me-2"></i>Search Member or Kiddies Account
-                            <span class="text-danger">*</span>
-                        </label>
-                        <div class="autocomplete-wrapper">
-                            <input type="text" class="form-control" id="memberSearch"
-                                   placeholder="Type name, account ID, or email…"
-                                   autocomplete="off"
-                                   oninput="handleMemberSearch()"
-                                   onfocus="handleMemberSearch()">
-                            <div class="autocomplete-dropdown" id="autocompleteDropdown"></div>
-                        </div>
-                    </div>
-
-                    <!-- Member Details Card -->
-                    <div id="memberDetails" style="display:none;">
-                        <div class="member-search-result mb-4" id="memberResultCard">
-                            <div class="row align-items-center">
-                                <div class="col-md-8">
-                                    <div class="d-flex align-items-center gap-2 mb-1">
-                                        <h6 class="mb-0 fw-bold" id="memberName"></h6>
-                                        <span id="kiddiesAccountBadge" class="badge"
-                                              style="background:linear-gradient(135deg,#ec4899,#db2777);color:white;display:none;">
-                                            <i class="fas fa-baby me-1"></i>Kiddies
-                                        </span>
-                                    </div>
-                                    <small class="text-muted d-block">
-                                        <span id="memberID"></span> &bull; <span id="memberEmail"></span>
-                                    </small>
-                                    <div id="kiddiesParentInfo" style="display:none;" class="kiddies-info-panel">
-                                        <i class="fas fa-user-friends fa-fw"></i>
-                                        <span>Parent: <strong id="kiddiesParentName">—</strong>
-                                              &bull; ID: <strong id="kiddiesParentID">—</strong></span>
-                                    </div>
-                                    <div class="mt-2">
-                                        <span class="badge bg-success me-2">
-                                            <i class="fas fa-wallet me-1"></i>Balance: ₦<span id="memberBalance">0</span>
-                                        </span>
-                                        <span class="badge bg-warning text-dark" id="loanBadge" style="display:none;">
-                                            <i class="fas fa-hand-holding-usd me-1"></i>Active loan
-                                        </span>
-                                    </div>
-                                </div>
-                                <div class="col-md-4 text-md-end mt-2 mt-md-0">
-                                    <button class="btn btn-sm btn-outline-danger" onclick="clearMember()">
-                                        <i class="fas fa-times me-1"></i>Clear
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Kiddies + loan-repayment warning -->
-                        <div id="kiddiesLoanWarning"
-                             class="alert alert-warning d-flex align-items-center gap-2 mb-3"
-                             style="display:none!important;font-size:.88rem;">
-                            <i class="fas fa-exclamation-triangle flex-shrink-0"></i>
-                            Kiddies accounts do not support loan repayment. Please select a different payment type.
-                        </div>
-
-                        <!-- Amount -->
-                        <div class="mb-3">
-                            <label class="form-label">
-                                <i class="fas fa-money-bill-wave me-2"></i>Amount (₦)
-                                <span class="text-danger">*</span>
-                            </label>
-                            <input type="number" class="form-control" id="paymentAmount"
-                                   placeholder="Enter amount" min="1" step="0.01"
-                                   oninput="calculateTotal()">
-                        </div>
-
-                        <!-- Loan Selection -->
-                        <div id="loanSelection" style="display:none;" class="mb-3">
-                            <label class="form-label">
-                                <i class="fas fa-file-contract me-2"></i>Select Loan
-                                <span class="text-danger">*</span>
-                            </label>
-                            <select id="loanSelect" class="form-select" onchange="updateLoanDetails()">
-                                <option value="">— Select a loan —</option>
-                            </select>
-                            <div id="loanDetailsBox" class="mt-2 p-3 rounded-3 d-none"
-                                 style="background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.3);">
-                                <div class="row g-2 text-sm">
-                                    <div class="col-6">
-                                        <small class="text-muted d-block">Total Repayable</small>
-                                        <strong>₦<span id="loanTotalRepay">0</span></strong>
-                                    </div>
-                                    <div class="col-6">
-                                        <small class="text-muted d-block">Balance Remaining</small>
-                                        <strong class="text-danger">₦<span id="loanBalanceRemaining">0</span></strong>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Charge Type -->
-                        <div id="chargeTypeDiv" style="display:none;" class="mb-3">
-                            <label class="form-label">
-                                <i class="fas fa-tags me-2"></i>Charge Type
-                                <span class="text-danger">*</span>
-                            </label>
-                            <select class="form-select" id="chargeSelect">
-                                <option value="">— Select charge type —</option>
-                                <option value="admin-fee">Administrative Fee</option>
-                                <option value="penalty">Late Payment Penalty</option>
-                                <option value="service">Service Charge</option>
-                                <option value="other">Other</option>
-                            </select>
-                        </div>
-
-                        <!-- Payment Method -->
-                        <div class="mb-3">
-                            <label class="form-label">
-                                <i class="fas fa-credit-card me-2"></i>Payment Method
-                            </label>
-                            <select class="form-select" id="paymentMethod">
-                                <option value="cash">Cash</option>
-                                <option value="bank-transfer">Bank Transfer</option>
-                                <option value="pos">POS</option>
-                                <option value="online">Online Payment</option>
-                                <option value="cheque">Cheque</option>
-                            </select>
-                        </div>
-
-                        <!-- Reference Number -->
-                        <div class="mb-3">
-                            <label class="form-label">
-                                <i class="fas fa-hashtag me-2"></i>Reference Number
-                                <span class="text-danger">*</span>
-                            </label>
-                            <input type="text"
-                                   class="form-control"
-                                   id="referenceNumber"
-                                   placeholder="Enter bank / receipt reference number"
-                                   oninput="updateSubmitButton()">
-                            <div class="ref-required-notice mt-2">
-                                <i class="fas fa-exclamation-triangle fa-fw"></i>
-                                <span>
-                                    A reference number is <strong>required</strong> before this transaction
-                                    can be submitted or approved. Enter the bank receipt or transfer reference
-                                    provided by the member.
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- Notes -->
-                        <div class="mb-4">
-                            <label class="form-label">
-                                <i class="fas fa-comment me-2"></i>Notes / Description
-                            </label>
-                            <textarea class="form-control" id="paymentNotes" rows="3"
-                                      placeholder="Add any additional notes or context for this transaction"></textarea>
-                        </div>
-
-                        <!-- Approver Selection -->
-                        <div class="mb-3" id="approverSection">
-                            <label class="form-label d-flex justify-content-between align-items-center flex-wrap gap-2">
-                                <span>
-                                    <i class="fas fa-user-check me-2"></i>Select Approvers
-                                    <span class="text-danger">*</span>
-                                </span>
-                                <span id="approverCountBadge" class="approval-count-badge insufficient">
-                                    <i class="fas fa-exclamation-circle" id="approverCountIcon"></i>
-                                    <span id="approverCountText">0 / 3 selected</span>
-                                </span>
-                            </label>
-                            <p class="text-muted mb-2" style="font-size:.85rem;">
-                                Choose exactly 3 officers with non-member roles to approve this transaction.
-                            </p>
-
-                            <div class="approver-locked-notice" id="approverLockedNotice" style="display:none;">
-                                <i class="fas fa-lock fa-fw"></i>
-                                <span>
-                                    You don't have the permission to <strong>Authorize transactions</strong>
-                                    and cannot assign approvers or submit transactions.
-                                </span>
-                            </div>
-
-                            <div class="approver-selector" id="approverList">
-                                <% if (!availableApprovers || availableApprovers.length === 0) { %>
-                                <div class="text-center text-muted py-4">
-                                    <i class="fas fa-users-slash fa-2x mb-2 d-block opacity-50"></i>
-                                    No eligible approvers found. Ensure other users have non-member roles.
-                                </div>
-                                <% } else { %>
-                                <% availableApprovers.forEach(function(approver) {
-                                    const initials = (
-                                        ((approver.firstName || '')[0] || '') +
-                                        ((approver.lastName  || '')[0] || '')
-                                    ).toUpperCase();
-                                %>
-                                <label class="approver-item" data-id="<%= approver._id %>">
-                                    <input type="checkbox"
-                                           value="<%= approver._id %>"
-                                           data-name="<%= approver.firstName %> <%= approver.lastName %>"
-                                           onchange="handleApproverToggle(this)">
-                                    <div class="approver-avatar"><%= initials %></div>
-                                    <div class="approver-info">
-                                        <div class="approver-name"><%= approver.firstName %> <%= approver.lastName %></div>
-                                        <div class="approver-role">
-                                            <%= approver.role ? approver.role.name : 'Officer' %>
-                                            &middot; <%= approver.email %>
-                                        </div>
-                                    </div>
-                                    <i class="fas fa-check-circle approver-check"></i>
-                                </label>
-                                <% }) %>
-                                <% } %>
-                            </div>
-                        </div>
-
-                    </div><!-- /memberDetails -->
-                </div><!-- /col-lg-8 -->
-
-                <!-- Right Column: Summary -->
-                <div class="col-lg-4">
-                    <div class="card" style="position:sticky;top:90px;">
-                        <div class="card-header">
-                            <h6 class="mb-0 fw-bold"><i class="fas fa-receipt me-2"></i>Payment Summary</h6>
-                        </div>
-                        <div class="card-body">
-                            <div id="summaryPlaceholder" class="text-center text-muted py-5">
-                                <i class="fas fa-calculator fa-3x mb-3 d-block opacity-25"></i>
-                                <p class="mb-0 small">Select a member and enter an amount to see the summary</p>
-                            </div>
-
-                            <div id="summaryDetails" style="display:none;">
-                                <div class="payment-summary">
-                                    <div class="summary-row">
-                                        <span class="text-muted">Payment Type:</span>
-                                        <span class="fw-semibold" id="summaryType">—</span>
-                                    </div>
-                                    <div class="summary-row" id="summaryMemberTypeRow" style="display:none;">
-                                        <span class="text-muted">Account Type:</span>
-                                        <span class="fw-semibold" id="summaryMemberTypeLabel" style="color:#db2777;">Kiddies Account</span>
-                                    </div>
-                                    <div class="summary-row">
-                                        <span class="text-muted">Amount:</span>
-                                        <span class="fw-bold">₦<span id="summaryAmount">0</span></span>
-                                    </div>
-                                    <div class="summary-row" id="chargeRow" style="display:none;">
-                                        <span class="text-muted">Processing Fee:</span>
-                                        <span class="fw-bold text-danger">₦<span id="summaryCharge">0</span></span>
-                                    </div>
-                                    <div class="summary-row">
-                                        <span>Total:</span>
-                                        <span class="fw-bold text-success">₦<span id="summaryTotal">0</span></span>
-                                    </div>
-                                </div>
-
-                                <div class="mt-3 p-3 rounded-3"
-                                     style="background:rgba(30,58,138,.03);border:1px solid rgba(30,58,138,.1);">
-                                    <div class="d-flex justify-content-between mb-2">
-                                        <small class="text-muted">Current Balance</small>
-                                        <strong>₦<span id="summaryCurrentBalance">0</span></strong>
-                                    </div>
-                                    <div class="d-flex justify-content-between">
-                                        <small class="text-muted">Balance After</small>
-                                        <strong class="text-primary">₦<span id="summaryNewBalance">0</span></strong>
-                                    </div>
-                                </div>
-
-                                <div class="mt-3 p-3 rounded-3" id="summaryRefPanel"
-                                     style="background:rgba(239,68,68,.05);border:1px solid rgba(239,68,68,.2);">
-                                    <small class="d-block mb-1 fw-semibold" style="color:#dc2626;">
-                                        <i class="fas fa-hashtag me-1"></i>Reference
-                                    </small>
-                                    <div id="summaryRefValue" class="fst-italic" style="color:#94a3b8;font-size:.85rem;">
-                                        Not entered yet
-                                    </div>
-                                </div>
-
-                                <div class="mt-3 p-3 rounded-3"
-                                     style="background:rgba(30,58,138,.03);border:1px solid rgba(30,58,138,.1);">
-                                    <small class="text-muted d-block mb-2 fw-semibold">
-                                        <i class="fas fa-user-check me-1"></i>Selected Approvers
-                                    </small>
-                                    <div id="sidebarApproverList">
-                                        <small class="text-muted fst-italic">None selected yet</small>
-                                    </div>
-                                </div>
-
-                                <button class="btn btn-primary w-100 mt-4" id="submitBtn"
-                                        onclick="submitForApproval()" disabled>
-                                    <i class="fas fa-paper-plane me-2"></i>Submit for Approval
-                                </button>
-                                <small class="text-muted d-block text-center mt-2">
-                                    <i class="fas fa-lock me-1"></i>Requires reference + 3 approvals before processing
-                                </small>
-                            </div>
-                        </div>
-                    </div>
-                </div><!-- /col-lg-4 -->
-
-            </div>
-        </div>
-    </div><!-- /paymentForm -->
-
-    <!-- Recent Transactions Table -->
-    <div class="card mt-4">
-        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <h5 class="mb-0 fw-bold">
-                <i class="fas fa-history me-2" style="color:var(--primary);"></i>Recent Transactions
-            </h5>
-            <div class="d-flex gap-2 align-items-center">
-                <select class="form-select form-select-sm" id="filterStatus" onchange="filterTable()" style="width:auto;">
-                    <option value="">All Statuses</option>
-                    <option value="successful">Successful</option>
-                    <option value="pending">Pending</option>
-                    <option value="rejected">Rejected</option>
-                </select>
-                <div class="dropdown">
-                    <button class="btn btn-sm btn-outline-primary dropdown-toggle"
-                            data-bs-toggle="dropdown" aria-expanded="false">
-                        <i class="fas fa-download me-1"></i>Export
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow-sm"
-                        style="border:2px solid rgba(30,58,138,.1);border-radius:12px;min-width:220px;">
-                        <li>
-                            <a class="dropdown-item py-2" href="#" onclick="exportTransactions(); return false;">
-                                <i class="fas fa-file-csv me-2 text-success"></i>
-                                <span class="fw-semibold">Export as CSV</span>
-                                <small class="d-block text-muted ps-4" style="font-size:.72rem;">Excel-compatible spreadsheet</small>
-                            </a>
-                        </li>
-                        <li><hr class="dropdown-divider my-1"></li>
-                        <li>
-                            <a class="dropdown-item py-2" href="#" onclick="exportTransactionsPDF(); return false;">
-                                <i class="fas fa-file-pdf me-2 text-danger"></i>
-                                <span class="fw-semibold">Export as PDF</span>
-                                <small class="d-block text-muted ps-4" style="font-size:.72rem;">Printable branded report</small>
-                            </a>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0" id="transactionsTable">
-                    <thead>
-                        <tr>
-                            <th>Date / Time</th>
-                            <th>Member</th>
-                            <th>Type</th>
-                            <th>Amount</th>
-                            <th>Method</th>
-                            <th>Status</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="transactionTableBody">
-                        <% if (!adminPayments || adminPayments.length === 0) { %>
-                        <tr id="emptyRow">
-                            <td colspan="7" class="text-center text-muted py-5">
-                                <i class="fas fa-inbox fa-2x d-block mb-2 opacity-25"></i>
-                                No transactions yet
-                            </td>
-                        </tr>
-                        <% } else {
-                            const typesMap = {
-                                'deposit':        { label: 'Deposit',        cls: 'success', sign: '+' },
-                                'withdrawal':     { label: 'Withdrawal',     cls: 'danger',  sign: '-' },
-                                'loan-repayment': { label: 'Loan Repayment', cls: 'warning', sign: ''  },
-                                'direct-debit':   { label: 'Direct Debit',   cls: 'info',    sign: '-' }
-                            };
-                            const statusMap = { successful: 'success', pending: 'warning', rejected: 'danger' };
-                            adminPayments.forEach(function(txn) {
-                                const d          = new Date(txn.createdAt);
-                                const type       = typesMap[txn.paymentType] || { label: txn.paymentType, cls: 'secondary', sign: '' };
-                                const isKiddies  = txn.memberType === 'kiddies' || !!txn.kiddiesMember;
-                                const memberName = isKiddies
-                                    ? (txn.kiddiesMember ? (txn.kiddiesMember.childFirstName + ' ' + txn.kiddiesMember.childLastName) : 'Kiddies Account')
-                                    : (txn.member ? (txn.member.firstName + ' ' + txn.member.lastName) : 'Deleted Member');
-                                const membershipID = isKiddies
-                                    ? (txn.kiddiesMember?.accountID || 'N/A')
-                                    : (txn.member?.membershipID || 'N/A');
-                                const processedBy = txn.admin ? (txn.admin.firstName + ' ' + txn.admin.lastName) : 'System';
-                                const txnStatus    = txn.status || 'successful';
-                                const txnStatusCls = statusMap[txnStatus] || 'secondary';
-                                const approverNames = (txn.selectedApprovers || [])
-                                    .filter(function(a) { return a && a.firstName; })
-                                    .map(function(a) { return a.firstName + ' ' + a.lastName; })
-                                    .join(' | ');
-                                const approvalDetail = (txn.approvals || [])
-                                    .map(function(ap) {
-                                        const approver = (txn.selectedApprovers || []).find(function(u) {
-                                            return u && String(u._id) === String(ap.user?._id || ap.user);
-                                        });
-                                        const name = approver
-                                            ? (approver.firstName + ' ' + approver.lastName)
-                                            : (ap.user?.firstName ? ap.user.firstName + ' ' + ap.user.lastName : 'Unknown');
-                                        const when = new Date(ap.respondedAt).toLocaleString('en-US', { month:'short', day:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit' });
-                                        return name + ' (' + ap.action + ' — ' + when + ')';
-                                    })
-                                    .join(' | ');
-                                const txnData = {
-                                    id:             txn._id.toString(),
-                                    date:           d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }),
-                                    time:           d.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' }),
-                                    dateRaw:        d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'),
-                                    timeRaw:        d.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit', hour12: true }),
-                                    type:           type.label,
-                                    typeClass:      type.cls,
-                                    status:         txnStatus,
-                                    statusClass:    txnStatusCls,
-                                    reference:      txn.reference || 'N/A',
-                                    memberName:     memberName,
-                                    memberId:       membershipID,
-                                    memberEmail:    isKiddies ? (txn.kiddiesMember?.parent?.email || 'N/A') : (txn.member?.email || 'N/A'),
-                                    memberPhone:    isKiddies ? (txn.kiddiesMember?.parent?.phone || 'N/A') : (txn.member?.phone || 'N/A'),
-                                    isKiddies:      isKiddies,
-                                    amount:         txn.amount,
-                                    method:         txn.paymentMethod.replace(/-/g,' ').toUpperCase(),
-                                    fee:            txn.chargeAmount || 0,
-                                    balanceBefore:  txn.balanceBefore,
-                                    balanceAfter:   txn.balanceAfter,
-                                    processedBy:    processedBy,
-                                    notes:          txn.notes || 'No additional notes',
-                                    approverNames:  approverNames  || 'N/A',
-                                    approvalDetail: approvalDetail || 'N/A',
-                                    finalizedAt:    txn.finalizedAt
-                                        ? new Date(txn.finalizedAt).toLocaleString('en-US', { month:'short', day:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit' })
-                                        : 'N/A',
-                                };
-                        %>
-                        <tr data-status="<%= txnStatus %>"
-                            data-txn='<%- JSON.stringify(txnData) %>'
-                            class="<%= isKiddies ? 'kiddies-row' : '' %>">
-                            <td data-label="Date/Time">
-                                <small class="fw-semibold d-block"><%= d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }) %></small>
-                                <small class="text-muted"><%= d.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' }) %></small>
-                            </td>
-                            <td data-label="Member">
-                                <div class="fw-semibold d-flex align-items-center gap-1">
-                                    <%= memberName %>
-                                    <% if (isKiddies) { %>
-                                    <span class="badge" style="background:rgba(236,72,153,.15);color:#db2777;font-size:.65rem;border:1px solid rgba(236,72,153,.3);">
-                                        <i class="fas fa-baby me-1"></i>Kiddies
-                                    </span>
-                                    <% } %>
-                                </div>
-                                <small class="text-muted"><%= membershipID %></small>
-                            </td>
-                            <td data-label="Type"><span class="badge bg-<%= type.cls %>"><%= type.label %></span></td>
-                            <td data-label="Amount" class="fw-bold text-<%= type.cls %>">
-                                <%= type.sign %>₦<%= txn.amount.toLocaleString() %>
-                            </td>
-                            <td data-label="Method"><small><%= txn.paymentMethod.replace(/-/g,' ').toUpperCase() %></small></td>
-                            <td data-label="Status">
-                                <span class="badge bg-<%= txnStatusCls %>">
-                                    <%= txnStatus.charAt(0).toUpperCase() + txnStatus.slice(1) %>
-                                </span>
-                            </td>
-                            <td data-label="Actions">
-                                <button class="btn btn-sm btn-outline-primary" title="View details"
-                                        onclick='viewTransactionDetails(<%- JSON.stringify(txnData) %>)'>
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                            </td>
-                        </tr>
-                        <% }); } %>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-</div><!-- /main-content -->
-
-<div class="powered-by">Powered by <strong style="color:var(--primary);">JESZ LIMITED</strong></div>
-
-<!-- NOTIFICATION MODAL -->
-<div class="modal fade" id="notifyModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width:420px;">
-        <div class="modal-content border-0" style="border-radius:20px;overflow:hidden;">
-            <div class="modal-body p-4 text-center">
-                <div class="notify-icon-wrap" id="notifyIconWrap"><i id="notifyIconEl" class="fas fa-info-circle"></i></div>
-                <div class="notify-title" id="notifyTitle">Info</div>
-                <div class="notify-message" id="notifyMessage"></div>
-                <div class="notify-footer" id="notifyFooter">
-                    <button class="notify-btn-ok info" id="notifyOkBtn" onclick="notifyClose()">OK</button>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- UNAUTHORIZED MODAL -->
-<div class="modal fade" id="unauthorizedModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header" style="background:linear-gradient(135deg,#7f1d1d 0%,#ef4444 100%);">
-                <h5 class="modal-title text-white"><i class="fas fa-shield-alt me-2"></i>Access Denied</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body text-center py-4">
-                <i class="fas fa-lock fa-3x text-danger mb-3 d-block"></i>
-                <p id="unauthorizedMessage" class="mb-0 text-secondary">You do not have permission to perform this action.</p>
-            </div>
-            <div class="modal-footer justify-content-center border-0 pt-0">
-                <button class="btn btn-danger px-5" data-bs-dismiss="modal">Understood</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- SUBMISSION SUCCESS MODAL -->
-<div class="modal fade" id="successModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header bg-warning text-dark">
-                <h5 class="modal-title"><i class="fas fa-clock me-2"></i>Transaction Submitted</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body text-center py-4">
-                <i class="fas fa-hourglass-half fa-5x text-warning mb-3 d-block"></i>
-                <h4 class="mb-2">Awaiting Approval</h4>
-                <p class="text-muted mb-3">Your transaction has been submitted and is now pending review. All selected approvers have been notified.</p>
-                <div class="p-3 rounded-3" style="background:#fffbeb;border:1px solid #fde68a;">
-                    <small class="fw-semibold d-block mb-1" style="color:#92400e;">Approval Reference</small>
-                    <strong id="approvalIdDisplay" style="font-family:monospace;font-size:.95rem;color:#92400e;word-break:break-all;"></strong>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <a href="/admin/transaction-approvals" class="btn btn-outline-primary">
-                    <i class="fas fa-tasks me-1"></i>View All Approvals
-                </a>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" onclick="resetForm()">
-                    Close &amp; New Transaction
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- TRANSACTION DETAILS MODAL -->
-<div class="modal fade" id="transactionDetailsModal" tabindex="-1">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header" style="background:linear-gradient(135deg,#1e3a8a 0%,#3b82f6 100%);color:white;">
-                <h5 class="modal-title"><i class="fas fa-file-invoice me-2"></i>Transaction Details</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <div class="card h-100" style="background:rgba(30,58,138,.02);border:2px solid rgba(30,58,138,.1);">
-                            <div class="card-body">
-                                <h6 class="fw-bold mb-3" style="color:var(--primary);"><i class="fas fa-info-circle me-2"></i>Transaction Information</h6>
-                                <div class="mb-2"><small class="text-muted d-block">Transaction ID</small><strong id="detailTxnId" class="text-break">—</strong></div>
-                                <div class="mb-2"><small class="text-muted d-block">Date &amp; Time</small><strong id="detailDateTime">—</strong></div>
-                                <div class="mb-2"><small class="text-muted d-block">Type</small><span id="detailType" class="badge bg-secondary">—</span></div>
-                                <div class="mb-2"><small class="text-muted d-block">Status</small><span id="detailStatus" class="badge bg-success">—</span></div>
-                                <div><small class="text-muted d-block">Reference</small><strong id="detailReference">—</strong></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="card h-100" style="background:rgba(16,185,129,.02);border:2px solid rgba(16,185,129,.1);">
-                            <div class="card-body">
-                                <h6 class="fw-bold mb-3" style="color:var(--success);">
-                                    <i class="fas fa-user me-2"></i>Member Information
-                                    <span id="detailKiddiesBadge" class="badge ms-1"
-                                          style="background:rgba(236,72,153,.15);color:#db2777;border:1px solid rgba(236,72,153,.3);font-size:.65rem;display:none;">
-                                        <i class="fas fa-baby me-1"></i>Kiddies
-                                    </span>
-                                </h6>
-                                <div class="mb-2"><small class="text-muted d-block">Full Name</small><strong id="detailMemberName">—</strong></div>
-                                <div class="mb-2"><small class="text-muted d-block">Member / Account ID</small><strong id="detailMemberId">—</strong></div>
-                                <div class="mb-2"><small class="text-muted d-block">Email</small><strong id="detailMemberEmail">—</strong></div>
-                                <div><small class="text-muted d-block">Phone</small><strong id="detailMemberPhone">—</strong></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-12">
-                        <div class="card" style="background:rgba(245,158,11,.02);border:2px solid rgba(245,158,11,.1);">
-                            <div class="card-body">
-                                <h6 class="fw-bold mb-3" style="color:var(--warning);"><i class="fas fa-money-bill-wave me-2"></i>Payment Details</h6>
-                                <div class="row g-3">
-                                    <div class="col-md-4"><small class="text-muted d-block">Amount</small><h4 class="mb-0 fw-bold text-success" id="detailAmount">—</h4></div>
-                                    <div class="col-md-4"><small class="text-muted d-block">Method</small><strong id="detailMethod">—</strong></div>
-                                    <div class="col-md-4"><small class="text-muted d-block">Processing Fee</small><strong id="detailFee">—</strong></div>
-                                </div>
-                                <hr class="my-3">
-                                <div class="row g-3">
-                                    <div class="col-md-6"><small class="text-muted d-block">Balance Before</small><strong id="detailBalanceBefore">—</strong></div>
-                                    <div class="col-md-6"><small class="text-muted d-block">Balance After</small><strong id="detailBalanceAfter" style="color:var(--success);">—</strong></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-12">
-                        <div class="card" style="border:2px solid rgba(30,58,138,.08);">
-                            <div class="card-body">
-                                <h6 class="fw-bold mb-3" style="color:var(--primary);"><i class="fas fa-comment-alt me-2"></i>Additional Information</h6>
-                                <div class="mb-2"><small class="text-muted d-block">Processed By</small><strong id="detailProcessedBy">—</strong></div>
-                                <div class="mb-2"><small class="text-muted d-block">Approvers</small><p class="mb-0 text-secondary" id="detailApprovers">—</p></div>
-                                <div><small class="text-muted d-block">Notes</small><p class="mb-0 text-secondary" id="detailNotes">—</p></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline-primary" onclick="printReceipt()">
-                    <i class="fas fa-print me-2"></i>Print Receipt
-                </button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                    <i class="fas fa-times me-1"></i>Close
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- HIDDEN PRINTABLE RECEIPT -->
-<div id="printReceipt" style="display:none;">
-    <div class="receipt-container">
-        <div class="receipt-header">
-            <div class="receipt-logo">C</div>
-            <div class="receipt-title">CLUB DE STARS</div>
-            <div class="receipt-subtitle">Official Payment Receipt</div>
-            <div class="receipt-subtitle mt-2">
-                123 Business Avenue, Port Harcourt, Rivers State, Nigeria<br>
-                +234 800 123 4567 &bull; info@clubdestars.com
-            </div>
-        </div>
-        <div class="receipt-section">
-            <div class="receipt-section-title">TRANSACTION INFORMATION</div>
-            <div class="receipt-row"><span class="receipt-label">Transaction ID:</span><span class="receipt-value" id="printTxnId">—</span></div>
-            <div class="receipt-row"><span class="receipt-label">Date &amp; Time:</span><span class="receipt-value" id="printDateTime">—</span></div>
-            <div class="receipt-row"><span class="receipt-label">Type:</span><span class="receipt-value" id="printType">—</span></div>
-            <div class="receipt-row"><span class="receipt-label">Status:</span><span class="receipt-value" id="printStatus">—</span></div>
-            <div class="receipt-row"><span class="receipt-label">Reference:</span><span class="receipt-value" id="printReference">—</span></div>
-        </div>
-        <div class="receipt-section">
-            <div class="receipt-section-title">ACCOUNT HOLDER INFORMATION</div>
-            <div class="receipt-row"><span class="receipt-label">Name:</span><span class="receipt-value" id="printMemberName">—</span></div>
-            <div class="receipt-row"><span class="receipt-label">Account ID:</span><span class="receipt-value" id="printMemberId">—</span></div>
-            <div class="receipt-row"><span class="receipt-label">Account Type:</span><span class="receipt-value" id="printAccountType">—</span></div>
-            <div class="receipt-row"><span class="receipt-label">Email:</span><span class="receipt-value" id="printMemberEmail">—</span></div>
-            <div class="receipt-row"><span class="receipt-label">Phone:</span><span class="receipt-value" id="printMemberPhone">—</span></div>
-        </div>
-        <div class="receipt-amount">
-            <div class="receipt-amount-label">TRANSACTION AMOUNT</div>
-            <div class="receipt-amount-value" id="printAmount">₦0.00</div>
-        </div>
-        <div class="receipt-section">
-            <div class="receipt-section-title">PAYMENT DETAILS</div>
-            <div class="receipt-row"><span class="receipt-label">Payment Method:</span><span class="receipt-value" id="printMethod">—</span></div>
-            <div class="receipt-row"><span class="receipt-label">Processing Fee:</span><span class="receipt-value" id="printFee">₦0.00</span></div>
-            <div class="receipt-row"><span class="receipt-label">Balance Before:</span><span class="receipt-value" id="printBalanceBefore">—</span></div>
-            <div class="receipt-row"><span class="receipt-label">Balance After:</span><span class="receipt-value" id="printBalanceAfter">—</span></div>
-        </div>
-        <div class="receipt-section">
-            <div class="receipt-section-title">APPROVAL INFORMATION</div>
-            <div class="receipt-row"><span class="receipt-label">Processed By:</span><span class="receipt-value" id="printProcessedBy">—</span></div>
-            <div class="receipt-row"><span class="receipt-label">Approvers:</span><span class="receipt-value" id="printApprovers">—</span></div>
-            <div class="receipt-row"><span class="receipt-label">Finalized At:</span><span class="receipt-value" id="printFinalizedAt">—</span></div>
-        </div>
-        <div class="receipt-section">
-            <div class="receipt-section-title">ADDITIONAL INFORMATION</div>
-            <div class="receipt-row"><span class="receipt-label">Notes:</span><span class="receipt-value" id="printNotes">—</span></div>
-        </div>
-        <div class="receipt-footer">
-            <div class="receipt-stamp">VERIFIED &amp; COMPLETED</div>
-            <p style="font-size:.8rem;color:#64748b;margin-top:1rem;">
-                This is a computer-generated receipt and does not require a signature.<br>
-                For inquiries contact: support@clubdestars.com
-            </p>
-            <p style="font-size:.7rem;color:#94a3b8;margin-top:.5rem;">
-                Generated on: <span id="printGeneratedDate">—</span><br>
-                Powered by <strong>JESZ LIMITED</strong>
-            </p>
-        </div>
-    </div>
-</div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
 <script>
 'use strict';
+(function(){ try{ const s=localStorage.getItem('cds-theme'); if(s) document.documentElement.setAttribute('data-theme',s); }catch(e){} })();
+function toggleTheme(){const r=document.documentElement;const c=r.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');const n=c==='dark'?'light':'dark';r.setAttribute('data-theme',n);try{localStorage.setItem('cds-theme',n);}catch(e){}}
+function toggleSidebar(){const o=document.getElementById('sidebar').classList.toggle('open');document.getElementById('sbOverlay').classList.toggle('show',o);document.body.style.overflow=o?'hidden':'';}
+function closeSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('sbOverlay').classList.remove('show');document.body.style.overflow='';}
 
-/* ════ PERMISSIONS ════ */
 const PERMISSIONS = {
-    processDeposits:       <%- JSON.stringify(!!admin.role?.permissions?.some(p => p.name === 'process_deposits'))      %>,
-    authorizeTransactions: <%- JSON.stringify(!!admin.role?.permissions?.some(p => p.name === 'authorize_transactions')) %>,
+  processDeposits: <%- JSON.stringify(!!admin.role?.permissions?.some(p => p.name === 'process_deposits')) %>,
+  authorizeTransactions: <%- JSON.stringify(!!admin.role?.permissions?.some(p => p.name === 'authorize_transactions')) %>
 };
+const $ = id => document.getElementById(id);
+const fmtN = n => Number(n||0).toLocaleString();
+function escHtml(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function openM(id){$(id).classList.add('show');document.body.style.overflow='hidden';}
+function closeM(id){$(id).classList.remove('show');if(!$('sidebar').classList.contains('open')&&!document.querySelector('.mo.show'))document.body.style.overflow='';}
+document.querySelectorAll('.mo').forEach(m=>m.addEventListener('click',e=>{if(e.target===m&&m.id!=='notifyModal')closeM(m.id);}));
 
-/* ════ NOTIFICATION MODAL ════ */
-let _notifyResolve = null;
-function showNotify({ type='info', title='', message='', confirmLabel='OK', cancelLabel=null } = {}) {
-    return new Promise(resolve => {
-        _notifyResolve = resolve;
-        const iconMap = { success:{icon:'fa-check-circle',label:title||'Success'}, error:{icon:'fa-times-circle',label:title||'Error'}, warning:{icon:'fa-exclamation-triangle',label:title||'Warning'}, info:{icon:'fa-info-circle',label:title||'Info'} };
-        const cfg = iconMap[type] ?? iconMap.info;
-        document.getElementById('notifyIconWrap').className = `notify-icon-wrap ${type}`;
-        document.getElementById('notifyIconEl').className   = `fas ${cfg.icon}`;
-        const titleEl = document.getElementById('notifyTitle');
-        titleEl.className=`notify-title ${type}`; titleEl.textContent=cfg.label;
-        document.getElementById('notifyMessage').textContent=message;
-        const okBtn=document.getElementById('notifyOkBtn');
-        okBtn.className=`notify-btn-ok ${type}`; okBtn.textContent=confirmLabel;
-        document.getElementById('notifyCancelBtn')?.remove();
-        if (cancelLabel) {
-            const cb=document.createElement('button'); cb.className='notify-btn-cancel'; cb.id='notifyCancelBtn';
-            cb.textContent=cancelLabel; cb.onclick=notifyCancel;
-            document.getElementById('notifyFooter').insertBefore(cb,okBtn);
-        }
-        new bootstrap.Modal(document.getElementById('notifyModal'),{backdrop:'static',keyboard:false}).show();
-    });
+/* Notify / confirm */
+let _res=null;
+function showNotify({type='info',title='',message='',confirmLabel='OK',cancelLabel=null}={}){
+  return new Promise(resolve=>{
+    _res=resolve;
+    const icons={success:['fa-circle-check','Success'],error:['fa-circle-xmark','Error'],warning:['fa-triangle-exclamation','Warning'],info:['fa-circle-info','Info']};
+    const c=icons[type]||icons.info;
+    $('notifyIconWrap').className='mi '+type; $('notifyIconEl').className='fa-solid '+c[0];
+    $('notifyTitle').textContent=title||c[1]; $('notifyMessage').textContent=message;
+    $('notifyOkBtn').textContent=confirmLabel;
+    $('notifyCancelBtn')?.remove();
+    if(cancelLabel){const b=document.createElement('button');b.className='btn btn-o';b.id='notifyCancelBtn';b.textContent=cancelLabel;b.onclick=()=>notifyClose(false);$('notifyFooter').insertBefore(b,$('notifyOkBtn'));}
+    openM('notifyModal');
+  });
 }
-function notifyClose()  { bootstrap.Modal.getInstance(document.getElementById('notifyModal'))?.hide(); if(_notifyResolve){_notifyResolve(true);_notifyResolve=null;} }
-function notifyCancel() { bootstrap.Modal.getInstance(document.getElementById('notifyModal'))?.hide(); if(_notifyResolve){_notifyResolve(false);_notifyResolve=null;} }
+function notifyClose(v){closeM('notifyModal');if(_res){_res(v);_res=null;}}
 
-/* ════ UNAUTHORIZED MODAL ════ */
-const UNAUTH_MESSAGES = {
-    auth:                   'Your session has expired. Please log in again.',
-    permission:             "You don't have permission to perform this action.",
-    inactive:               'Your admin role is currently inactive. Contact a super-admin.',
-    norole:                 'No role is assigned to your account. Contact a super-admin.',
-    member:                 'Member accounts are not permitted to perform admin actions.',
-    process_deposits:       "You don't have the permission to Authorize transaction\nand cannot assign approvers or submit transactions.",
-    authorize_transactions: 'You need the authorize_transactions permission to assign approvers.',
-};
-function showUnauthorized(reason='permission', onClose=null) {
-    document.getElementById('unauthorizedMessage').textContent = UNAUTH_MESSAGES[reason] ?? UNAUTH_MESSAGES.permission;
-    const modalEl = document.getElementById('unauthorizedModal');
-    if (onClose) modalEl.addEventListener('hidden.bs.modal', function h(){ modalEl.removeEventListener('hidden.bs.modal',h); onClose(); });
-    new bootstrap.Modal(modalEl).show();
+const UNAUTH={auth:'Your session has expired. Please log in again.',permission:"You don't have permission to perform this action.",inactive:'Your admin role is currently inactive. Contact a super-admin.',norole:'No role is assigned to your account. Contact a super-admin.',member:'Member accounts cannot perform admin actions.',process_deposits:"You don't have permission to process payments\nand cannot assign approvers or submit transactions.",authorize_transactions:'You need the authorize_transactions permission to assign approvers.'};
+function showUnauthorized(reason='permission',after=null){showNotify({type:'error',title:'Access Denied',message:UNAUTH[reason]||UNAUTH.permission}).then(()=>{if(after)after();});}
+
+async function permFetch(url,options={}){
+  const headers={'X-Requested-With':'XMLHttpRequest',...(options.headers||{})};
+  let res;
+  try{res=await fetch(url,{...options,headers});}
+  catch(e){await showNotify({type:'error',title:'Network Error',message:'Could not reach the server. Check your connection and try again.'});return {ok:false};}
+  if(res.status===401){showUnauthorized('auth',()=>{window.location.href='/login';});return {ok:false};}
+  if(res.status===403){let d={};try{d=await res.json();}catch(_){}showUnauthorized(d.reason||'permission');return {ok:false};}
+  let data;try{data=await res.json();}catch(_){data={};}
+  return {ok:res.ok,status:res.status,data};
 }
 
-/* ════ PERMISSION-AWARE FETCH ════ */
-async function permFetch(url, options={}, sourceModalEl=null) {
-    const headers={'X-Requested-With':'XMLHttpRequest',...(options.headers||{})};
-    let res;
-    try { res=await fetch(url,{...options,headers}); }
-    catch(networkErr) { await showNotify({type:'error',title:'Network Error',message:'Could not reach the server. Check your connection and try again.'}); return {ok:false}; }
-    const hideSource=()=>{ if(sourceModalEl) bootstrap.Modal.getInstance(sourceModalEl)?.hide(); };
-    if (res.status===401) {
-        hideSource();
-        const doRedirect=()=>showUnauthorized('auth',()=>setTimeout(()=>{window.location.href='/login';},800));
-        if(sourceModalEl) sourceModalEl.addEventListener('hidden.bs.modal',function h(){sourceModalEl.removeEventListener('hidden.bs.modal',h);doRedirect();}); else doRedirect();
-        return {ok:false};
-    }
-    if (res.status===403) {
-        let errorData={}; try{errorData=await res.json();}catch(_){}
-        hideSource();
-        const doShow=()=>showUnauthorized(errorData.reason||'permission');
-        if(sourceModalEl) sourceModalEl.addEventListener('hidden.bs.modal',function h(){sourceModalEl.removeEventListener('hidden.bs.modal',h);doShow();}); else doShow();
-        return {ok:false};
-    }
-    let data; try{data=await res.json();}catch(_){data={};}
-    return {ok:res.ok, status:res.status, data};
-}
+let currentPaymentType='',selectedMember=null,searchTimeout=null,selectedApproverIds=[],selectedApproverNames={},currentTransaction=null;
 
-/* ════ APP STATE ════ */
-let currentPaymentType    = '';
-let selectedMember        = null;
-let searchTimeout         = null;
-let selectedApproverIds   = [];
-let selectedApproverNames = {};
-let currentTransaction    = null;
-
-/* ════ INIT ════ */
-document.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-US',{weekday:'short',year:'numeric',month:'short',day:'numeric'});
-    loadPendingCount();
-    applyPermissionUI();
+document.addEventListener('DOMContentLoaded',()=>{
+  loadPendingCount(); applyPermissionUI();
+  document.querySelectorAll('#txList .tx[data-txn]').forEach(row=>{
+    const open=()=>{try{viewTransactionDetails(JSON.parse(row.dataset.txn));}catch(_){}};
+    row.addEventListener('click',open);
+    row.addEventListener('keydown',e=>{if(e.key==='Enter')open();});
+  });
 });
 
-function applyPermissionUI() {
-    if (!PERMISSIONS.processDeposits) {
-        document.querySelectorAll('.payment-type-card').forEach(card=>{
-            card.classList.add('locked');
-            if (!card.querySelector('.lock-overlay')) {
-                const overlay=document.createElement('div'); overlay.className='lock-overlay';
-                overlay.innerHTML='<i class="fas fa-lock"></i><span>NO PERMISSION</span>'; card.appendChild(overlay);
-            }
-        });
-    }
-    if (!PERMISSIONS.authorizeTransactions) {
-        document.getElementById('approverList')?.classList.add('locked');
-        const notice=document.getElementById('approverLockedNotice'); if(notice) notice.style.display='flex';
-    }
+function applyPermissionUI(){
+  if(!PERMISSIONS.processDeposits){
+    document.querySelectorAll('.act').forEach(c=>{c.classList.add('locked');c.insertAdjacentHTML('beforeend','<i class="fa-solid fa-lock lk"></i>');});
+  }
+  if(!PERMISSIONS.authorizeTransactions){$('approverList')?.classList.add('locked');const n=$('approverLockedNotice');if(n)n.style.display='flex';}
 }
 
-function toggleSidebar() { document.getElementById('sidebar').classList.toggle('active'); document.getElementById('sidebarOverlay').classList.toggle('active'); }
-function closeSidebar()  { document.getElementById('sidebar').classList.remove('active'); document.getElementById('sidebarOverlay').classList.remove('active'); }
-
-async function loadPendingCount() {
-    try {
-        const res=await fetch('/admin/pending-approvals-count'); if(!res.ok) return;
-        const data=await res.json();
-        if (data.count>0) {
-            ['navbarPendingBadge','sidebarBadge'].forEach(id=>{
-                const el=document.getElementById(id);
-                if(el){el.style.display='inline';el.textContent=data.count;}
-            });
-        }
-    } catch(_){}
+async function loadPendingCount(){
+  try{
+    const res=await fetch('/admin/pending-approvals-count');if(!res.ok)return;
+    const d=await res.json();
+    if(d.count>0){['sbTxBadge','sbApprovalBadge','topBadge','tabBadge'].forEach(id=>{const el=$(id);if(el){el.hidden=false;el.textContent=d.count;}});}
+  }catch(_){}
 }
 
-/* ════ PAYMENT TYPE HANDLER ════ */
-function handlePaymentTypeClick(type, el) {
-    if (!PERMISSIONS.processDeposits) { showUnauthorized('process_deposits'); return; }
-    selectPaymentType(type, el);
+/* Payment type */
+function handlePaymentTypeClick(type,el){
+  if(!PERMISSIONS.processDeposits){showUnauthorized('process_deposits');return;}
+  selectPaymentType(type,el);
+}
+function selectPaymentType(type,el){
+  currentPaymentType=type;
+  document.querySelectorAll('.act').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  const titles={'deposit':['fa-plus','Deposit'],'withdrawal':['fa-minus','Withdrawal'],'loan-repayment':['fa-hand-holding-dollar','Loan Repayment'],'direct-debit':['fa-building-columns','Direct Debit']};
+  const t=titles[type]||['fa-file-invoice-dollar','Payment Details'];
+  $('formTitle').innerHTML='<i class="fa-solid '+t[0]+'"></i>'+t[1];
+  $('loanSelection').style.display=type==='loan-repayment'?'block':'none';
+  $('chargeTypeDiv').style.display=type==='direct-debit'?'block':'none';
+  clearMember();
+  const f=$('paymentForm');f.style.display='block';
+  setTimeout(()=>f.scrollIntoView({behavior:'smooth',block:'start'}),50);
 }
 
-function selectPaymentType(type, el) {
-    currentPaymentType=type;
-    document.querySelectorAll('.payment-type-card').forEach(c=>c.classList.remove('active'));
-    el.classList.add('active');
-    const titles={
-        'deposit':        '<i class="fas fa-plus-circle me-2" style="color:var(--success);"></i>Member / Kiddies Deposit',
-        'withdrawal':     '<i class="fas fa-minus-circle me-2" style="color:var(--danger);"></i>Process Withdrawal',
-        'loan-repayment': '<i class="fas fa-hand-holding-usd me-2" style="color:var(--warning);"></i>Loan Repayment',
-        'direct-debit':   '<i class="fas fa-university me-2" style="color:#8b5cf6;"></i>Direct Debit',
-    };
-    document.getElementById('formTitle').innerHTML=titles[type]||'Payment Details';
-    document.getElementById('loanSelection').style.display  = type==='loan-repayment'?'block':'none';
-    document.getElementById('chargeTypeDiv').style.display  = type==='direct-debit'  ?'block':'none';
-    document.getElementById('loanBadge').style.display      = type==='loan-repayment'?'inline-flex':'none';
-    if (selectedMember?.entityType==='kiddies') refreshKiddiesUI();
-    const formEl=document.getElementById('paymentForm');
-    formEl.style.display='block';
-    setTimeout(()=>formEl.scrollIntoView({behavior:'smooth',block:'start'}),50);
-    clearMember();
+/* Member search */
+function handleMemberSearch(){
+  const q=$('memberSearch').value.trim();const dd=$('autocompleteDropdown');
+  if(searchTimeout)clearTimeout(searchTimeout);
+  if(!q){dd.classList.remove('show');dd.innerHTML='';return;}
+  searchTimeout=setTimeout(async()=>{
+    try{
+      const res=await fetch('/admin/search-member?q='+encodeURIComponent(q));if(!res.ok)return;
+      const results=await res.json();
+      if(!Array.isArray(results)||!results.length){dd.innerHTML='<div class="empty" style="padding:16px"><i class="fa-solid fa-magnifying-glass"></i>No members found for "<b>'+escHtml(q)+'</b>"</div>';dd.classList.add('show');return;}
+      dd.innerHTML='';
+      results.forEach(m=>{
+        const k=m.entityType==='kiddies';
+        const div=document.createElement('div');div.className='ai';
+        div.innerHTML=(k?'<span class="kt"><i class="fa-solid fa-baby"></i>Kiddies</span>':'')+'<b>'+escHtml(m.name)+'</b><small>'+escHtml(m.membershipID)+' · '+(k?'Parent: '+escHtml(m.parentName||'—'):escHtml(m.email))+'</small><span class="bal">₦'+fmtN(m.balance)+'</span>';
+        div.addEventListener('click',()=>selectMember(m));
+        dd.appendChild(div);
+      });
+      dd.classList.add('show');
+    }catch(e){console.error('Member search error:',e);}
+  },300);
 }
 
-/* ════ MEMBER SEARCH ════ */
-function handleMemberSearch() {
-    const q=document.getElementById('memberSearch').value.trim();
-    const dropdown=document.getElementById('autocompleteDropdown');
-    if(searchTimeout) clearTimeout(searchTimeout);
-    if(!q){dropdown.classList.remove('show');dropdown.innerHTML='';return;}
-    searchTimeout=setTimeout(async()=>{
-        try {
-            const res=await fetch(`/admin/search-member?q=${encodeURIComponent(q)}`);
-            if(!res.ok) return;
-            const results=await res.json();
-            if(!Array.isArray(results)||!results.length){
-                dropdown.innerHTML=`<div class="autocomplete-item text-center text-muted py-3"><i class="fas fa-search fa-lg d-block mb-2 opacity-50"></i>No members found for "<strong>${escHtml(q)}</strong>"</div>`;
-                dropdown.classList.add('show'); return;
-            }
-            dropdown.innerHTML=results.map(m=>{
-                const isKiddies=m.entityType==='kiddies';
-                const badgeHtml=isKiddies?`<span class="kiddies-tag"><i class="fas fa-baby"></i> Kiddies</span><br>`:'';
-                const subDetail=isKiddies?`${escHtml(m.membershipID)} &bull; Parent: ${escHtml(m.parentName||'—')}`:`${escHtml(m.membershipID)} &bull; ${escHtml(m.email)}`;
-                return `<div class="autocomplete-item ${isKiddies?'kiddies-item':''}" onclick='selectMember(${JSON.stringify(m).replace(/'/g,"&#39;")})'>
-                    ${badgeHtml}<div class="autocomplete-item-name">${escHtml(m.name)}</div>
-                    <div class="autocomplete-item-details">${subDetail}</div>
-                    <span class="autocomplete-item-balance">Balance: ₦${Number(m.balance).toLocaleString()}</span>
-                </div>`;
-            }).join('');
-            dropdown.classList.add('show');
-        } catch(e){console.error('Member search error:',e);}
-    },300);
+function selectMember(m){
+  selectedMember=m;const k=m.entityType==='kiddies';
+  $('memberSearch').value=m.name;$('autocompleteDropdown').classList.remove('show');
+  $('memberName').textContent=m.name;$('memberID').textContent=m.membershipID;
+  $('memberEmail').textContent=m.email||'N/A';$('memberBalance').textContent=fmtN(m.balance);
+  $('summaryCurrentBalance').textContent=fmtN(m.balance);
+  $('kiddiesAccountBadge').style.display=k?'':'none';
+  const p=$('kiddiesParentInfo');
+  if(k&&(m.parentName||m.parentID)){p.style.display='flex';$('kiddiesParentName').textContent=m.parentName||'—';$('kiddiesParentID').textContent=m.parentID||'—';}else p.style.display='none';
+  $('memberResultCard').classList.toggle('kid',k);
+  const ls=$('loanSelect');ls.innerHTML='<option value="">— Select a loan —</option>';
+  if(!k&&m.loans&&m.loans.length){
+    m.loans.forEach(l=>{const o=document.createElement('option');o.value=l.id;o.dataset.total=l.totalRepay;o.dataset.balance=l.balanceRemaining;o.textContent='₦'+fmtN(l.originalAmount)+' — '+l.duration;ls.appendChild(o);});
+  }else{const o=document.createElement('option');o.disabled=true;o.textContent=k?'Not applicable for kiddies accounts':'No active loans found';ls.appendChild(o);}
+  $('memberDetails').style.display='block';
+  refreshKiddiesUI();calculateTotal();
 }
 
-function selectMember(member) {
-    selectedMember=member;
-    const isKiddies=member.entityType==='kiddies';
-    document.getElementById('memberSearch').value=member.name;
-    document.getElementById('autocompleteDropdown').classList.remove('show');
-    document.getElementById('memberName').textContent=member.name;
-    document.getElementById('memberID').textContent=member.membershipID;
-    document.getElementById('memberEmail').textContent=isKiddies?(member.email||'N/A'):member.email;
-    document.getElementById('memberBalance').textContent=Number(member.balance).toLocaleString();
-    document.getElementById('summaryCurrentBalance').textContent=Number(member.balance).toLocaleString();
-    document.getElementById('kiddiesAccountBadge').style.display=isKiddies?'':'none';
-    const parentInfoEl=document.getElementById('kiddiesParentInfo');
-    if(isKiddies&&(member.parentName||member.parentID)){
-        parentInfoEl.style.display='flex';
-        document.getElementById('kiddiesParentName').textContent=member.parentName||'—';
-        document.getElementById('kiddiesParentID').textContent=member.parentID||'—';
-    } else { parentInfoEl.style.display='none'; }
-    const resultCard=document.getElementById('memberResultCard');
-    if(isKiddies) resultCard.classList.add('kiddies-result'); else resultCard.classList.remove('kiddies-result');
-    const loanSelect=document.getElementById('loanSelect');
-    loanSelect.innerHTML='<option value="">— Select a loan —</option>';
-    if(!isKiddies&&member.loans&&member.loans.length>0){
-        member.loans.forEach(loan=>{
-            const opt=document.createElement('option'); opt.value=loan.id;
-            opt.dataset.total=loan.totalRepay; opt.dataset.balance=loan.balanceRemaining; opt.dataset.original=loan.originalAmount;
-            opt.textContent=`₦${Number(loan.originalAmount).toLocaleString()} — ${loan.duration}`;
-            loanSelect.appendChild(opt);
-        });
-    } else {
-        const opt=document.createElement('option'); opt.disabled=true;
-        opt.textContent=isKiddies?'Not applicable for kiddies accounts':'No active loans found'; loanSelect.appendChild(opt);
-    }
-    document.getElementById('loanBadge').style.display=(!isKiddies&&currentPaymentType==='loan-repayment'&&member.loans?.length>0)?'inline-flex':'none';
-    document.getElementById('memberDetails').style.display='block';
-    refreshKiddiesUI(); calculateTotal();
+function refreshKiddiesUI(){
+  if(!selectedMember)return;
+  const k=selectedMember.entityType==='kiddies';const blocked=k&&currentPaymentType==='loan-repayment';
+  $('kiddiesLoanWarning').style.display=blocked?'flex':'none';
+  $('paymentAmount').disabled=blocked;
+  $('loanSelection').style.display=(currentPaymentType==='loan-repayment'&&!blocked)?'block':'none';
+  updateSubmitButton();
 }
 
-function refreshKiddiesUI() {
-    if(!selectedMember) return;
-    const isKiddies=selectedMember.entityType==='kiddies';
-    const warnEl=document.getElementById('kiddiesLoanWarning');
-    const amountInput=document.getElementById('paymentAmount');
-    const loanSel=document.getElementById('loanSelection');
-    if(isKiddies&&currentPaymentType==='loan-repayment'){
-        warnEl.style.setProperty('display','flex','important'); amountInput.disabled=true; loanSel.style.display='none';
-    } else {
-        warnEl.style.setProperty('display','none','important'); amountInput.disabled=false;
-        loanSel.style.display=(currentPaymentType==='loan-repayment')?'block':'none';
-    }
-    updateSubmitButton();
+function clearMember(){
+  selectedMember=null;$('memberSearch').value='';$('memberDetails').style.display='none';
+  const a=$('paymentAmount');a.value='';a.disabled=false;
+  $('loanSelect').value='';$('chargeSelect').value='';
+  const r=$('referenceNumber');r.value='';r.classList.remove('bad','ok');
+  $('paymentNotes').value='';$('loanDetailsBox').hidden=true;
+  $('autocompleteDropdown').classList.remove('show');
+  $('kiddiesLoanWarning').style.display='none';$('kiddiesParentInfo').style.display='none';
+  $('kiddiesAccountBadge').style.display='none';$('memberResultCard').classList.remove('kid');
+  $('summaryDetails').style.display='none';$('summaryPlaceholder').style.display='block';
+  updateSubmitButton();
 }
 
-function clearMember() {
-    selectedMember=null;
-    document.getElementById('memberSearch').value='';
-    document.getElementById('memberDetails').style.display='none';
-    document.getElementById('paymentAmount').value='';
-    document.getElementById('paymentAmount').disabled=false;
-    document.getElementById('loanSelect').value='';
-    document.getElementById('chargeSelect').value='';
-    document.getElementById('referenceNumber').value='';
-    document.getElementById('referenceNumber').classList.remove('is-invalid','is-valid');
-    document.getElementById('paymentNotes').value='';
-    document.getElementById('loanDetailsBox').classList.add('d-none');
-    document.getElementById('autocompleteDropdown').classList.remove('show');
-    document.getElementById('kiddiesLoanWarning').style.setProperty('display','none','important');
-    document.getElementById('kiddiesParentInfo').style.display='none';
-    document.getElementById('kiddiesAccountBadge').style.display='none';
-    document.getElementById('memberResultCard').classList.remove('kiddies-result');
-    document.getElementById('summaryDetails').style.display='none';
-    document.getElementById('summaryPlaceholder').style.display='block';
-    updateSubmitButton();
+async function calculateTotal(){
+  const amount=parseFloat($('paymentAmount').value)||0;
+  if(!selectedMember||amount<=0){$('summaryDetails').style.display='none';$('summaryPlaceholder').style.display='block';updateSubmitButton();return;}
+  if((currentPaymentType==='withdrawal'||currentPaymentType==='direct-debit')&&amount>Number(selectedMember.balance)){
+    await showNotify({type:'error',title:'Insufficient Balance',message:'This amount (₦'+fmtN(amount)+") exceeds the account's\ncurrent balance of ₦"+fmtN(selectedMember.balance)+'.'});
+    $('paymentAmount').value='';updateSubmitButton();return;
+  }
+  let nb=Number(selectedMember.balance);
+  if(currentPaymentType==='deposit')nb+=amount;else if(currentPaymentType==='withdrawal'||currentPaymentType==='direct-debit')nb-=amount;
+  const labels={'deposit':'Deposit','withdrawal':'Withdrawal','loan-repayment':'Loan Repayment','direct-debit':'Direct Debit'};
+  $('summaryType').textContent=labels[currentPaymentType]||'—';
+  $('summaryAmount').textContent=fmtN(amount);$('summaryCharge').textContent='0';$('summaryTotal').textContent=fmtN(amount);
+  $('summaryCurrentBalance').textContent=fmtN(selectedMember.balance);$('summaryNewBalance').textContent=fmtN(nb);
+  $('summaryMemberTypeRow').style.display=selectedMember.entityType==='kiddies'?'flex':'none';
+  $('chargeRow').style.display='none';$('summaryPlaceholder').style.display='none';$('summaryDetails').style.display='block';
+  updateSubmitButton();
 }
 
-/* ════ AMOUNT & TOTAL CALCULATION ════ */
-async function calculateTotal() {
-    const amount=parseFloat(document.getElementById('paymentAmount').value)||0;
-    if(!selectedMember||amount<=0){ document.getElementById('summaryDetails').style.display='none'; document.getElementById('summaryPlaceholder').style.display='block'; updateSubmitButton(); return; }
-    if((currentPaymentType==='withdrawal'||currentPaymentType==='direct-debit')&&amount>Number(selectedMember.balance)){
-        await showNotify({type:'error',title:'Insufficient Balance',message:`This amount (₦${amount.toLocaleString()}) exceeds the account's\ncurrent balance of ₦${Number(selectedMember.balance).toLocaleString()}.`});
-        document.getElementById('paymentAmount').value=''; updateSubmitButton(); return;
-    }
-    let newBalance=Number(selectedMember.balance);
-    if(currentPaymentType==='deposit') newBalance+=amount;
-    else if(currentPaymentType==='withdrawal'||currentPaymentType==='direct-debit') newBalance-=amount;
-    const typeLabels={'deposit':'Deposit','withdrawal':'Withdrawal','loan-repayment':'Loan Repayment','direct-debit':'Direct Debit'};
-    const isKiddies=selectedMember.entityType==='kiddies';
-    document.getElementById('summaryType').textContent=typeLabels[currentPaymentType]||'—';
-    document.getElementById('summaryAmount').textContent=amount.toLocaleString();
-    document.getElementById('summaryCharge').textContent='0';
-    document.getElementById('summaryTotal').textContent=amount.toLocaleString();
-    document.getElementById('summaryCurrentBalance').textContent=Number(selectedMember.balance).toLocaleString();
-    document.getElementById('summaryNewBalance').textContent=newBalance.toLocaleString();
-    document.getElementById('summaryMemberTypeRow').style.display=isKiddies?'':'none';
-    document.getElementById('chargeRow').style.display='none';
-    document.getElementById('summaryPlaceholder').style.display='none';
-    document.getElementById('summaryDetails').style.display='block';
-    updateSubmitButton();
+function updateLoanDetails(){
+  const s=$('loanSelect');const o=s.options[s.selectedIndex];const box=$('loanDetailsBox');
+  if(!o||!o.value){$('paymentAmount').value='';box.hidden=true;calculateTotal();return;}
+  $('loanTotalRepay').textContent=fmtN(o.dataset.total);$('loanBalanceRemaining').textContent=fmtN(o.dataset.balance);
+  box.hidden=false;$('paymentAmount').value=Number(o.dataset.balance||0);calculateTotal();
 }
 
-function updateLoanDetails() {
-    const sel=document.getElementById('loanSelect'); const opt=sel.options[sel.selectedIndex];
-    const box=document.getElementById('loanDetailsBox');
-    if(!opt||!opt.value){document.getElementById('paymentAmount').value='';box.classList.add('d-none');calculateTotal();return;}
-    document.getElementById('loanTotalRepay').textContent=Number(opt.dataset.total||0).toLocaleString();
-    document.getElementById('loanBalanceRemaining').textContent=Number(opt.dataset.balance||0).toLocaleString();
-    box.classList.remove('d-none');
-    document.getElementById('paymentAmount').value=Number(opt.dataset.balance||0);
-    calculateTotal();
+/* Approvers */
+function handleApproverToggle(cb){
+  if(!PERMISSIONS.authorizeTransactions){cb.checked=false;showUnauthorized('authorize_transactions');return;}
+  const item=cb.closest('.api');const id=cb.value;const name=cb.dataset.name;
+  if(cb.checked){
+    if(selectedApproverIds.length>=3){cb.checked=false;showNotify({type:'warning',title:'Selection Limit',message:'You can only select 3 approvers.\nDeselect one before choosing another.'});return;}
+    selectedApproverIds.push(id);selectedApproverNames[id]=name;item.classList.add('sel');
+  }else{selectedApproverIds=selectedApproverIds.filter(a=>a!==id);delete selectedApproverNames[id];item.classList.remove('sel');}
+  updateApproverUI();
+}
+function updateApproverUI(){
+  const n=selectedApproverIds.length;const b=$('approverCountBadge');
+  $('approverCountText').textContent=n+' / 3 selected';
+  b.className='tag '+(n>=3?'grn':'red');
+  $('approverCountIcon').className='fa-solid '+(n>=3?'fa-circle-check':'fa-circle-exclamation');
+  const l=$('sidebarApproverList');
+  l.innerHTML=n?Object.values(selectedApproverNames).map(nm=>'<div style="display:flex;gap:8px;align-items:center;margin-bottom:4px"><i class="fa-solid fa-circle-check" style="color:var(--green);font-size:12px"></i><small style="font-weight:600;color:var(--text)">'+escHtml(nm)+'</small></div>').join(''):'<small style="color:var(--mut);font-style:italic">None selected yet</small>';
+  updateSubmitButton();
 }
 
-/* ════ APPROVER SELECTION ════ */
-function handleApproverToggle(checkbox) {
-    if(!PERMISSIONS.authorizeTransactions){checkbox.checked=false;showUnauthorized('authorize_transactions');return;}
-    const item=checkbox.closest('.approver-item'); const id=checkbox.value; const name=checkbox.dataset.name;
-    if(checkbox.checked){
-        if(selectedApproverIds.length>=3){checkbox.checked=false;showNotify({type:'warning',title:'Selection Limit',message:'You can only select up to 3 approvers.\nDeselect one before choosing another.'});return;}
-        selectedApproverIds.push(id); selectedApproverNames[id]=name; item.classList.add('selected');
-    } else { selectedApproverIds=selectedApproverIds.filter(a=>a!==id); delete selectedApproverNames[id]; item.classList.remove('selected'); }
-    updateApproverUI();
+function updateSubmitButton(){
+  const amount=parseFloat($('paymentAmount')?.value)||0;
+  const ref=$('referenceNumber')?.value?.trim()||'';
+  const blocked=selectedMember?.entityType==='kiddies'&&currentPaymentType==='loan-repayment';
+  const can=selectedMember&&amount>0&&ref.length>0&&selectedApproverIds.length>=3&&PERMISSIONS.processDeposits&&PERMISSIONS.authorizeTransactions&&!blocked;
+  const btn=$('submitBtn');if(btn)btn.disabled=!can;
+  const ri=$('referenceNumber');
+  if(ri&&selectedMember){ri.classList.toggle('ok',ref.length>0);ri.classList.toggle('bad',ref.length===0);}
+  const rv=$('summaryRefValue');
+  if(rv){if(ref){rv.style.cssText='color:var(--green);font-style:normal;font-weight:600;font-size:13px;overflow-wrap:anywhere';rv.textContent=ref;}else{rv.style.cssText='color:var(--mut);font-style:italic;font-size:13px';rv.textContent='Not entered yet';}}
 }
 
-function updateApproverUI() {
-    const count=selectedApproverIds.length;
-    const badge=document.getElementById('approverCountBadge');
-    document.getElementById('approverCountText').textContent=`${count} / 3 selected`;
-    if(count>=3){badge.className='approval-count-badge sufficient';document.getElementById('approverCountIcon').className='fas fa-check-circle';}
-    else{badge.className='approval-count-badge insufficient';document.getElementById('approverCountIcon').className='fas fa-exclamation-circle';}
-    const listEl=document.getElementById('sidebarApproverList');
-    if(!count){listEl.innerHTML='<small class="text-muted fst-italic">None selected yet</small>';}
-    else{listEl.innerHTML=Object.entries(selectedApproverNames).map(([,name])=>`<div class="d-flex align-items-center gap-2 mb-1"><i class="fas fa-check-circle text-success" style="font-size:.75rem;flex-shrink:0;"></i><small class="fw-semibold">${escHtml(name)}</small></div>`).join('');}
-    updateSubmitButton();
+async function submitForApproval(){
+  if(!PERMISSIONS.processDeposits){showUnauthorized('process_deposits');return;}
+  if(!PERMISSIONS.authorizeTransactions){showUnauthorized('authorize_transactions');return;}
+  const amount=parseFloat($('paymentAmount').value);
+  const method=$('paymentMethod').value;const notes=$('paymentNotes').value.trim();
+  const reference=$('referenceNumber').value.trim();
+  const loanId=$('loanSelect')?.value||null;const chargeType=$('chargeSelect')?.value||null;
+  if(!selectedMember){await showNotify({type:'warning',title:'No Member Selected',message:'Please search and select a member or kiddies account first.'});return;}
+  if(!amount||amount<=0){await showNotify({type:'warning',title:'Invalid Amount',message:'Please enter a valid amount greater than zero.'});return;}
+  if(!reference){$('referenceNumber').classList.add('bad');$('referenceNumber').focus();await showNotify({type:'error',title:'Reference Required',message:'A transaction reference number is required.\n\nEnter the bank receipt or transfer reference before submitting.'});return;}
+  if(selectedApproverIds.length<3){await showNotify({type:'warning',title:'Approvers Required',message:'You have selected '+selectedApproverIds.length+' approver(s).\nPlease select exactly 3.'});return;}
+  if(selectedMember.entityType==='kiddies'&&currentPaymentType==='loan-repayment'){await showNotify({type:'error',title:'Not Supported',message:'Kiddies accounts do not support loan repayment.'});return;}
+  if(currentPaymentType==='loan-repayment'&&!loanId){await showNotify({type:'warning',title:'Loan Not Selected',message:'Please select the loan you are repaying.'});return;}
+  if(currentPaymentType==='direct-debit'&&!chargeType){await showNotify({type:'warning',title:'Charge Type Required',message:'Please select a charge type.'});return;}
+  const k=selectedMember.entityType==='kiddies';
+  const label=k?selectedMember.name+' (Kiddies Account)':selectedMember.name;
+  const ok=await showNotify({type:'info',title:'Confirm Submission',message:'Submit a ₦'+fmtN(amount)+' '+currentPaymentType.replace(/-/g,' ')+' for '+label+'?\n\nReference: '+reference+'\n\nThis will notify all 3 approvers.',confirmLabel:'Yes, Submit',cancelLabel:'Cancel'});
+  if(!ok)return;
+  const btn=$('submitBtn');const orig=btn.innerHTML;
+  btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i>Submitting…';
+  const r=await permFetch('/admin/submit-payment-for-approval',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({memberId:selectedMember.id,memberType:selectedMember.entityType,paymentType:currentPaymentType,amount,chargeAmount:0,paymentMethod:method,reference,notes:notes||undefined,loanId:loanId||undefined,chargeType:chargeType||undefined,selectedApprovers:selectedApproverIds})});
+  if(!r.ok){btn.disabled=false;btn.innerHTML=orig;return;}
+  if(!r.data?.success){await showNotify({type:'error',title:'Submission Failed',message:r.data?.message||'The server rejected the submission. Please try again.'});btn.disabled=false;btn.innerHTML=orig;return;}
+  btn.innerHTML=orig;
+  $('approvalIdDisplay').textContent=r.data.approvalId||'—';openM('successModal');
 }
 
-/* ════ SUBMIT BUTTON STATE ════ */
-function updateSubmitButton() {
-    const amount=parseFloat(document.getElementById('paymentAmount')?.value)||0;
-    const reference=document.getElementById('referenceNumber')?.value?.trim()||'';
-    const isKiddies=selectedMember?.entityType==='kiddies';
-    const typeBlocked=isKiddies&&currentPaymentType==='loan-repayment';
-    const canSubmit=selectedMember&&amount>0&&reference.length>0&&selectedApproverIds.length>=3&&PERMISSIONS.processDeposits&&PERMISSIONS.authorizeTransactions&&!typeBlocked;
-    const btn=document.getElementById('submitBtn'); if(btn) btn.disabled=!canSubmit;
-    const refInput=document.getElementById('referenceNumber');
-    if(refInput&&selectedMember){
-        if(reference.length>0){refInput.classList.remove('is-invalid');refInput.classList.add('is-valid');}
-        else{refInput.classList.remove('is-valid');refInput.classList.add('is-invalid');}
-    }
-    const summaryRefPanel=document.getElementById('summaryRefPanel');
-    const summaryRefValue=document.getElementById('summaryRefValue');
-    if(summaryRefPanel&&summaryRefValue){
-        if(reference.length>0){summaryRefPanel.style.background='rgba(16,185,129,.05)';summaryRefPanel.style.border='1px solid rgba(16,185,129,.3)';summaryRefValue.style.color='#065f46';summaryRefValue.style.fontStyle='normal';summaryRefValue.style.fontWeight='600';summaryRefValue.textContent=reference;}
-        else{summaryRefPanel.style.background='rgba(239,68,68,.05)';summaryRefPanel.style.border='1px solid rgba(239,68,68,.2)';summaryRefValue.style.color='#94a3b8';summaryRefValue.style.fontStyle='italic';summaryRefValue.style.fontWeight='normal';summaryRefValue.textContent='Not entered yet';}
-    }
+function resetForm(){
+  clearMember();selectedApproverIds=[];selectedApproverNames={};
+  document.querySelectorAll('.api').forEach(el=>{el.classList.remove('sel');const cb=el.querySelector('input');if(cb)cb.checked=false;});
+  updateApproverUI();
+  const b=$('submitBtn');if(b){b.disabled=true;b.innerHTML='<i class="fa-solid fa-paper-plane"></i>Submit for Approval';}
+  document.querySelectorAll('.act').forEach(c=>c.classList.remove('active'));
+  $('paymentForm').style.display='none';currentPaymentType='';
+  window.scrollTo({top:0,behavior:'smooth'});
 }
 
-/* ════ SUBMIT FOR APPROVAL ════ */
-async function submitForApproval() {
-    if(!PERMISSIONS.processDeposits){showUnauthorized('process_deposits');return;}
-    if(!PERMISSIONS.authorizeTransactions){showUnauthorized('authorize_transactions');return;}
-    const amount=parseFloat(document.getElementById('paymentAmount').value);
-    const method=document.getElementById('paymentMethod').value;
-    const notes=document.getElementById('paymentNotes').value.trim();
-    const reference=document.getElementById('referenceNumber').value.trim();
-    const loanId=document.getElementById('loanSelect')?.value||null;
-    const chargeType=document.getElementById('chargeSelect')?.value||null;
-    if(!selectedMember){await showNotify({type:'warning',title:'No Member Selected',message:'Please search and select a member or kiddies account first.'});return;}
-    if(!amount||amount<=0){await showNotify({type:'warning',title:'Invalid Amount',message:'Please enter a valid amount greater than zero.'});return;}
-    if(!reference){const refInput=document.getElementById('referenceNumber');refInput.classList.add('is-invalid');refInput.focus();await showNotify({type:'error',title:'Reference Required',message:'A transaction reference number is required.\n\nPlease enter the bank receipt or transfer reference number before submitting. This is needed to trace and audit the transaction.'});return;}
-    if(selectedApproverIds.length<3){await showNotify({type:'warning',title:'Approvers Required',message:`You have selected ${selectedApproverIds.length} approver(s).\nPlease select exactly 3 approvers.`});return;}
-    if(selectedMember.entityType==='kiddies'&&currentPaymentType==='loan-repayment'){await showNotify({type:'error',title:'Not Supported',message:'Kiddies accounts do not support loan repayment.'});return;}
-    if(currentPaymentType==='loan-repayment'&&!loanId){await showNotify({type:'warning',title:'Loan Not Selected',message:'Please select the loan you are repaying.'});return;}
-    if(currentPaymentType==='direct-debit'&&!chargeType){await showNotify({type:'warning',title:'Charge Type Required',message:'Please select a charge type for the direct debit.'});return;}
-    const isKiddies=selectedMember.entityType==='kiddies';
-    const memberLabel=isKiddies?`${selectedMember.name} (Kiddies Account)`:selectedMember.name;
-    const confirmed=await showNotify({type:'info',title:'Confirm Submission',message:`Submit a ₦${amount.toLocaleString()} ${currentPaymentType.replace(/-/g,' ')} for ${memberLabel}?\n\nReference: ${reference}\n\nThis will notify all 3 selected approvers.`,confirmLabel:'Yes, Submit',cancelLabel:'Cancel'});
-    if(!confirmed) return;
-    const btn=document.getElementById('submitBtn'); const originalBtnHTML=btn.innerHTML;
-    btn.disabled=true; btn.innerHTML='<span class="spinner-border spinner-border-sm me-2" role="status"></span>Submitting…';
-    const result=await permFetch('/admin/submit-payment-for-approval',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({memberId:selectedMember.id,memberType:selectedMember.entityType,paymentType:currentPaymentType,amount,chargeAmount:0,paymentMethod:method,reference,notes:notes||undefined,loanId:loanId||undefined,chargeType:chargeType||undefined,selectedApprovers:selectedApproverIds})});
-    if(!result.ok){btn.disabled=false;btn.innerHTML=originalBtnHTML;return;}
-    if(!result.data?.success){await showNotify({type:'error',title:'Submission Failed',message:result.data?.message||'The server rejected the submission. Please try again.'});btn.disabled=false;btn.innerHTML=originalBtnHTML;return;}
-    document.getElementById('approvalIdDisplay').textContent=result.data.approvalId||'—';
-    new bootstrap.Modal(document.getElementById('successModal')).show();
+/* Table filter */
+function filterTable(){
+  const f=$('filterStatus').value.toLowerCase();let v=0;
+  document.querySelectorAll('#txList .tx[data-status]').forEach(r=>{const m=!f||r.dataset.status.toLowerCase()===f;r.style.display=m?'':'none';if(m)v++;});
+  let e=$('filterEmpty');
+  if(!v){if(!e){e=document.createElement('div');e.id='filterEmpty';e.className='empty';e.innerHTML='<i class="fa-solid fa-filter"></i>No transactions match this filter';$('txList').appendChild(e);}e.style.display='';}
+  else if(e)e.style.display='none';
+}
+function gatherExportRows(){
+  const out=[];
+  document.querySelectorAll('#txList .tx[data-txn]').forEach(r=>{if(r.style.display==='none')return;try{out.push(JSON.parse(r.dataset.txn));}catch(_){}});
+  return out;
 }
 
-/* ════ RESET FORM ════ */
-function resetForm() {
-    clearMember();
-    selectedApproverIds=[]; selectedApproverNames={};
-    document.querySelectorAll('.approver-item').forEach(el=>{el.classList.remove('selected');const cb=el.querySelector('input[type="checkbox"]');if(cb)cb.checked=false;});
-    updateApproverUI();
-    const btn=document.getElementById('submitBtn'); if(btn){btn.disabled=true;btn.innerHTML='<i class="fas fa-paper-plane me-2"></i>Submit for Approval';}
-    document.querySelectorAll('.payment-type-card').forEach(c=>c.classList.remove('active'));
-    document.getElementById('paymentForm').style.display='none';
-    currentPaymentType='';
-    window.scrollTo({top:0,behavior:'smooth'});
+/* CSV */
+function exportTransactions(){
+  const t=gatherExportRows();
+  if(!t.length){showNotify({type:'info',title:'Nothing to Export',message:'No transactions match the selected filter.'});return;}
+  const h=['Transaction ID','Date','Account Type','Name','Account ID','Email','Phone','Payment Type','Amount (N)','Fee (N)','Total (N)','Method','Balance Before (N)','Balance After (N)','Reference','Status','Processed By','Approvers','Approval Detail','Finalized At','Notes'];
+  const lines=[h.join(',')];
+  t.forEach(x=>{
+    const fee=Number(x.fee||0),amt=Number(x.amount||0);
+    const c=[x.id,x.dateRaw||x.date,x.isKiddies?'Kiddies Account':'Member Account',x.memberName,x.memberId,x.memberEmail,x.memberPhone,x.type,amt,fee,amt+fee,x.method,Number(x.balanceBefore||0),Number(x.balanceAfter||0),x.reference,x.status,x.processedBy,x.approverNames,x.approvalDetail,x.finalizedAt,(x.notes||'').replace(/\n/g,' ')].map(v=>'"'+String(v??'—').replace(/"/g,'""')+'"');
+    lines.push(c.join(','));
+  });
+  const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='transactions-'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(url);
+  showNotify({type:'success',title:'CSV Export Complete',message:t.length+' transaction'+(t.length!==1?'s':'')+' exported.'});
 }
 
-/* ════ TABLE FILTER ════ */
-function filterTable() {
-    const filter=document.getElementById('filterStatus').value.toLowerCase();
-    const rows=document.querySelectorAll('#transactionTableBody tr[data-status]');
-    let visible=0;
-    rows.forEach(row=>{const match=!filter||(row.dataset.status||'').toLowerCase()===filter;row.style.display=match?'':'none';if(match)visible++;});
-    let emptyRow=document.getElementById('filterEmptyRow');
-    if(visible===0){
-        if(!emptyRow){emptyRow=document.createElement('tr');emptyRow.id='filterEmptyRow';emptyRow.innerHTML=`<td colspan="7" class="text-center text-muted py-4"><i class="fas fa-filter fa-2x d-block mb-2 opacity-25"></i>No transactions match the selected filter</td>`;document.getElementById('transactionTableBody').appendChild(emptyRow);}
-        emptyRow.style.display='';
-    } else if(emptyRow){emptyRow.style.display='none';}
+/* PDF (print view) */
+function exportTransactionsPDF(){
+  const t=gatherExportRows();
+  if(!t.length){showNotify({type:'info',title:'Nothing to Export',message:'No transactions match the selected filter.'});return;}
+  const gen=new Date().toLocaleString('en-US',{year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  const total=t.reduce((s,x)=>s+Number(x.amount||0),0);
+  const rows=t.map((x,i)=>'<tr style="background:'+(i%2?'#fff':'#f8fafc')+'"><td>'+escHtml(x.dateRaw)+'<br><small>'+escHtml(x.time)+'</small></td><td><b>'+escHtml(x.memberName)+'</b>'+(x.isKiddies?' (Kiddies)':'')+'<br><small>'+escHtml(x.memberId)+'</small></td><td>'+escHtml(x.type)+'</td><td style="text-align:right"><b>N'+fmtN(x.amount)+'</b></td><td>'+escHtml(x.method)+'</td><td>N'+fmtN(x.balanceBefore)+' → N'+fmtN(x.balanceAfter)+'</td><td style="color:'+escHtml(x.statusColor)+';font-weight:700;text-transform:uppercase">'+escHtml(x.status)+'</td><td>'+escHtml(x.reference)+'</td><td><small>'+escHtml(x.processedBy)+'</small></td></tr>').join('');
+  const html='<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Transaction Report — Club De Stars</title><style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;color:#0f172a}@page{size:A4 landscape;margin:10mm}.bar{padding:12px 16px;background:#f1f5f9;display:flex;gap:10px;flex-wrap:wrap}.bar button{padding:9px 16px;border-radius:8px;border:0;background:#2f6bff;color:#fff;font-weight:700}.hd{background:linear-gradient(135deg,#12264f,#3a2f9e);color:#fff;padding:18px 22px}.wrap{padding:14px;overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:11px}th{background:#12264f;color:#fff;text-align:left;padding:8px 6px;font-size:10px;text-transform:uppercase}td{padding:7px 6px;border-bottom:1px solid #e2e8f0;vertical-align:top}small{color:#64748b}@media print{.bar{display:none}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{page-break-inside:avoid}}</style></head><body><div class="bar"><button onclick="window.print()">Print / Save as PDF</button><button onclick="window.close()" style="background:#64748b">Close</button></div><div class="hd"><h2 style="margin:0">CLUB DE STARS — Transaction Report</h2><div style="font-size:12px;opacity:.85;margin-top:4px">Generated '+gen+' · '+t.length+' records · Total N'+fmtN(total)+'</div></div><div class="wrap"><table><thead><tr><th>Date</th><th>Member</th><th>Type</th><th>Amount</th><th>Method</th><th>Balance</th><th>Status</th><th>Reference</th><th>Processed By</th></tr></thead><tbody>'+rows+'</tbody></table></div><p style="text-align:center;font-size:11px;color:#64748b;padding:10px">Powered by JESZ LIMITED</p></body></html>';
+  const w=window.open('','_blank');
+  if(!w){showNotify({type:'error',title:'Popup Blocked',message:'Allow popups for this site to generate the PDF report.'});return;}
+  w.document.write(html);w.document.close();
 }
 
-/* ════ GATHER EXPORT ROWS ════ */
-function gatherExportRows() {
-    const filter=document.getElementById('filterStatus').value;
-    const rows=document.querySelectorAll('#transactionTableBody tr[data-txn]');
-    const result=[];
-    rows.forEach(row=>{
-        if(filter&&(row.dataset.status||'').toLowerCase()!==filter.toLowerCase()) return;
-        if(row.style.display==='none') return;
-        try{result.push(JSON.parse(row.dataset.txn));}catch(_){}
-    });
-    return result;
+/* Details + receipt */
+function viewTransactionDetails(t){
+  currentTransaction=t;
+  const f=(l,v,full)=>'<div'+(full?' class="f"':'')+'><small>'+l+'</small><b>'+escHtml(v??'—')+'</b></div>';
+  const appr=(t.approvalDetail&&t.approvalDetail!=='N/A')?t.approvalDetail.split(' | ').map(escHtml).join('<br>'):escHtml(t.approverNames||'—');
+  $('detailGrid').innerHTML=
+    f('Transaction ID',t.id,1)+f('Date & Time',t.date+' at '+t.time)+f('Status',t.status)+
+    f('Type',t.type)+f('Reference',t.reference)+
+    f('Name',t.memberName+(t.isKiddies?' (Kiddies)':''))+f('Account ID',t.memberId)+f('Email',t.memberEmail)+f('Phone',t.memberPhone)+
+    '<div class="f"><small>Amount</small><b style="font-size:22px;color:'+escHtml(t.typeColor)+'">₦'+fmtN(t.amount)+'</b></div>'+
+    f('Method',t.method)+f('Fee','₦'+fmtN(t.fee))+f('Balance Before','₦'+fmtN(t.balanceBefore))+f('Balance After','₦'+fmtN(t.balanceAfter))+
+    f('Processed By',t.processedBy,1)+
+    '<div class="f"><small>Approvers</small><b style="font-weight:500;font-size:13px">'+appr+'</b></div>'+
+    f('Notes',t.notes,1);
+  openM('detailsModal');
+}
+function printReceipt(){
+  const t=currentTransaction;if(!t)return;
+  const r=(l,v)=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed #ccc"><span style="color:#666">'+l+'</span><b style="text-align:right;overflow-wrap:anywhere">'+escHtml(v??'—')+'</b></div>';
+  $('printReceipt').innerHTML='<div style="max-width:720px;margin:0 auto;font-family:Arial,sans-serif"><div style="text-align:center;border-bottom:3px solid #2f6bff;padding-bottom:14px;margin-bottom:14px"><h2>CLUB DE STARS</h2><div style="color:#666;font-size:13px">Official Payment Receipt</div></div>'+
+    r('Transaction ID',t.id)+r('Date & Time',t.date+' at '+t.time)+r('Type',t.type)+r('Status',t.status)+r('Reference',t.reference)+
+    r('Name',t.memberName)+r('Account ID',t.memberId)+r('Account Type',t.isKiddies?'Kiddies Account':'Member Account')+
+    '<div style="text-align:center;border:2px solid #0e9f6e;border-radius:10px;padding:14px;margin:16px 0"><div style="color:#666;font-size:12px">TRANSACTION AMOUNT</div><div style="font-size:30px;font-weight:800;color:#0e9f6e">₦'+fmtN(t.amount)+'.00</div></div>'+
+    r('Method',t.method)+r('Fee','₦'+fmtN(t.fee))+r('Balance Before','₦'+fmtN(t.balanceBefore))+r('Balance After','₦'+fmtN(t.balanceAfter))+
+    r('Processed By',t.processedBy)+r('Approvers',t.approverNames)+r('Finalized At',t.finalizedAt)+r('Notes',t.notes)+
+    '<p style="text-align:center;font-size:11px;color:#888;margin-top:18px">Computer-generated receipt · Generated '+new Date().toLocaleString()+'<br>Powered by JESZ LIMITED</p></div>';
+  setTimeout(()=>window.print(),150);
 }
 
-/* ════ EXPORT CSV ════ */
-function exportTransactions() {
-    const txns=gatherExportRows();
-    if(!txns.length){showNotify({type:'info',title:'Nothing to Export',message:'No transactions match the selected filter.'});return;}
-    const headers=['Transaction ID','Date','Time','Account Type','Member / Account Name','Member / Account ID','Email','Phone','Payment Type','Amount (N)','Processing Fee (N)','Total (N)','Payment Method','Balance Before (N)','Balance After (N)','Reference','Status','Processed By','Selected Approvers','Approval Detail','Finalized At','Notes'];
-    const lines=[headers.join(',')];
-    txns.forEach(t=>{
-        const fee=Number(t.fee||0),amt=Number(t.amount||0),total=amt+fee;
-        const cols=[t.id||'—',t.dateRaw||t.date||'—',t.timeRaw||t.time||'—',t.isKiddies?'Kiddies Account':'Member Account',t.memberName||'—',t.memberId||'—',t.memberEmail||'—',t.memberPhone||'—',t.type||'—',amt,fee,total,t.method||'—',Number(t.balanceBefore||0),Number(t.balanceAfter||0),t.reference||'—',t.status||'—',t.processedBy||'—',t.approverNames||'—',t.approvalDetail||'—',t.finalizedAt||'—',(t.notes||'No additional notes').replace(/\n/g,' ')].map(v=>`"${String(v).replace(/"/g,'""')}"`);
-        lines.push(cols.join(','));
-    });
-    const bom='\uFEFF';
-    const blob=new Blob([bom+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement('a'); a.href=url; a.download=`transactions-${new Date().toISOString().slice(0,10)}.csv`; a.click(); URL.revokeObjectURL(url);
-    showNotify({type:'success',title:'CSV Export Complete',message:`${txns.length} transaction${txns.length!==1?'s':''} exported successfully.`});
-}
-
-/* ════ EXPORT PDF ════ */
-function exportTransactionsPDF() {
-    const txns=gatherExportRows();
-    if(!txns.length){showNotify({type:'info',title:'Nothing to Export',message:'No transactions match the selected filter.'});return;}
-    const filter=document.getElementById('filterStatus').value;
-    const generatedAt=new Date().toLocaleString('en-US',{year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
-    const totalAmount=txns.reduce((s,t)=>s+Number(t.amount||0),0);
-    const totalFee=txns.reduce((s,t)=>s+Number(t.fee||0),0);
-    const tableRows=txns.map((t,i)=>{
-        const fee=Number(t.fee||0),amt=Number(t.amount||0),total=amt+fee;
-        const statusColor=t.status==='successful'?'#059669':t.status==='pending'?'#d97706':t.status==='rejected'?'#dc2626':'#64748b';
-        const typeColors={'Deposit':{bg:'#d1fae5',color:'#065f46'},'Withdrawal':{bg:'#fee2e2',color:'#7f1d1d'},'Loan Repayment':{bg:'#fef3c7',color:'#78350f'},'Direct Debit':{bg:'#e0f2fe',color:'#0c4a6e'}};
-        const tc=typeColors[t.type]||{bg:'#f1f5f9',color:'#334155'};
-        const approverLines=(t.approvalDetail&&t.approvalDetail!=='N/A')?t.approvalDetail.split(' | ').map(line=>`<div style="font-size:.6rem;color:#475569;margin-top:2px;">${escHtml(line)}</div>`).join(''):'<div style="font-size:.6rem;color:#94a3b8;">None recorded</div>';
-        return `<tr style="background:${i%2===0?'#f8fafc':'#ffffff'};"><td style="padding:7px 5px;font-size:.7rem;border-bottom:1px solid #e2e8f0;white-space:nowrap;"><strong>${escHtml(t.dateRaw||t.date||'—')}</strong><div style="color:#64748b;font-size:.62rem;">${escHtml(t.timeRaw||t.time||'')}</div></td><td style="padding:7px 5px;font-size:.7rem;border-bottom:1px solid #e2e8f0;"><strong>${escHtml(t.memberName||'—')}</strong><div style="color:#64748b;font-size:.62rem;">${escHtml(t.memberId||'—')}</div>${t.isKiddies?'<span style="background:#fce7f3;color:#db2777;padding:1px 5px;border-radius:4px;font-size:.58rem;font-weight:700;">KIDDIES</span>':''}</td><td style="padding:7px 5px;font-size:.68rem;border-bottom:1px solid #e2e8f0;">${escHtml(t.memberEmail||'—')}<div style="color:#64748b;font-size:.62rem;">${escHtml(t.memberPhone||'—')}</div></td><td style="padding:7px 5px;font-size:.7rem;border-bottom:1px solid #e2e8f0;text-align:center;"><span style="background:${tc.bg};color:${tc.color};padding:2px 6px;border-radius:5px;font-size:.62rem;font-weight:700;white-space:nowrap;">${escHtml(t.type||'—')}</span></td><td style="padding:7px 5px;font-size:.7rem;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700;">N${amt.toLocaleString()}${fee>0?`<div style="color:#dc2626;font-size:.6rem;">+N${fee.toLocaleString()} fee</div>`:''}<div style="color:#1e3a8a;font-size:.62rem;font-weight:800;">Total: N${total.toLocaleString()}</div></td><td style="padding:7px 5px;font-size:.7rem;border-bottom:1px solid #e2e8f0;white-space:nowrap;">${escHtml(t.method||'—')}</td><td style="padding:7px 5px;font-size:.7rem;border-bottom:1px solid #e2e8f0;text-align:right;"><div style="color:#64748b;font-size:.62rem;">Before: N${Number(t.balanceBefore||0).toLocaleString()}</div><div style="color:#1e3a8a;font-weight:700;">After: N${Number(t.balanceAfter||0).toLocaleString()}</div></td><td style="padding:7px 5px;font-size:.7rem;border-bottom:1px solid #e2e8f0;text-align:center;"><span style="color:${statusColor};font-weight:700;font-size:.65rem;text-transform:uppercase;">${escHtml(t.status||'—')}</span></td><td style="padding:7px 5px;font-size:.7rem;border-bottom:1px solid #e2e8f0;"><strong style="color:#1e3a8a;display:block;font-size:.68rem;">${escHtml(t.processedBy||'—')}</strong>${approverLines}</td><td style="padding:7px 5px;font-size:.65rem;border-bottom:1px solid #e2e8f0;color:#64748b;max-width:110px;word-break:break-word;">${escHtml((t.notes||'').slice(0,80))}${(t.notes||'').length>80?'…':''}</td></tr>`;
-    }).join('');
-    const html=`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Transaction Report — Club De Stars</title><style>*{margin:0;padding:0;box-sizing:border-box;}body{font-family:Arial,Helvetica,sans-serif;color:#1f2937;background:#fff;}@page{size:A4 landscape;margin:12mm 8mm;}@media print{.no-print{display:none!important;}body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}table{page-break-inside:auto;}tr{page-break-inside:avoid;page-break-after:auto;}}</style></head><body>
-<div class="no-print" style="padding:14px 20px;background:#f1f5f9;border-bottom:2px solid #e2e8f0;display:flex;align-items:center;gap:12px;"><button onclick="window.print()" style="padding:9px 22px;background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:white;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-size:.9rem;">&#128438;&nbsp; Print / Save as PDF</button><button onclick="window.close()" style="padding:9px 16px;background:white;color:#64748b;border:2px solid #e2e8f0;border-radius:8px;font-weight:600;cursor:pointer;">✕ Close</button><span style="color:#64748b;font-size:.82rem;margin-left:6px;">In the print dialog → <strong>Destination: Save as PDF</strong> → <strong>Layout: Landscape</strong></span></div>
-<div style="background:linear-gradient(135deg,#1e3a8a 0%,#3b82f6 100%);color:white;padding:20px 28px;display:flex;justify-content:space-between;align-items:center;"><div style="display:flex;align-items:center;gap:14px;"><div style="width:52px;height:52px;background:white;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.8rem;font-weight:bold;color:#1e3a8a;">C</div><div><div style="font-size:1.3rem;font-weight:800;letter-spacing:.05em;">CLUB DE STARS</div><div style="font-size:.78rem;opacity:.85;margin-top:2px;">Official Transaction Report</div></div></div><div style="text-align:right;font-size:.78rem;opacity:.9;line-height:1.6;"><div style="font-size:.95rem;font-weight:700;">${filter?filter.charAt(0).toUpperCase()+filter.slice(1)+' Transactions':'All Transactions'}</div><div>Generated: ${generatedAt}</div><div>Total Records: <strong>${txns.length}</strong></div></div></div>
-<div style="display:flex;border-bottom:3px solid #1e3a8a;"><div style="flex:1;padding:10px 16px;background:#f0fdf4;border-right:1px solid #e2e8f0;text-align:center;"><div style="font-size:.62rem;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px;">Total Records</div><div style="font-size:1.3rem;font-weight:800;color:#1e3a8a;">${txns.length}</div></div><div style="flex:1;padding:10px 16px;background:#f0fdf4;border-right:1px solid #e2e8f0;text-align:center;"><div style="font-size:.62rem;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px;">Total Amount</div><div style="font-size:1.3rem;font-weight:800;color:#059669;">N${totalAmount.toLocaleString()}</div></div><div style="flex:1;padding:10px 16px;background:#f0fdf4;border-right:1px solid #e2e8f0;text-align:center;"><div style="font-size:.62rem;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px;">Total Fees</div><div style="font-size:1.3rem;font-weight:800;color:#dc2626;">N${totalFee.toLocaleString()}</div></div><div style="flex:1;padding:10px 16px;background:#f0fdf4;border-right:1px solid #e2e8f0;text-align:center;"><div style="font-size:.62rem;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px;">Successful</div><div style="font-size:1.3rem;font-weight:800;color:#059669;">${txns.filter(t=>t.status==='successful').length}</div></div><div style="flex:1;padding:10px 16px;background:#fefce8;border-right:1px solid #e2e8f0;text-align:center;"><div style="font-size:.62rem;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px;">Pending</div><div style="font-size:1.3rem;font-weight:800;color:#d97706;">${txns.filter(t=>t.status==='pending').length}</div></div><div style="flex:1;padding:10px 16px;background:#fef2f2;text-align:center;"><div style="font-size:.62rem;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px;">Rejected</div><div style="font-size:1.3rem;font-weight:800;color:#dc2626;">${txns.filter(t=>t.status==='rejected').length}</div></div></div>
-<div style="padding:14px 16px;overflow-x:auto;"><table style="width:100%;border-collapse:collapse;"><thead><tr style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:white;"><th style="padding:9px 5px;text-align:left;font-size:.62rem;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;">Date / Time</th><th style="padding:9px 5px;text-align:left;font-size:.62rem;text-transform:uppercase;letter-spacing:.05em;">Member</th><th style="padding:9px 5px;text-align:left;font-size:.62rem;text-transform:uppercase;letter-spacing:.05em;">Email / Phone</th><th style="padding:9px 5px;text-align:center;font-size:.62rem;text-transform:uppercase;letter-spacing:.05em;">Type</th><th style="padding:9px 5px;text-align:right;font-size:.62rem;text-transform:uppercase;letter-spacing:.05em;">Amount / Total</th><th style="padding:9px 5px;text-align:left;font-size:.62rem;text-transform:uppercase;letter-spacing:.05em;">Method</th><th style="padding:9px 5px;text-align:right;font-size:.62rem;text-transform:uppercase;letter-spacing:.05em;">Balance</th><th style="padding:9px 5px;text-align:center;font-size:.62rem;text-transform:uppercase;letter-spacing:.05em;">Status</th><th style="padding:9px 5px;text-align:left;font-size:.62rem;text-transform:uppercase;letter-spacing:.05em;">Processed / Approvers</th><th style="padding:9px 5px;text-align:left;font-size:.62rem;text-transform:uppercase;letter-spacing:.05em;">Notes</th></tr></thead><tbody>${tableRows}</tbody></table></div>
-<div style="margin:12px 16px;padding:10px 18px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;display:flex;justify-content:space-between;align-items:center;font-size:.68rem;color:#64748b;"><span>Club De Stars &bull; Official Transaction Report &bull; ${generatedAt}</span><strong style="color:#1e3a8a;">Powered by JESZ LIMITED</strong></div>
-</body></html>`;
-    const win=window.open('','_blank','width=1280,height=860');
-    if(!win){showNotify({type:'error',title:'Popup Blocked',message:'Please allow popups for this site to generate the PDF report.'});return;}
-    win.document.write(html); win.document.close();
-}
-
-/* ════ VIEW TRANSACTION DETAILS ════ */
-function viewTransactionDetails(transaction) {
-    currentTransaction=transaction;
-    const fmt=n=>`₦${Number(n||0).toLocaleString()}`;
-    document.getElementById('detailTxnId').textContent=transaction.id||'—';
-    document.getElementById('detailDateTime').textContent=`${transaction.date} at ${transaction.time}`;
-    document.getElementById('detailReference').textContent=transaction.reference||'—';
-    const typeEl=document.getElementById('detailType'); typeEl.textContent=transaction.type; typeEl.className=`badge bg-${transaction.typeClass||'secondary'}`;
-    const statusEl=document.getElementById('detailStatus'); statusEl.innerHTML=`<i class="fas fa-circle me-1" style="font-size:.6em;"></i>${transaction.status}`; statusEl.className=`badge bg-${transaction.statusClass||'secondary'}`;
-    document.getElementById('detailKiddiesBadge').style.display=transaction.isKiddies?'':'none';
-    document.getElementById('detailMemberName').textContent=transaction.memberName||'—';
-    document.getElementById('detailMemberId').textContent=transaction.memberId||'—';
-    document.getElementById('detailMemberEmail').textContent=transaction.memberEmail||'—';
-    document.getElementById('detailMemberPhone').textContent=transaction.memberPhone||'—';
-    document.getElementById('detailAmount').textContent=fmt(transaction.amount);
-    document.getElementById('detailMethod').textContent=transaction.method||'—';
-    document.getElementById('detailFee').textContent=fmt(transaction.fee);
-    document.getElementById('detailBalanceBefore').textContent=fmt(transaction.balanceBefore);
-    document.getElementById('detailBalanceAfter').textContent=fmt(transaction.balanceAfter);
-    document.getElementById('detailProcessedBy').textContent=transaction.processedBy||'—';
-    const approversEl=document.getElementById('detailApprovers');
-    if(transaction.approvalDetail&&transaction.approvalDetail!=='N/A'){approversEl.innerHTML=transaction.approvalDetail.split(' | ').map(line=>`<span class="d-block" style="font-size:.85rem;">${escHtml(line)}</span>`).join('');}
-    else{approversEl.textContent=transaction.approverNames||'—';}
-    document.getElementById('detailNotes').textContent=transaction.notes||'No additional notes.';
-    populatePrintReceipt(transaction);
-    new bootstrap.Modal(document.getElementById('transactionDetailsModal')).show();
-}
-
-/* ════ RECEIPT ════ */
-function populatePrintReceipt(t) {
-    const fmt=n=>`₦${Number(n||0).toLocaleString()}.00`;
-    document.getElementById('printTxnId').textContent=t.id||'—';
-    document.getElementById('printDateTime').textContent=`${t.date} at ${t.time}`;
-    document.getElementById('printType').textContent=t.type||'—';
-    document.getElementById('printStatus').textContent=t.status||'—';
-    document.getElementById('printReference').textContent=t.reference||'—';
-    document.getElementById('printMemberName').textContent=t.memberName||'—';
-    document.getElementById('printMemberId').textContent=t.memberId||'—';
-    document.getElementById('printAccountType').textContent=t.isKiddies?'Kiddies Account':'Member Account';
-    document.getElementById('printMemberEmail').textContent=t.memberEmail||'—';
-    document.getElementById('printMemberPhone').textContent=t.memberPhone||'—';
-    document.getElementById('printAmount').textContent=fmt(t.amount);
-    document.getElementById('printMethod').textContent=t.method||'—';
-    document.getElementById('printFee').textContent=fmt(t.fee);
-    document.getElementById('printBalanceBefore').textContent=fmt(t.balanceBefore);
-    document.getElementById('printBalanceAfter').textContent=fmt(t.balanceAfter);
-    document.getElementById('printProcessedBy').textContent=t.processedBy||'—';
-    document.getElementById('printApprovers').textContent=t.approverNames||'—';
-    document.getElementById('printFinalizedAt').textContent=t.finalizedAt||'—';
-    document.getElementById('printNotes').textContent=t.notes||'No additional notes.';
-    document.getElementById('printGeneratedDate').textContent=new Date().toLocaleString('en-US',{year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
-}
-
-async function printReceipt() {
-    if(!currentTransaction){await showNotify({type:'warning',title:'No Data',message:'No transaction is currently loaded. Please open a transaction first.'});return;}
-    populatePrintReceipt(currentTransaction);
-    const el=document.getElementById('printReceipt'); el.style.display='block';
-    setTimeout(()=>{window.print();el.style.display='none';},150);
-}
-
-/* ════ UTILITY ════ */
-function escHtml(str) {
-    return String(str??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-}
-
-document.addEventListener('click', function(e) {
-    const wrapper=document.querySelector('.autocomplete-wrapper');
-    const dropdown=document.getElementById('autocompleteDropdown');
-    if(wrapper&&dropdown&&!wrapper.contains(e.target)) dropdown.classList.remove('show');
-    const sidebar=document.getElementById('sidebar');
-    if(window.innerWidth<=992&&sidebar.classList.contains('active')&&!sidebar.contains(e.target)&&!e.target.closest('.fa-bars')){sidebar.classList.remove('active');document.getElementById('sidebarOverlay').classList.remove('active');}
+document.addEventListener('click',e=>{
+  const w=document.querySelector('.ac');
+  if(w&&!w.contains(e.target))$('autocompleteDropdown').classList.remove('show');
+  const sb=$('sidebar');
+  if(window.innerWidth<=900&&sb.classList.contains('open')&&!sb.contains(e.target)&&!e.target.closest('.hamburger,[data-sb-toggle]'))closeSidebar();
 });
-
-document.addEventListener('input',function(e){if(e.target.id==='paymentAmount'&&parseFloat(e.target.value)<0)e.target.value='';});
 </script>
 </body>
 </html>

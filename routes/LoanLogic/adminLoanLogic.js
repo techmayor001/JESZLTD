@@ -15,8 +15,6 @@ const Role = require("../../models/Role");
 const KiddiesAccount = require("../../models/Kiddies/kiddiesAccount");
 const Transaction = require("../../models/Transaction");
 const OperatingLedger = require("../../models/OperatingLedger");
-const Approval = require("../../models/Approval");
-
 
 
 
@@ -40,7 +38,7 @@ const {
   AdminActionLog,
   SubscriptionReport,
 } = require("../../models/ReportSchemas");
-
+const { notifyGuarantors, sendRolloverApprovedEmail } = require("../../utils/loanEmail");
 
 
 
@@ -126,62 +124,19 @@ function ensureAdmin(requiredPermission = null) {
 // ─── Helper ───────────────────────────────────────────────────────────────────
 function computeDueDate(startDate, duration, durationUnit = "months") {
   const due = new Date(startDate);
+  const n = Number(duration);
+  const endOfDayWAT = () => due.setUTCHours(22, 59, 59, 999); // 23:59:59.999 in Lagos
   switch (durationUnit) {
-    case "minutes": due.setMinutes(due.getMinutes() + Number(duration)); break;
-    case "hours":   due.setHours(due.getHours()     + Number(duration)); break;
-    case "days":    due.setDate(due.getDate()        + Number(duration)); break;
-    case "weeks":   due.setDate(due.getDate()        + Number(duration) * 7); break;
+    case "minutes": due.setUTCMinutes(due.getUTCMinutes() + n); break;
+    case "hours":   due.setUTCHours(due.getUTCHours() + n); break;
+    case "days":    due.setUTCDate(due.getUTCDate() + n); endOfDayWAT(); break;
+    case "weeks":   due.setUTCDate(due.getUTCDate() + n * 7); endOfDayWAT(); break;
     case "months":
-    default:        due.setDate(due.getDate()        + Number(duration) * 30); break; // ← 30-day months, not calendar months
+    default:        due.setUTCDate(due.getUTCDate() + n * 30); endOfDayWAT(); break;
   }
   return due;
 }
-// ─────────────────────────────────────────────────────────────────────────────
-// Shared logic for admin dual-approval rollovers ONLY.
-// Deliberately separate from the existing single-admin /api/loans/rollover
-// route so that route's behavior is never altered.
-// ─────────────────────────────────────────────────────────────────────────────
-async function performAdminInitiatedRollover(loanId, processedByUserId) {
-  const loan = await Loan.findById(loanId).populate("duration").populate("user");
-  if (!loan) throw new Error("Loan not found.");
 
-  if (!["approved", "overdue"].includes(loan.status)) {
-    throw new Error("Only approved or overdue loans can be rolled over.");
-  }
-
-  if (loan.user && loan.user.rolloverBlocked) {
-    throw new Error(`Rollover is blocked for ${loan.user.firstName} ${loan.user.lastName}.`);
-  }
-
-  const durationValue      = loan.duration?.duration    ?? loan.externalDuration ?? 1;
-  const durationUnit       = loan.duration?.durationUnit ?? "months";
-  const rolloverPercentage = loan.rolloverPercentage ?? loan.duration?.rolloverPercentage ?? 0;
-
-  const currentBalance = loan.outstandingBalance || loan.totalRepay;
-  const rolloverFee    = parseFloat(((currentBalance * rolloverPercentage) / 100).toFixed(2));
-  const newBalance     = parseFloat((currentBalance + rolloverFee).toFixed(2));
-  const newDueDate     = computeDueDate(new Date(), durationValue, durationUnit);
-
-  loan.outstandingBalance = newBalance;
-  loan.totalPenalty       = parseFloat(((loan.totalPenalty || 0) + rolloverFee).toFixed(2));
-  loan.status             = "approved";
-  loan.dueDate            = newDueDate;
-  loan.rolloverCount      = (loan.rolloverCount || 0) + 1;
-  loan.updatedAt          = new Date();
-
-  loan.rolloverHistory.push({
-    rolledOverAt:  new Date(),
-    rolloverFee,
-    balanceBefore: currentBalance,
-    balanceAfter:  newBalance,
-    newDueDate,
-    processedBy:   processedByUserId
-  });
-
-  await loan.save();
-
-  return { rolloverFee, newBalance, newDueDate, rolloverCount: loan.rolloverCount, loanId: loan._id };
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /admin/manage-loan
@@ -342,27 +297,6 @@ function parseDateLocal(dateStr) {
   return d;
 }
 
-function computeDueDate(startDate, durationValue, durationUnit) {
-  const due = new Date(startDate);
-  switch (durationUnit) {
-    case "minutes":
-      due.setMinutes(due.getMinutes() + durationValue);
-      break;
-    case "hours":
-      due.setHours(due.getHours() + durationValue);
-      break;
-    case "days":
-      due.setDate(due.getDate() + durationValue);
-      due.setHours(23, 59, 59, 999);
-      break;
-    case "months":
-    default:
-      due.setDate(due.getDate() + durationValue * 30); // ← 30-day months, not calendar months
-      due.setHours(23, 59, 59, 999);
-      break;
-  }
-  return due;
-}
 
 // ─── POST /api/loans/approve ──────────────────────────────────────────────────
 router.post("/api/loans/approve", ensureAdmin("approve_loans"), async (req, res) => {
@@ -438,7 +372,7 @@ router.post("/api/loans/approve", ensureAdmin("approve_loans"), async (req, res)
     let dueDateAdjusted = false;
     if (req.body.dueDate) {
       const [y, m, d] = req.body.dueDate.split('-').map(Number);
-      const parsedOverrideDueDate = new Date(Date.UTC(y, m - 1, d, 23, 59, 59, 999));
+      const parsedOverrideDueDate = new Date(Date.UTC(y, m - 1, d, 22, 59, 59, 999));
       if (parsedOverrideDueDate && parsedOverrideDueDate > disburseDate) {
         dueDate = parsedOverrideDueDate;
         dueDateAdjusted = Math.abs(dueDate - computedDueDate) > 1000;
@@ -637,6 +571,16 @@ router.post("/api/loans/approve", ensureAdmin("approve_loans"), async (req, res)
         dueDate,
       }).catch(err => console.error("Failed to send loan approval email:", err));
     }
+
+        // ── Guarantors: tell them the loan is live and what they're on the hook for ──
+    notifyGuarantors(loan, {
+      kind:         "approved",
+      borrowerName,
+      loanAmount:   loan.amount,
+      interestRate: finalRate,
+      totalRepay:   finalTotalRepay,
+      dueDate,
+    }).catch(err => console.error("Guarantor notice failed:", err));
 
     // ═══════════════════════════════════════════════════════════════════════════
     // ROI DISTRIBUTION — uses finalInterestAmount throughout
@@ -932,77 +876,7 @@ router.post("/api/loans/reject", ensureAdmin("reject_loans"), async (req, res) =
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// POST /api/loans/rollover
-// Admin or member triggers a rollover — pays the rollover fee, extends dueDate
-// ─────────────────────────────────────────────────────────────────────────────
-router.post("/api/loans/rollover", ensureAdmin("approve_loans"), async (req, res) => {
-  try {
-    const { loanId } = req.body;
-    if (!loanId) return res.status(400).json({ message: "Missing loanId." });
 
-    const loan = await Loan.findById(loanId).populate("duration");
-    if (!loan) return res.status(404).json({ message: "Loan not found." });
-
-    if (!["approved", "overdue"].includes(loan.status))
-      return res.status(400).json({ message: "Only approved or overdue loans can be rolled over." });
-
-    // ── Per-user rollover block check ──
-    if (loan.user) {
-      const borrower = await User.findById(loan.user).select("rolloverBlocked firstName lastName");
-      if (!borrower) return res.status(404).json({ message: "Borrower not found." });
-      if (borrower.rolloverBlocked) {
-        return res.status(403).json({
-          message: `Rollover is blocked for ${borrower.firstName} ${borrower.lastName}. Remove the block from their profile to proceed.`
-        });
-      }
-    }
-
-    const durationValue      = loan.duration?.duration    ?? loan.externalDuration ?? 1;
-    const durationUnit       = loan.duration?.durationUnit ?? "months";
-    const rolloverPercentage = loan.rolloverPercentage ?? loan.duration?.rolloverPercentage ?? 0;
-
-    const currentBalance = loan.outstandingBalance || loan.totalRepay;
-    const rolloverFee    = parseFloat(((currentBalance * rolloverPercentage) / 100).toFixed(2));
-    const newBalance     = parseFloat((currentBalance + rolloverFee).toFixed(2));
-    const newDueDate     = computeDueDate(new Date(), durationValue, durationUnit);
-
-    loan.outstandingBalance = newBalance;
-    loan.totalPenalty       = parseFloat(((loan.totalPenalty || 0) + rolloverFee).toFixed(2));
-    loan.status             = "approved";
-    loan.dueDate            = newDueDate;
-    loan.rolloverCount      = (loan.rolloverCount || 0) + 1;
-    loan.updatedAt          = new Date();
-
-    loan.rolloverHistory.push({
-      rolledOverAt:  new Date(),
-      rolloverFee,
-      balanceBefore: currentBalance,
-      balanceAfter:  newBalance,
-      newDueDate,
-      processedBy:   req.user._id
-    });
-
-    await loan.save();
-
-    return res.status(200).json({
-      message:        "Loan rolled over successfully.",
-      rolloverFee,
-      newBalance,
-      newDueDate,
-      rolloverCount:  loan.rolloverCount
-    });
-
-  } catch (error) {
-    console.error("Error rolling over loan:", error);
-    return res.status(500).json({ message: "Server error during rollover." });
-  }
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// POST /api/loans/mark-paid
-// Mark a loan as fully repaid
-// ─────────────────────────────────────────────────────────────────────────────
 router.post("/api/loans/mark-paid", ensureAdmin("approve_loans"), async (req, res) => {
   try {
     const { loanId, amountPaid, paymentMethod } = req.body;
@@ -1037,10 +911,6 @@ router.post("/api/loans/mark-paid", ensureAdmin("approve_loans"), async (req, re
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// GET /api/loans/:loanId/penalty-history
-// Returns full penalty + rollover history for a loan
-// ─────────────────────────────────────────────────────────────────────────────
 router.get("/api/loans/:loanId/penalty-history", ensureAdmin("view_loans"), async (req, res) => {
   try {
     const loan = await Loan.findById(req.params.loanId)
@@ -1338,10 +1208,6 @@ async function sendLoanApprovalEmail({
   }
 }
 
-
-// ─────────────────────────────────────────────
-// Send Loan Repayment Reminder
-// ─────────────────────────────────────────────
 router.post("/api/loans/:id/reminder", ensureAdmin("view_loans"), async (req, res) => {
   try {
     const loan = await Loan.findById(req.params.id).populate("user", "firstName email membershipID");
@@ -1362,7 +1228,8 @@ router.post("/api/loans/:id/reminder", ensureAdmin("view_loans"), async (req, re
       return res.status(400).json({ message: "Loan has no due date set yet." });
     }
 
-    const daysLeft = Math.ceil((new Date(loan.dueDate) - new Date()) / (1000 * 60 * 60 * 24));
+    const toDay = d => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
+    const daysLeft = Math.round((toDay(loan.dueDate) - toDay(new Date())) / 86400000);
 
     await sendLoanReminderEmail({
       email: loan.user.email,
@@ -1383,32 +1250,6 @@ router.post("/api/loans/:id/reminder", ensureAdmin("view_loans"), async (req, re
     res.status(500).json({ message: "Failed to send reminder email." });
   }
 });
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -1465,11 +1306,6 @@ router.get("/admin/external-loans", ensureAdmin("view_external_loans"), async (r
   }
 });
 
-
-// ─────────────────────────────────────────────────────────────────────────────
-// POST /admin/external-loans
-// Issue a loan directly (admin fills in all details)
-// ─────────────────────────────────────────────────────────────────────────────
 router.post("/admin/external-loans", ensureAdmin("issue_external_loans"), async (req, res) => {
   try {
     const {
@@ -1558,10 +1394,7 @@ router.post("/admin/external-loans", ensureAdmin("issue_external_loans"), async 
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// GET /admin/external-loans/invites  ← MUST be before /:loanId/details
-// List all invite links for the admin panel table
-// ─────────────────────────────────────────────────────────────────────────────
+
 router.get(
   "/admin/external-loans/invites",
   ensureAdmin("issue_external_loans"),
@@ -1591,11 +1424,6 @@ router.get(
   }
 );
 
-// ─────────────────────────────────────────────────────────────────────────────
-// POST /admin/external-loans/invite  ← MUST be before /:loanId/details
-// Generate a secure one-time application link.
-// Supports optional preset loan terms + penalty/rollover percentages.
-// ─────────────────────────────────────────────────────────────────────────────
 router.post(
   "/admin/external-loans/invite",
   ensureAdmin("issue_external_loans"),
@@ -1634,11 +1462,6 @@ router.post(
   }
 );
 
-// ─────────────────────────────────────────────────────────────────────────────
-// DELETE /admin/external-loans/invite/:token  ← MUST be before /:loanId/details
-//   ?permanent=true  →  hard-delete (only for non-active invites)
-//   (no param)        →  soft-revoke (marks as 'revoked')
-// ─────────────────────────────────────────────────────────────────────────────
 router.delete(
   "/admin/external-loans/invite/:token",
   ensureAdmin("issue_external_loans"),
@@ -1677,10 +1500,6 @@ router.delete(
   }
 );
 
-// ─────────────────────────────────────────────────────────────────────────────
-// GET /admin/external-loans/:loanId/details  ← parameterized route LAST
-// Fetch a single external loan for the details modal (includes payment history)
-// ─────────────────────────────────────────────────────────────────────────────
 router.get(
   "/admin/external-loans/:loanId/details",
   ensureAdmin("view_external_loans"),
@@ -1709,10 +1528,6 @@ router.get(
   }
 );
 
-// ─────────────────────────────────────────────────────────────────────────────
-// GET /apply/external-loan/:token  (PUBLIC)
-// Render the application form for the applicant
-// ─────────────────────────────────────────────────────────────────────────────
 router.get("/apply/external-loan/:token", async (req, res) => {
   try {
     const invite = await LoanInvite.findOne({ token: req.params.token })
@@ -1794,10 +1609,6 @@ router.get("/external-loan/guarantor/:token/respond", async (req, res) => {
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// POST /apply/external-loan/:token  (PUBLIC)
-// Applicant submits the completed loan application
-// ─────────────────────────────────────────────────────────────────────────────
 router.post("/apply/external-loan/:token", async (req, res) => {
   try {
     const invite = await LoanInvite.findOne({ token: req.params.token });
@@ -1902,25 +1713,6 @@ router.post("/apply/external-loan/:token", async (req, res) => {
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // LOAN SETTINGS LOGIC 
 router.get("/admin/loan/settings", ensureAdmin("manage_loan_settings"), async (req, res) => {
   try {
@@ -1983,11 +1775,6 @@ router.post("/api/loan/settings/delete", ensureAdmin("delete_loan_settings"), as
     res.status(500).send("Failed to delete loan setting");
   }
 });
-
-
-
-
-
 
 
 
@@ -2181,6 +1968,21 @@ router.post(
       // ═══════════════════════════════════════════════════════════════════════
       // 1. ATOMIC PAYMENT APPROVAL
       // ═══════════════════════════════════════════════════════════════════════
+
+      // FIX #5: remember the payment's status before we flip it, so we can put it
+      // back if a later validation fails (otherwise it is stuck as "success").
+      const priorDoc    = await Payment.findById(id).select("status").lean();
+      const priorStatus = priorDoc?.status || "pending";
+
+      const revertPayment = () =>
+        Payment.updateOne(
+          { _id: id },
+          {
+            $set:   { status: priorStatus },
+            $unset: { "paystackResponse.adminNote": "", "paystackResponse.approvedAt": "" },
+          }
+        ).catch(err => console.error("Failed to revert payment status:", err));
+
       const payment = await Payment.findOneAndUpdate(
         {
           _id:    id,
@@ -2204,6 +2006,7 @@ router.post(
       }
 
       if (!payment.loanId) {
+        await revertPayment();
         return res.status(400).json({ message: "This payment is not a loan payment. Use the deposit approval route." });
       }
 
@@ -2222,7 +2025,18 @@ router.post(
           .populate("guarantors.guarantor");
 
         if (!oldLoan) {
+          await revertPayment();                       // FIX #5
           return res.status(404).json({ message: "Original loan not found or inactive." });
+        }
+
+        // ── Duration — same as original loan ─────────────────────────────────
+        // FIX #1: moved ABOVE the interest calculation so durationValue is available
+        const durationValue = oldLoan.duration?.duration ?? oldLoan.externalDuration;
+        const durationUnit  = oldLoan.duration?.durationUnit ?? "months";
+
+        if (!durationValue) {
+          await revertPayment();                       // FIX #5
+          return res.status(400).json({ message: "Loan duration missing on original loan." });
         }
 
         const meta            = payment.meta || {};
@@ -2239,23 +2053,26 @@ router.post(
           ? principal
           : parseFloat((principal + (oldLoan.totalPenalty || 0)).toFixed(2));
 
-        // ── New interest = newBase × newInterestRate% ─────────────────────────
-        const newInterestAmt = parseFloat((newBase * (newInterestRate / 100)).toFixed(2));
+        // ── New interest = newBase × rate% × duration ────────────────────────
+        // FIX #1: now includes × durationValue, matching the preview and /api/loans/approve
+        const newInterestAmt = parseFloat((newBase * (newInterestRate / 100) * durationValue).toFixed(2));
         const newTotalRepay  = parseFloat((newBase + newInterestAmt).toFixed(2));
-
-        // ── Duration — same as original loan ─────────────────────────────────
-        const durationValue = oldLoan.duration?.duration ?? oldLoan.externalDuration;
-        const durationUnit  = oldLoan.duration?.durationUnit ?? "months";
-
-        if (!durationValue) {
-          return res.status(400).json({ message: "Loan duration missing on original loan." });
-        }
 
         const penaltyPct  = oldLoan.duration?.penaltyPercentage  ?? oldLoan.penaltyPercentage  ?? 0;
         const rolloverPct = oldLoan.duration?.rolloverPercentage ?? oldLoan.rolloverPercentage ?? 0;
 
+        // New term always starts on the day the admin approves the rollover,
+        // regardless of the old loan's due date.
         const newDisbDate = new Date();
-        const newDueDate  = computeDueDate(newDisbDate, durationValue, durationUnit);
+
+        // Anchor to the Lagos calendar day at 12:00 UTC (same trick as /api/loans/approve)
+        // so approvals just after midnight Lagos time don't lose a day.
+        const [ty, tm, td] = newDisbDate
+          .toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" })
+          .split("-").map(Number);
+        const termStart = new Date(Date.UTC(ty, tm - 1, td, 12, 0, 0));
+
+        const newDueDate = computeDueDate(termStart, durationValue, durationUnit);
 
         const borrowerName = oldLoan.user
           ? `${oldLoan.user.firstName} ${oldLoan.user.lastName}`
@@ -2267,8 +2084,11 @@ router.post(
         // ── Mark old loan as rolled_over ──────────────────────────────────────
         const balanceBeforeRollover = oldLoan.outstandingBalance || oldLoan.totalRepay;
 
+        // FIX #2: compute the new count once, use it on both old and new loan
+        const newRolloverCount = (oldLoan.rolloverCount || 0) + 1;
+
         oldLoan.status        = "rolled_over";
-        oldLoan.rolloverCount = (oldLoan.rolloverCount || 0) + 1;
+        oldLoan.rolloverCount = newRolloverCount;
         oldLoan.rolloverHistory.push({
           rolledOverAt:  new Date(),
           rolloverFee:   newInterestAmt,
@@ -2316,7 +2136,7 @@ router.post(
           totalPenalty:       0,
           penaltyHistory:     [],
           rolloverHistory:    [],
-          rolloverCount:      0,
+          rolloverCount:      newRolloverCount,   // FIX #2: carry the count forward (was 0)
           guarantors: oldLoan.guarantors.map(g => ({
             guarantor:   g.guarantor?._id || g.guarantor,
             status:      "accepted",
@@ -2345,7 +2165,7 @@ router.post(
           { status: "successful" }
         );
 
-        // ── Loan Ledger — mirrors approval route exactly ───────────────────────
+        // ── Loan Ledger ───────────────────────────────────────────────────────
         const ledgerEntry = await LoanLedger.create({
           loan:             newLoan._id,
           processedBy:      req.user._id,
@@ -2356,31 +2176,13 @@ router.post(
           paymentMethod:    (oldLoan.disbursementMethod || "bank").toLowerCase(),
           member:           oldLoan.user?._id,
           externalBorrower: oldLoan.user ? undefined : oldLoan.external,
-          notes:            `Rolled-over loan disbursed to ${borrowerName} on ${newDisbDate.toISOString()} (original loan: ${oldLoan._id})`
+          notes:            `Rolled-over loan created for ${borrowerName} on ${newDisbDate.toISOString()} (original loan: ${oldLoan._id})`
         });
 
-        // ── Company Ledger: new loan disbursement out ─────────────────────────
-        await CompanyLedger.create({
-          type:        "loan_disbursement",
-          direction:   "out",
-          amount:      newBase,
-          relatedUser: ledgerUser,
-          relatedLoan: newLoan._id,
-          description: `Rolled-over loan disbursed to ${borrowerName} via ${oldLoan.disbursementMethod || "bank"}`,
-          recordedBy:  req.user._id,
-          meta: {
-            disbursementMethod:  oldLoan.disbursementMethod || "bank",
-            disbursementDate:    newDisbDate,
-            dueDate:             newDueDate,
-            interestRate:        newInterestRate,
-            totalRepay:          newTotalRepay,
-            penaltyPercentage:   penaltyPct,
-            rolloverPercentage:  rolloverPct,
-            originalLoanId:      oldLoan._id,
-            reference:           payment.reference,
-            loanLedgerId:        ledgerEntry._id,
-          },
-        });
+        // FIX #3: REMOVED the CompanyLedger "loan_disbursement" / direction "out" entry.
+        // No cash leaves the company in a rollover — the old principal is simply
+        // carried into the new loan. Only real cash movements are recorded below
+        // (the interest and penalty the member just paid).
 
         // ── Company Ledger: interest income ───────────────────────────────────
         await CompanyLedger.create({
@@ -2391,7 +2193,12 @@ router.post(
           relatedLoan: oldLoan._id,
           description: `Rollover interest payment from ${borrowerName} (${payment.reference})`,
           recordedBy:  req.user._id,
-          meta: { reference: payment.reference, notes: notes || "Rollover approved by admin" },
+          meta: {
+            reference:      payment.reference,
+            notes:          notes || "Rollover approved by admin",
+            newLoanId:      newLoan._id,
+            newDueDate,
+          },
         });
 
         // ── Company Ledger: penalty income (if penalty was paid) ──────────────
@@ -2419,7 +2226,7 @@ router.post(
           });
         }
 
-        // ── Borrower transaction — mirrors approval route ─────────────────────
+        // ── Borrower transaction ──────────────────────────────────────────────
         if (oldLoan.user) {
           await Transaction.create({
             user:        oldLoan.user._id,
@@ -2432,7 +2239,6 @@ router.post(
         }
 
         // ── Admin action log ──────────────────────────────────────────────────
-        // placed here before ROI to mirror approval route ordering
         await AdminActionLog.create({
           admin:       req.user._id,
           adminRole:   req.user.role?.name || "admin",
@@ -2445,28 +2251,54 @@ router.post(
           userAgent:   req.headers["user-agent"],
           status:      "success",
           meta: {
-            loanId:            newLoan._id,
-            originalLoanId:    oldLoan._id,
-            amount:            newBase,
-            totalRepay:        newTotalRepay,
-            interestRate:      newInterestRate,
+            loanId:             newLoan._id,
+            originalLoanId:     oldLoan._id,
+            amount:             newBase,
+            totalRepay:         newTotalRepay,
+            interestRate:       newInterestRate,
             disbursementMethod: oldLoan.disbursementMethod || "bank",
-            disbursementDate:  newDisbDate,
-            dueDate:           newDueDate,
-            penaltyCleared:    penaltyPaid,
-            reference:         payment.reference,
+            disbursementDate:   newDisbDate,
+            dueDate:            newDueDate,
+            penaltyCleared:     penaltyPaid,
+            reference:          payment.reference,
           }
         });
 
+        // ── Emails: member + guarantors (never block the rollover) ──
+        if (oldLoan.user?.email) {
+          sendRolloverApprovedEmail({
+            email:           oldLoan.user.email,
+            firstName:       oldLoan.user.firstName,
+            membershipID:    oldLoan.user.membershipID,
+            previousBalance: balanceBeforeRollover,
+            interestPaid,
+            penaltyPaid,
+            newPrincipal:    newBase,
+            newInterestRate,
+            newTotalRepay,
+            newDueDate,
+            reference:       payment.reference,
+            dashboardUrl:    process.env.DASHBOARD_URL || `${process.env.BASE_URL}/cds-cooperative/dashboard`,
+          }).catch(err => console.error("Rollover approval email failed:", err));
+        }
+
+        notifyGuarantors(oldLoan, {
+          kind:         "rollover",
+          borrowerName,
+          loanAmount:   newBase,
+          interestRate: newInterestRate,
+          totalRepay:   newTotalRepay,
+          dueDate:      newDueDate,
+        }).catch(err => console.error("Guarantor rollover notice failed:", err));
+
         // ═════════════════════════════════════════════════════════════════════
-        // ROI DISTRIBUTION — exact mirror of /api/loans/approve
+        // ROI DISTRIBUTION — mirror of /api/loans/approve
         // ═════════════════════════════════════════════════════════════════════
         const settings           = await Settings.getSettings();
         const roiOperatingCharge = Number(settings.otherFees?.roiOperatingCharge || 10);
         const now                = new Date();
         const currentMonth       = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
-        // exact same formula as approval route
         const interestForLoan          = newLoan.interestAmount ?? (newLoan.amount * (newLoan.interestRate / 100) * durationValue);
         const companyChargeForThisLoan = interestForLoan * (roiOperatingCharge / 100);
         const netInterestForThisLoan   = interestForLoan - companyChargeForThisLoan;
@@ -2551,7 +2383,6 @@ router.post(
 
         console.log("[ROI] pool size:", pool.length);
 
-        // ── Total savings across the whole pool ───────────────────────────────
         const totalCumulativeSavings = pool.reduce(
           (sum, entry) => sum + Number(entry.accountDoc?.balance || 0), 0
         );
@@ -2561,8 +2392,27 @@ router.post(
         const safeMoney        = n => Math.round(n * 100) / 100;
         let   totalDistributed = 0;
 
-        // ── Distribute proportionally and persist ─────────────────────────────
-        for (const entry of pool) {
+        // FIX #4: same remainder logic as /api/loans/approve — the LAST eligible
+        // entry takes whatever is left, so the total always equals
+        // netInterestForThisLoan exactly (no kobo drift).
+        let remainingPool   = netInterestForThisLoan;
+        let remainingWeight = totalCumulativeSavings;
+
+        const eligibleIndexes = pool
+          .map((entry, i) => ({ entry, i }))
+          .filter(({ entry }) =>
+            Number(entry.accountDoc?.balance || 0) > 0 &&
+            totalCumulativeSavings > 0 &&
+            !!entry.ownerUserId
+          )
+          .map(({ i }) => i);
+
+        const lastEligibleIndex = eligibleIndexes.length
+          ? eligibleIndexes[eligibleIndexes.length - 1]
+          : -1;
+
+        for (let i = 0; i < pool.length; i++) {
+          const entry = pool[i];
           const { accountDoc, ownerUserId, description } = entry;
           const balance = Number(accountDoc?.balance || 0);
 
@@ -2580,7 +2430,14 @@ router.post(
             continue;
           }
 
-          const roundedROI = safeMoney((balance / totalCumulativeSavings) * netInterestForThisLoan);
+          const isLast     = i === lastEligibleIndex;
+          const roundedROI = isLast
+            ? safeMoney(remainingPool)
+            : safeMoney((balance / remainingWeight) * remainingPool);
+
+          remainingPool   -= roundedROI;
+          remainingWeight -= balance;
+
           console.log(`  [DISTRIBUTE] ₦${roundedROI} → userId=${ownerUserId}`);
 
           accountDoc.monthlyRoiHistory.push({ month: currentMonth, roi: roundedROI });
@@ -2662,6 +2519,7 @@ router.post(
       }
 
       if (!loan) {
+        await revertPayment();                         // FIX #5 (same issue on regular payments)
         return res.status(404).json({ message: "Loan not found or inactive" });
       }
 
@@ -2682,7 +2540,7 @@ router.post(
 
       const hasOverpayment = overpayment > 0 && !isExternalLoan && !!memberAccount;
 
-          // ═══════════════════════════════════════════════════════════════════════
+      // ═══════════════════════════════════════════════════════════════════════
       // 6. UPDATE LOAN BALANCES
       // ═══════════════════════════════════════════════════════════════════════
       loan.totalRepay = parseFloat((loan.totalRepay - loanPortion).toFixed(2));
@@ -2888,12 +2746,6 @@ router.post(
   }
 );
 
-
-// ─────────────────────────────────────────────────────────────────────────────
-// POST /admin/loans/:id/reject-payment
-// Reject a pending loan payment OR a pending rollover request.
-// Rejecting never mutates the Loan document — it just declines the request.
-// ─────────────────────────────────────────────────────────────────────────────
 router.post(
   "/admin/loans/:id/reject-payment",
   ensureAdmin("process_deposits"),
@@ -2986,10 +2838,6 @@ router.post(
   }
 );
 
-
-
-
-// POST /api/loans/:loanId/waive-penalty
 router.post("/api/loans/:loanId/waive-penalty", ensureAdmin("approve_loans"), async (req, res) => {
   try {
     const { loanId } = req.params;
@@ -3082,592 +2930,6 @@ router.post("/api/loans/:loanId/waive-penalty", ensureAdmin("approve_loans"), as
 
 
 
-// ─────────────────────────────────────────────────────────────────────────────
-// POST /api/loans/:loanId/request-rollover
-// Admin-initiated rollover that requires sign-off from 2 OTHER admins before
-// it actually applies. Does not touch the Loan until both approve.
-// ─────────────────────────────────────────────────────────────────────────────
-router.post("/api/loans/:loanId/request-rollover", ensureAdmin("approve_loans"), async (req, res) => {
-  try {
-    const { loanId } = req.params;
-    const { approverIds } = req.body;
 
-    if (!Array.isArray(approverIds) || approverIds.length !== 2) {
-      return res.status(400).json({ message: "Select exactly two approvers." });
-    }
-
-    const uniqueIds = [...new Set(approverIds.map(String))];
-    if (uniqueIds.length !== 2) {
-      return res.status(400).json({ message: "Approvers must be two different admins." });
-    }
-    if (uniqueIds.includes(String(req.user._id))) {
-      return res.status(400).json({ message: "You cannot approve your own rollover request." });
-    }
-
-    const loan = await Loan.findById(loanId).populate("user", "firstName lastName rolloverBlocked");
-    if (!loan) return res.status(404).json({ message: "Loan not found." });
-
-    if (!["approved", "overdue"].includes(loan.status)) {
-      return res.status(400).json({ message: "Only approved or overdue loans can be rolled over." });
-    }
-    if (loan.user && loan.user.rolloverBlocked) {
-      return res.status(403).json({
-        message: `Rollover is blocked for ${loan.user.firstName} ${loan.user.lastName}.`
-      });
-    }
-
-    // ── Block duplicate pending requests on the same loan ──
-    const existingPending = await Approval.findOne({
-      resourceType: "Loan",
-      resourceId:   loan._id,
-      status:       "pending"
-    });
-    if (existingPending) {
-      return res.status(400).json({ message: "A rollover request for this loan is already pending approval." });
-    }
-
-    // ── Validate approvers are real, active, non-member admins ──
-    const approverUsers = await User.find({ _id: { $in: uniqueIds } }).populate("role", "name isActive");
-    if (approverUsers.length !== 2) {
-      return res.status(400).json({ message: "One or more selected approvers could not be found." });
-    }
-    for (const u of approverUsers) {
-      if (!u.role || !u.role.isActive || u.role.name === "member") {
-        return res.status(400).json({ message: `${u.firstName} ${u.lastName} is not an eligible approver.` });
-      }
-    }
-
-    const approval = await Approval.create({
-      resourceType: "Loan",
-      resourceId:   loan._id,
-      initiatedBy:  req.user._id,
-      approvers:    uniqueIds.map(id => ({ user: id, status: "pending" })),
-      status:       "pending"
-    });
-
-    return res.status(201).json({
-      message: "Rollover request submitted. It will apply once both selected admins approve it.",
-      approval
-    });
-  } catch (err) {
-    console.error("Error creating rollover approval request:", err);
-    return res.status(500).json({ message: "Server error while creating rollover request." });
-  }
-});
-
-// GET /api/admin/eligible-approvers — for populating the approver dropdowns
-router.get("/api/admin/eligible-approvers", ensureAdmin("approve_loans"), async (req, res) => {
-  try {
-    const roles = await Role.find({ isActive: true, name: { $ne: "member" } }).select("_id");
-    const admins = await User.find({
-      role: { $in: roles.map(r => r._id) },
-      _id:  { $ne: req.user._id }
-    }).select("firstName lastName email");
-    res.json({ admins });
-  } catch (err) {
-    console.error("Error fetching eligible approvers:", err);
-    res.status(500).json({ message: "Failed to load approvers." });
-  }
-});
-
-// GET /api/loans/:loanId/rollover-approval-status — check if one's already pending
-router.get("/api/loans/:loanId/rollover-approval-status", ensureAdmin("view_loans"), async (req, res) => {
-  try {
-    const approval = await Approval.findOne({
-      resourceType: "Loan",
-      resourceId:   req.params.loanId,
-      status:       "pending"
-    })
-      .populate("approvers.user", "firstName lastName")
-      .populate("initiatedBy", "firstName lastName");
-    res.json({ approval: approval || null });
-  } catch (err) {
-    res.status(500).json({ message: "Failed to fetch approval status." });
-  }
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// POST /api/approvals/:id/respond
-// One of the two selected admins votes. Once both approve, the rollover
-// actually executes here.
-// ─────────────────────────────────────────────────────────────────────────────
-router.post("/api/approvals/:id/respond", ensureAdmin("approve_loans"), async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { action } = req.body;
-    if (!["approve", "reject"].includes(action)) {
-      return res.status(400).json({ message: "Invalid action." });
-    }
-
-    const approval = await Approval.findById(id);
-    if (!approval) return res.status(404).json({ message: "Approval request not found." });
-    if (approval.status !== "pending") {
-      return res.status(400).json({ message: `This request has already been ${approval.status}.` });
-    }
-
-    const myEntry = approval.approvers.find(a => String(a.user) === String(req.user._id));
-    if (!myEntry) return res.status(403).json({ message: "You are not an approver on this request." });
-    if (myEntry.status !== "pending") {
-      return res.status(400).json({ message: `You already ${myEntry.status} this request.` });
-    }
-
-    myEntry.status      = action === "approve" ? "approved" : "rejected";
-    myEntry.respondedAt = new Date();
-
-    if (action === "reject") {
-      approval.status = "rejected";
-      await approval.save();
-      return res.json({ message: "Rollover request rejected.", approval });
-    }
-
-    const allApproved = approval.approvers.every(a => a.status === "approved");
-    if (!allApproved) {
-      await approval.save();
-      return res.json({ message: "Your approval was recorded. Waiting on the other approver.", approval });
-    }
-
-    // ── Both approved — execute the rollover now ──
-    let rolloverResult;
-    try {
-      rolloverResult = await performAdminInitiatedRollover(approval.resourceId, approval.initiatedBy);
-    } catch (rollErr) {
-      approval.status = "rejected";
-      await approval.save();
-      return res.status(400).json({ message: `Rollover could not be applied: ${rollErr.message}` });
-    }
-
-    approval.status = "approved";
-    await approval.save();
-
-    await AdminActionLog.create({
-      admin:       req.user._id,
-      adminRole:   req.user.role?.name || "admin",
-      actionType:  "loan_rollover_approved",
-      targetModel: "Loan",
-      targetId:    approval.resourceId,
-      description: `Dual-admin approval completed; loan rolled over (approval ID: ${approval._id})`,
-      ipAddress:   req.ip,
-      userAgent:   req.headers["user-agent"],
-      status:      "success",
-      meta: { approvalId: approval._id, ...rolloverResult }
-    });
-
-    return res.json({
-      message: "Both approvers signed off — loan has been rolled over.",
-      approval,
-      rollover: rolloverResult
-    });
-  } catch (err) {
-    console.error("Error responding to approval:", err);
-    return res.status(500).json({ message: "Server error while processing approval response." });
-  }
-});
-
-
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Shared executor for when an approval reaches full sign-off.
-// ─────────────────────────────────────────────────────────────────────────────
-async function executeApprovedResource(approval) {
-  if (approval.resourceType === "Loan") {
-    return performAdminInitiatedRollover(approval.resourceId, approval.initiatedBy);
-  }
-  throw new Error(`No execution handler for resourceType "${approval.resourceType}".`);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// POST /admin/approvals/:id/approve
-// ─────────────────────────────────────────────────────────────────────────────
-router.post("/admin/approvals/:id/approve", ensureAdmin("approve_loans"), async (req, res) => {
-  try {
-    const approval = await Approval.findById(req.params.id);
-    if (!approval) return res.status(404).json({ success: false, message: "Approval request not found." });
-    if (approval.status !== "pending") {
-      return res.status(400).json({ success: false, message: `This request has already been ${approval.status}.` });
-    }
-
-    const myEntry = approval.approvers.find(a => String(a.user) === String(req.user._id));
-    if (!myEntry) return res.status(403).json({ success: false, message: "You are not an approver on this request." });
-    if (myEntry.status !== "pending") {
-      return res.status(400).json({ success: false, message: `You already ${myEntry.status} this request.` });
-    }
-
-    myEntry.status      = "approved";
-    myEntry.respondedAt = new Date();
-
-    const allApproved = approval.approvers.every(a => a.status === "approved");
-    if (!allApproved) {
-      await approval.save();
-      return res.json({ success: true, message: "Your approval was recorded. Waiting on the other approver.", approval });
-    }
-
-    // ── Everyone has approved — execute now ──
-    let result;
-    try {
-      result = await executeApprovedResource(approval);
-    } catch (execErr) {
-      approval.status = "rejected";
-      await approval.save();
-      return res.status(400).json({ success: false, message: `Could not apply request: ${execErr.message}` });
-    }
-
-    approval.status = "approved";
-    await approval.save();
-
-    await AdminActionLog.create({
-      admin:       req.user._id,
-      adminRole:   req.user.role?.name || "admin",
-      actionType:  "loan_rollover_approved",
-      targetModel: approval.resourceType,
-      targetId:    approval.resourceId,
-      description: `Dual-admin approval completed for ${approval.resourceType} ${approval.resourceId}`,
-      ipAddress:   req.ip,
-      userAgent:   req.headers["user-agent"],
-      status:      "success",
-      meta: { approvalId: approval._id, ...result }
-    });
-
-    return res.json({
-      success: true,
-      message: "Both approvers signed off — request applied.",
-      approval,
-      result
-    });
-  } catch (err) {
-    console.error("Approve approval error:", err);
-    return res.status(500).json({ success: false, message: "Server error while approving request." });
-  }
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// POST /admin/approvals/:id/reject
-// ─────────────────────────────────────────────────────────────────────────────
-router.post("/admin/approvals/:id/reject", ensureAdmin("approve_loans"), async (req, res) => {
-  try {
-    const approval = await Approval.findById(req.params.id);
-    if (!approval) return res.status(404).json({ success: false, message: "Approval request not found." });
-    if (approval.status !== "pending") {
-      return res.status(400).json({ success: false, message: `This request has already been ${approval.status}.` });
-    }
-
-    const myEntry = approval.approvers.find(a => String(a.user) === String(req.user._id));
-    if (!myEntry) return res.status(403).json({ success: false, message: "You are not an approver on this request." });
-    if (myEntry.status !== "pending") {
-      return res.status(400).json({ success: false, message: `You already ${myEntry.status} this request.` });
-    }
-
-    myEntry.status      = "rejected";
-    myEntry.respondedAt = new Date();
-    approval.status      = "rejected";
-    await approval.save();
-
-    await AdminActionLog.create({
-      admin:       req.user._id,
-      adminRole:   req.user.role?.name || "admin",
-      actionType:  "loan_rollover_reject",
-      targetModel: approval.resourceType,
-      targetId:    approval.resourceId,
-      description: `Rejected approval request for ${approval.resourceType} ${approval.resourceId}`,
-      ipAddress:   req.ip,
-      userAgent:   req.headers["user-agent"],
-      status:      "success",
-      meta: { approvalId: approval._id, reason: req.body?.reason || null }
-    });
-
-    return res.json({ success: true, message: "Request rejected.", approval });
-  } catch (err) {
-    console.error("Reject approval error:", err);
-    return res.status(500).json({ success: false, message: "Server error while rejecting request." });
-  }
-});
-
-
-
-
-
-
-
-
-
-
-
-// ─────────────────────────────────────────────────────────────────────────────
-// POST /api/loans/:id/request-rollover
-// Admin picks 2 approvers → creates a pending Approval doc.
-// The actual balance/due-date change does NOT happen here.
-// ─────────────────────────────────────────────────────────────────────────────
-router.post("/api/loans/:id/request-rollover", ensureAdmin("approve_loans"), async (req, res) => {
-  try {
-    const { id: loanId } = req.params;
-    const { approverIds } = req.body;
-
-    if (!Array.isArray(approverIds) || approverIds.length !== 2) {
-      return res.status(400).json({ message: "Exactly 2 approvers are required." });
-    }
-    const [a1, a2] = approverIds.map(String);
-    if (a1 === a2) {
-      return res.status(400).json({ message: "Please choose two different admins." });
-    }
-
-    const loan = await Loan.findById(loanId).populate("duration user");
-    if (!loan) return res.status(404).json({ message: "Loan not found." });
-
-    if (!["approved", "overdue"].includes(loan.status)) {
-      return res.status(400).json({ message: "Only approved or overdue loans can be rolled over." });
-    }
-    if (loan.user?.rolloverBlocked) {
-      return res.status(403).json({ message: "Rollover is blocked for this member." });
-    }
-
-    // Only one pending rollover request per loan at a time
-    const existing = await Approval.findOne({
-      resourceType: "Loan",
-      resourceId: loan._id,
-      status: "pending",
-    }).populate("approvers.user", "firstName lastName");
-    if (existing) {
-      return res.status(409).json({
-        message: "A rollover request is already pending for this loan.",
-        approval: existing,
-      });
-    }
-
-    // Verify both selected users are eligible approvers, and neither is the initiator
-    const approverUsers = await User.find({
-      _id: { $in: [a1, a2] },
-      "role.permissions": "approve_loans", // adjust to however permissions are actually stored
-    }).select("_id");
-    if (approverUsers.length !== 2) {
-      return res.status(400).json({ message: "Selected approvers are not valid." });
-    }
-    if ([a1, a2].includes(String(req.user._id))) {
-      return res.status(400).json({ message: "You cannot assign yourself as an approver." });
-    }
-
-    const approval = await Approval.create({
-      resourceType: "Loan",
-      resourceId: loan._id,
-      initiatedBy: req.user._id,
-      status: "pending",
-      approvers: [
-        { user: a1, status: "pending" },
-        { user: a2, status: "pending" },
-      ],
-    });
-
-    await AdminActionLog.create({
-      admin: req.user._id,
-      adminRole: req.user.role?.name || "admin",
-      actionType: "loan_rollover_requested",
-      targetModel: "Loan",
-      targetId: loan._id,
-      description: `Requested rollover approval for loan ${loan._id}`,
-      ipAddress: req.ip,
-      userAgent: req.headers["user-agent"],
-      status: "success",
-      meta: { approvalId: approval._id, approverIds: [a1, a2] },
-    });
-
-    return res.status(201).json({
-      message: "Rollover request submitted. Waiting on approvers.",
-      approval,
-    });
-  } catch (error) {
-    console.error("Error requesting rollover:", error);
-    return res.status(500).json({ message: "Server error while requesting rollover." });
-  }
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// GET /api/loans/:id/rollover-approval-status
-// Used by the modal to show "already pending" state.
-// ─────────────────────────────────────────────────────────────────────────────
-router.get("/api/loans/:id/rollover-approval-status", ensureAdmin("approve_loans"), async (req, res) => {
-  try {
-    const approval = await Approval.findOne({
-      resourceType: "Loan",
-      resourceId: req.params.id,
-      status: "pending",
-    }).populate("approvers.user", "firstName lastName");
-
-    return res.json({ approval: approval || null });
-  } catch (error) {
-    console.error("Error checking rollover approval status:", error);
-    return res.status(500).json({ message: "Server error." });
-  }
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// GET /api/admin/eligible-approvers
-// Admins who can be tagged as approvers, minus the requesting admin.
-// ─────────────────────────────────────────────────────────────────────────────
-router.get("/api/admin/eligible-approvers", ensureAdmin("approve_loans"), async (req, res) => {
-  try {
-    const admins = await User.find({
-      _id: { $ne: req.user._id },
-      "role.permissions": "approve_loans",
-    }).select("firstName lastName");
-    return res.json({ admins });
-  } catch (error) {
-    console.error("Error loading eligible approvers:", error);
-    return res.status(500).json({ message: "Server error." });
-  }
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Executed by executeApprovedResource() once BOTH tagged admins approve.
-// This is where the loan actually changes — mirrors your original
-// POST /api/loans/rollover body almost exactly.
-// ─────────────────────────────────────────────────────────────────────────────
-async function performAdminInitiatedRollover(loanId, initiatedBy) {
-  const loan = await Loan.findById(loanId).populate("duration");
-  if (!loan) throw new Error("Loan not found.");
-
-  if (!["approved", "overdue"].includes(loan.status)) {
-    throw new Error("Loan is no longer eligible for rollover.");
-  }
-
-  // Re-check the block — could have been toggled after the request was made
-  if (loan.user) {
-    const borrower = await User.findById(loan.user).select("rolloverBlocked firstName lastName");
-    if (borrower?.rolloverBlocked) {
-      throw new Error(`Rollover is blocked for ${borrower.firstName} ${borrower.lastName}.`);
-    }
-  }
-
-  const durationValue      = loan.duration?.duration     ?? loan.externalDuration ?? 1;
-  const durationUnit       = loan.duration?.durationUnit ?? "months";
-  const rolloverPercentage = loan.rolloverPercentage ?? loan.duration?.rolloverPercentage ?? 0;
-
-  // Recomputed fresh, not taken from whatever the modal previewed at request time
-  const currentBalance = loan.outstandingBalance || loan.totalRepay;
-  const rolloverFee    = parseFloat(((currentBalance * rolloverPercentage) / 100).toFixed(2));
-  const newBalance     = parseFloat((currentBalance + rolloverFee).toFixed(2));
-  const newDueDate     = computeDueDate(new Date(), durationValue, durationUnit);
-
-  loan.outstandingBalance = newBalance;
-  loan.totalPenalty       = parseFloat(((loan.totalPenalty || 0) + rolloverFee).toFixed(2));
-  loan.status              = "approved";
-  loan.dueDate              = newDueDate;
-  loan.rolloverCount        = (loan.rolloverCount || 0) + 1;
-  loan.updatedAt            = new Date();
-
-  loan.rolloverHistory.push({
-    rolledOverAt:  new Date(),
-    rolloverFee,
-    balanceBefore: currentBalance,
-    balanceAfter:  newBalance,
-    newDueDate,
-    processedBy: initiatedBy, // whoever initiated the request, not the final approver
-  });
-
-  await loan.save();
-
-  return { rolloverFee, newBalance, newDueDate, rolloverCount: loan.rolloverCount };
-}
-
-
-
-
-
-
-
-
-
-router.get(
-  "/admin/approvals",
-  ensureAdmin("view_approvals"),
-  async (req, res) => {
-    try {
-      const userId = req.user._id;
-
-      // Requests where THIS admin is an assigned approver and hasn't voted yet
-      // (their own sub-document status is still "pending").
-      const pendingApprovals = await Approval.find({
-        status: "pending",
-        approvers: { $elemMatch: { user: userId, status: "pending" } },
-      })
-        .populate("initiatedBy", "firstName lastName email membershipID")
-        .populate("approvers.user", "firstName lastName email")
-        .sort({ createdAt: -1 });
-
-      // Requests this admin has already voted on (approved or rejected),
-      // regardless of the overall request's current status.
-      const actedApprovals = await Approval.find({
-        approvers: { $elemMatch: { user: userId, status: { $ne: "pending" } } },
-      })
-        .populate("initiatedBy", "firstName lastName email membershipID")
-        .populate("approvers.user", "firstName lastName email")
-        .sort({ updatedAt: -1 })
-        .limit(20);
-
-      res.render("dashboard/admin/approvals", {
-        admin: req.user,
-        pendingApprovals,
-        actedApprovals,
-      });
-    } catch (err) {
-      console.error("Approvals page error:", err);
-      res.status(500).send("Internal Server Error");
-    }
-  }
-);
-
-// ─────────────────────────────────────────────────────────────────────────────
-// GET /admin/approvals/:id/resource-preview
-// Returns resource-specific context for the approval modal.
-// Currently only handles Loan rollovers; extend the switch as new
-// resourceTypes get wired into the approvals system.
-// ─────────────────────────────────────────────────────────────────────────────
-router.get("/admin/approvals/:id/resource-preview", ensureAdmin("view_approvals"), async (req, res) => {
-  try {
-    const approval = await Approval.findById(req.params.id);
-    if (!approval) return res.status(404).json({ message: "Approval request not found." });
-
-    switch (approval.resourceType) {
-      case "Loan": {
-        const loan = await Loan.findById(approval.resourceId)
-          .populate("duration")
-          .populate("user", "firstName lastName membershipID rolloverBlocked");
-        if (!loan) return res.status(404).json({ message: "Loan no longer exists." });
-
-        const isInt = !!loan.user;
-        const borrowerName = isInt
-          ? `${loan.user.firstName} ${loan.user.lastName}`
-          : (loan.external?.borrowerName || "External Borrower");
-
-        const currentBalance = loan.outstandingBalance || loan.totalRepay || 0;
-        const rolloverPct    = loan.rolloverPercentage || 0;
-        const rolloverFee    = parseFloat(((currentBalance * rolloverPct) / 100).toFixed(2));
-        const newBalance     = parseFloat((currentBalance + rolloverFee).toFixed(2));
-
-        const durationValue = loan.duration?.duration     ?? loan.externalDuration ?? 1;
-        const durationUnit  = loan.duration?.durationUnit ?? "months";
-        const newDueDate    = computeDueDate(new Date(), durationValue, durationUnit);
-
-        return res.json({
-          resourceType: "Loan",
-          borrowerName,
-          borrowerId: isInt ? loan.user.membershipID : null,
-          loanStatus: loan.status,
-          currentBalance,
-          rolloverPercentage: rolloverPct,
-          estimatedFee: rolloverFee,
-          estimatedNewBalance: newBalance,
-          estimatedNewDueDate: newDueDate,
-          rolloverCount: loan.rolloverCount || 0,
-          rolloverBlocked: isInt ? !!loan.user.rolloverBlocked : false,
-          note: "Figures are estimates as of now — the final amount is recalculated at execution time and may differ if the balance changes before both approvers sign off.",
-        });
-      }
-
-      default:
-        return res.json({ resourceType: approval.resourceType, note: "No preview available for this resource type." });
-    }
-  } catch (error) {
-    console.error("Error building resource preview:", error);
-    return res.status(500).json({ message: "Server error while building preview." });
-  }
-});
-
+// USER ROLLOVER APPROVAL 
 module.exports = router;

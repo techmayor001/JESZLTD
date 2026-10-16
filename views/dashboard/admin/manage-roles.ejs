@@ -1,1062 +1,891 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Role & Permission Management - Club De Stars</title>
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
-  <style>
-    :root{--primary:#1e3a8a;--primary-dark:#1e40af;--primary-light:#3b82f6;--sidebar-width:280px}
-    *{margin:0;padding:0;box-sizing:border-box}
-    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:linear-gradient(135deg,#f8fafc 0%,#e0e7ff 100%);min-height:100vh}
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roles &amp; Permissions | Club De Stars Admin</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f7;--card:#fff;--card2:#f5f7fb;--line:rgba(15,23,42,.08);--text:#0f172a;--text2:#334155;--mut:#64748b;
+  --brand:#2f6bff;--brand2:#6d4aff;--gold:#c8902a;--green:#0e9f6e;--red:#e04545;--amber:#d98a0b;--pink:#db2777;--cyan:#0891b2;
+  --hero:linear-gradient(135deg,#12264f 0%,#1d3a7a 55%,#3a2f9e 100%);--shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);
+  --sb:240px;--r:18px;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#080d1a;--card:#101830;--card2:#17213d;--line:rgba(255,255,255,.07);--text:#eef2ff;--text2:#c5cfe8;--mut:#8593b3;
+  --brand:#5b8dff;--brand2:#8b6bff;--gold:#e8b657;--green:#2dd4a0;--red:#ff6b6b;--amber:#f5b041;--pink:#f472b6;--cyan:#22d3ee;
+  --hero:linear-gradient(135deg,#14285a 0%,#1b3478 55%,#35298f 100%);--shadow:0 8px 28px rgba(0,0,0,.35);}}
+:root[data-theme="dark"]{
+  --bg:#080d1a;--card:#101830;--card2:#17213d;--line:rgba(255,255,255,.07);--text:#eef2ff;--text2:#c5cfe8;--mut:#8593b3;
+  --brand:#5b8dff;--brand2:#8b6bff;--gold:#e8b657;--green:#2dd4a0;--red:#ff6b6b;--amber:#f5b041;--pink:#f472b6;--cyan:#22d3ee;
+  --hero:linear-gradient(135deg,#14285a 0%,#1b3478 55%,#35298f 100%);--shadow:0 8px 28px rgba(0,0,0,.35);}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%;overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
+html,body{width:100%;max-width:100%;position:relative}
+main,.stack,.stack>*{min-width:0}
+@media (pointer:coarse){input,select,textarea{font-size:16px!important}}
+@supports (overflow:clip){html,body{overflow-x:clip}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;min-height:100vh;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
+a{text-decoration:none;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+img,svg{max-width:100%}
 
-    /* ══════════ NEW SIDEBAR STYLES ══════════ */
-    .sidebar{
-        position:fixed;left:0;top:0;bottom:0;width:var(--sidebar-width);
-        background:linear-gradient(180deg,#0f2357 0%,#1e3a8a 40%,#1e40af 100%);
-        z-index:1040;overflow-y:auto;transition:transform .3s ease;
-        box-shadow:4px 0 24px rgba(30,58,138,.25);
-        scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.15) transparent;
-    }
-    .sidebar::-webkit-scrollbar{width:4px;}
-    .sidebar::-webkit-scrollbar-track{background:transparent;}
-    .sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:4px;}
-    .sidebar-header{
-        padding:1.4rem 1.25rem 1.1rem;border-bottom:1px solid rgba(255,255,255,.08);
-        background:rgba(0,0,0,.18);position:sticky;top:0;z-index:2;
-    }
-    .logo-row{display:flex;align-items:center;gap:11px;margin-bottom:10px;}
-    .logo-box{width:42px;height:42px;background:white;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--primary);font-size:1.3rem;box-shadow:0 4px 12px rgba(0,0,0,.25);flex-shrink:0;}
-    .sidebar-brand{font-size:.95rem;font-weight:800;color:white;text-transform:uppercase;letter-spacing:.05em;line-height:1.2;}
-    .sidebar-brand small{font-size:.65rem;font-weight:500;opacity:.55;display:block;letter-spacing:.08em;}
-    .role-pill{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;background:rgba(239,68,68,.2);border-radius:20px;border:1px solid rgba(239,68,68,.3);font-weight:700;font-size:.7rem;color:#fca5a5;}
-    .nav-group{padding:.5rem 0;border-bottom:1px solid rgba(255,255,255,.06);}
-    .nav-group:last-child{border-bottom:none;}
-    .nav-category{display:flex;align-items:center;gap:7px;padding:.55rem 1.25rem .3rem;font-size:.62rem;font-weight:800;color:rgba(255,255,255,.38);text-transform:uppercase;letter-spacing:.1em;user-select:none;}
-    .nav-category::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.08);margin-left:4px;}
-    .sidebar-nav a{display:flex;align-items:center;gap:11px;padding:.62rem 1.25rem;color:rgba(255,255,255,.72);text-decoration:none;font-weight:500;font-size:.84rem;border-left:3px solid transparent;transition:all .18s;}
-    .sidebar-nav a:hover{background:rgba(255,255,255,.09);color:white;border-left-color:rgba(255,255,255,.4);}
-    .sidebar-nav a.active{background:rgba(255,255,255,.15);color:white;border-left-color:white;}
-    .sidebar-nav a i{width:18px;font-size:.9rem;flex-shrink:0;opacity:.8;text-align:center;}
-    .sidebar-nav a.active i{opacity:1;}
-    .nav-badge{margin-left:auto;font-size:.63rem;font-weight:800;padding:2px 7px;border-radius:10px;background:rgba(239,68,68,.9);color:white;flex-shrink:0;line-height:1.4;}
-    .nav-back{display:flex;align-items:center;gap:10px;padding:.7rem 1.25rem .9rem;font-size:.8rem;font-weight:600;color:rgba(255,255,255,.42);text-decoration:none;transition:color .18s;border-top:1px solid rgba(255,255,255,.07);margin-top:.25rem;}
-    .nav-back:hover{color:rgba(255,255,255,.7);}
-    .sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1035;}
-    .sidebar-overlay.active{display:block;}
-    /* ══════════ END NEW SIDEBAR STYLES ══════════ */
+/* ═══ SIDEBAR ═══ */
+.sb{position:fixed;inset:0 auto 0 0;width:var(--sb);background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:20px 14px 14px;z-index:30;padding-top:calc(20px + env(safe-area-inset-top,0px))}
+.brand{display:flex;gap:11px;align-items:center;padding:0 8px 14px}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--gold),#f5d58a);display:grid;place-items:center;color:#2a1c00;font-size:16px;overflow:hidden;flex:none}
+.logo img{width:100%;height:100%;object-fit:cover}
+.brand b{display:block;font-size:14px;font-weight:700}.brand small{font-size:10px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase}
+.who{display:flex;gap:10px;align-items:center;background:var(--card2);border:1px solid var(--line);padding:10px;border-radius:14px;margin-bottom:6px}
+.av{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.av.sm{width:34px;height:34px;border-radius:50%;font-size:11px}
+.who>div:last-child{min-width:0}
+.who b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{font-size:10px;font-weight:700;color:var(--red);letter-spacing:.06em;text-transform:uppercase}
+.nav{flex:1;overflow-y:auto;scrollbar-width:thin}
+.nav h6{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);padding:14px 10px 6px;font-weight:600}
+.nav a{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:11px;color:var(--mut);font-weight:500;font-size:13px;margin-bottom:2px}
+.nav a i{width:16px;text-align:center}
+.nav a:hover{background:var(--card2);color:var(--text)}
+.nav a.on{background:linear-gradient(90deg,rgba(47,107,255,.14),rgba(47,107,255,.03));color:var(--brand);font-weight:600}
+.pill{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;border-radius:20px;padding:1px 7px}
+.pill[hidden]{display:none}
+.sb-foot{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+.sb-powered{font-size:10.5px;color:var(--mut);padding:6px 12px 0}
+.sb-powered strong{color:var(--brand)}
 
-    /* NAVBAR */
-    .top-navbar{position:fixed;top:0;left:var(--sidebar-width);right:0;height:70px;background:rgba(255,255,255,.95);backdrop-filter:blur(10px);box-shadow:0 4px 15px rgba(30,58,138,.08);z-index:1030;display:flex;align-items:center;padding:0 1.5rem;border-bottom:1px solid rgba(30,58,138,.1)}
+/* ═══ TOP BAR ═══ */
+.top{position:sticky;top:0;z-index:20;margin-left:var(--sb);display:flex;align-items:center;gap:12px;padding:14px 28px;padding-top:calc(14px + env(safe-area-inset-top,0px));background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top h1{font-size:18px;font-weight:700;letter-spacing:-.3px}.top p{font-size:12px;color:var(--mut)}
+.grow{flex:1;min-width:0}
+.top h1,.top p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:30px;font-size:12px;font-weight:600;background:rgba(14,159,110,.12);color:var(--green)}
+.ib{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--mut);position:relative;flex:none}
+.ib:hover{color:var(--text)}
+.menu-btn{display:none}
+.scrim{display:none}
 
-    /* MAIN */
-    .main-content{margin-left:var(--sidebar-width);margin-top:70px;padding:1.5rem;min-height:calc(100vh - 70px)}
-    .page-header{background:linear-gradient(135deg,#1e3a8a 0%,#1e40af 50%,#3b82f6 100%);color:#fff;border-radius:20px;padding:2rem;margin-bottom:1.5rem;box-shadow:0 15px 40px rgba(30,58,138,.25);position:relative;overflow:hidden}
-    .page-header::before{content:'';position:absolute;top:-50%;right:-20%;width:400px;height:400px;background:rgba(255,255,255,.05);border-radius:50%}
+/* ═══ MAIN ═══ */
+main{margin-left:var(--sb);padding:24px 28px 40px;max-width:1400px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;box-shadow:var(--shadow)}
+.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px 16px;flex-wrap:wrap}
+.ch h3{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);font-weight:700;display:flex;align-items:center;gap:7px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(217,138,11,.14);color:var(--amber);white-space:nowrap}
+.tag.red{background:rgba(224,69,69,.14);color:var(--red)}
+.tag.grn{background:rgba(14,159,110,.13);color:var(--green)}
+.tag.mut{background:var(--card2);color:var(--mut)}
+.tag.blu{background:rgba(47,107,255,.14);color:var(--brand)}
+.cap{text-transform:capitalize}
+.empty{text-align:center;padding:30px 10px;color:var(--mut);font-size:12.5px}
+.empty i{display:block;font-size:28px;opacity:.35;margin-bottom:10px}
+.stack{display:flex;flex-direction:column;gap:24px;max-width:1100px}
 
-    /* CARDS */
-    .card{border:none;border-radius:16px;box-shadow:0 8px 20px rgba(30,58,138,.08);background:#fff;border:1px solid rgba(30,58,138,.05);margin-bottom:1.5rem}
-    .card-header{background:linear-gradient(135deg,rgba(30,58,138,.03),rgba(59,130,246,.03));border-bottom:2px solid rgba(30,58,138,.1);padding:1.25rem;border-radius:16px 16px 0 0!important}
-    .role-card{border:2px solid rgba(30,58,138,.1);border-radius:16px;padding:1.5rem;transition:all .3s;background:#fff;height:100%}
-    .role-card:hover{transform:translateY(-4px);box-shadow:0 15px 35px rgba(30,58,138,.15);border-color:var(--primary)}
-    .role-icon{width:58px;height:58px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;margin-bottom:1rem}
-    .user-avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#1e3a8a,#3b82f6);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;font-size:.8rem;flex-shrink:0}
+/* hero */
+.hero{background:var(--hero);color:#fff;border-radius:24px;padding:26px;position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(30,50,130,.35)}
+.hero:before{content:"";position:absolute;right:-70px;top:-70px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 70%)}
+.hero:after{content:"";position:absolute;left:-40px;bottom:-90px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(232,182,87,.18),transparent 70%)}
+.hero>*{position:relative;z-index:1}
+.hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.hl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;display:flex;align-items:center;gap:8px}
+.amt{font-size:clamp(32px,8vw,48px);font-weight:800;letter-spacing:-1.5px;margin:6px 0 10px;line-height:1.1}
+.gain{display:inline-flex;align-items:center;gap:7px;background:rgba(45,212,160,.18);color:#6ff0c4;padding:5px 12px;border-radius:30px;font-size:12px;font-weight:600;max-width:100%}
+.hero .greet{font-size:13px;font-weight:600;opacity:.85;margin-bottom:14px;display:inline-flex;align-items:center;gap:8px}
+.hs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:24px}
+.hs>div{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px;min-width:0}
+.hs small{display:block;font-size:11px;opacity:.7;margin-bottom:3px}.hs b{font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.btn-hero{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);color:#fff}
 
-    /* PERMISSIONS */
-    .permission-item{padding:.6rem .9rem;border-radius:10px;background:linear-gradient(135deg,rgba(30,58,138,.03),rgba(59,130,246,.03));border:1px solid rgba(30,58,138,.1);margin-bottom:.4rem;transition:all .3s}
-    .permission-item:hover{border-color:var(--primary)}
-    .perm-cat-hdr{background:linear-gradient(135deg,rgba(30,58,138,.07),rgba(59,130,246,.07));border-left:4px solid var(--primary);padding:.6rem 1rem;margin-bottom:.5rem;border-radius:8px;cursor:pointer;user-select:none;display:flex;align-items:center;justify-content:space-between}
-    .perm-cat-hdr .chevron{transition:transform .25s}
-    .perm-cat-hdr.collapsed .chevron{transform:rotate(-90deg)}
+/* colours */
+.c-amber{background:rgba(217,138,11,.14);color:var(--amber)}.c-red{background:rgba(224,69,69,.13);color:var(--red)}
+.c-blue{background:rgba(47,107,255,.14);color:var(--brand)}.c-purple{background:rgba(109,74,255,.14);color:var(--brand2)}
+.c-green{background:rgba(14,159,110,.14);color:var(--green)}.c-mut{background:var(--card2);color:var(--mut)}
 
-    /* MISC */
-    .form-check-input:checked{background-color:var(--primary);border-color:var(--primary)}
-    .btn-primary{background:linear-gradient(135deg,#1e3a8a,#3b82f6);border:none;padding:.55rem 1.4rem;border-radius:10px;font-weight:600;transition:all .3s}
-    .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 25px rgba(30,58,138,.3)}
-    .badge{padding:.35rem .75rem;border-radius:8px;font-weight:600;font-size:.72rem}
-    .table th{font-weight:600;color:var(--primary);border-bottom:2px solid rgba(30,58,138,.1);white-space:nowrap}
-    .modal-content{border-radius:16px;overflow:hidden}
-    .modal-header{border-radius:0!important}
-    .powered-by{position:fixed;bottom:15px;right:15px;background:#fff;padding:10px 16px;border-radius:25px;box-shadow:0 4px 15px rgba(30,58,138,.15);font-size:.8rem;font-weight:600;color:var(--primary);z-index:1000}
+/* buttons / inputs */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 16px;border-radius:12px;font-weight:600;font-size:13px;transition:.2s;line-height:1.25;white-space:nowrap}
+.btn:hover{opacity:.9}
+.btn:disabled{opacity:.6;cursor:default}
+.btn-p{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
+.btn-w{background:var(--amber);color:#fff}
+.btn-d{background:var(--red);color:#fff}
+.btn-o{background:var(--card2);border:1px solid var(--line);color:var(--text)}
+.btn-sm{padding:7px 12px;font-size:12px;border-radius:10px}
+.fi{width:100%;min-width:0;padding:10px 14px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:13px;font-weight:500;color:var(--text);color-scheme:light dark}
+select.fi{font-weight:600;cursor:pointer}
+.fi:focus{outline:none;border-color:var(--brand)}
+.ibtn{width:34px;height:34px;border-radius:10px;display:inline-grid;place-items:center;font-size:13px;flex:none;transition:.2s}
+.ibtn:hover{transform:translateY(-2px)}
 
-    /* TOAST */
-    #toastWrap{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:.5rem;align-items:center;pointer-events:none}
-    .ctoast{display:flex;align-items:center;gap:10px;padding:.7rem 1.4rem;border-radius:50px;box-shadow:0 8px 30px rgba(0,0,0,.2);font-weight:600;font-size:.88rem;pointer-events:auto;animation:toastIn .3s ease;max-width:90vw}
-    .ctoast.success{background:#10b981;color:#fff}
-    .ctoast.error{background:#ef4444;color:#fff}
-    .ctoast.info{background:#3b82f6;color:#fff}
-    @keyframes toastIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+/* role cards */
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+.rcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;min-width:0;transition:.2s}
+.rcard:hover{transform:translateY(-3px);border-color:var(--brand)}
+.sc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+.sc-top .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:18px;flex:none}
+.rcard h4{font-size:15px;font-weight:700;margin-bottom:4px;overflow-wrap:anywhere}
+.rcard .sd{font-size:12px;color:var(--mut);margin-bottom:12px;overflow-wrap:anywhere;min-height:2.2em}
+.dr{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:12.5px}
+.dr span:first-child{color:var(--mut);flex:none}
+.dr span:last-child{font-weight:700;text-align:right;min-width:0;overflow-wrap:anywhere}
+.racts{display:flex;gap:8px;margin-top:auto;padding-top:14px}
+.racts .btn-o{flex:1}
 
-    @media(max-width:992px){
-      .sidebar{transform:translateX(-100%)}
-      .sidebar.active{transform:translateX(0)}
-      .top-navbar{left:0}
-      .main-content{margin-left:0}
-    }
-  </style>
+/* table */
+.tbl-wrap{container-type:inline-size;width:100%}
+.rtable{width:100%;border-collapse:separate;border-spacing:0}
+.rtable thead th{background:var(--card2);font-size:10.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;text-align:left;padding:12px 14px;white-space:nowrap;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.rtable thead th:first-child{border-left:1px solid var(--line);border-radius:12px 0 0 12px}
+.rtable thead th:last-child{border-right:1px solid var(--line);border-radius:0 12px 12px 0;text-align:right}
+.rtable td{padding:14px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:13px}
+.rtable tbody tr:last-child td{border-bottom:0}
+.rtable tbody tr:hover td{background:var(--card2)}
+.rtable td:last-child{text-align:right}
+.rtable .rd,.rtable .em{font-size:12px;color:var(--mut)}
+.rtable .rd{white-space:nowrap}
+.rtable .em{overflow-wrap:anywhere}
+.uc{display:flex;align-items:center;gap:10px;min-width:0}
+.uc>div:last-child{min-width:0}
+.uc b{display:block;font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
+.uc small{display:block;font-size:11.5px;color:var(--mut);overflow-wrap:anywhere}
+.acts{display:flex;gap:6px;justify-content:flex-end}
+.rtable .mo{display:none}
+@container (max-width:720px){
+  .rtable{table-layout:fixed}
+  .rtable thead th,.rtable td{padding:12px 8px}
+  .rtable thead th:first-child{padding-left:12px}
+  .rtable thead th:last-child,.rtable td:last-child{padding-right:10px}
+  .rtable .dk{display:none}
+  .rtable .mo{display:block}
+  .rtable th .mo{display:inline}
+  .rtable .c-r{width:34%}
+  .rtable .c-r .mo{margin-top:6px}
+  .rtable .c-x{width:50px}
+  .rtable .acts{flex-direction:column;align-items:flex-end}
+  .tag{font-size:10.5px;padding:3px 8px;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+}
+
+/* permissions picker */
+.sec-t{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);display:flex;align-items:center;gap:7px}
+.pc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card2);border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:12px;padding:10px 12px;cursor:pointer;user-select:none;margin-bottom:8px}
+.pc-head .t{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;min-width:0}
+.pc-head .r{display:flex;align-items:center;gap:8px;flex:none}
+.pc-head .chev{transition:transform .25s;color:var(--mut);font-size:12px}
+.pc-head.collapsed .chev{transform:rotate(-90deg)}
+.pgroup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.perm{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);cursor:pointer;min-width:0;transition:.15s}
+.perm:has(input:checked){border-color:var(--brand);background:rgba(47,107,255,.07)}
+.perm input{accent-color:var(--brand);margin-top:3px;flex:none;width:16px;height:16px}
+.perm span{min-width:0}
+.perm b{display:block;font-size:12.5px;font-weight:600;text-transform:capitalize}
+.perm small{display:block;font-size:11px;color:var(--mut);overflow-wrap:anywhere}
+.perm.ro{cursor:default}
+.perm.ro i{color:var(--green);margin-top:3px;flex:none}
+
+/* modals */
+.modal{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.5)}
+.modal.show{display:flex}
+#confirmModal{z-index:400}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:22px;width:100%;max-width:480px;max-height:calc(100dvh - 32px);overflow-y:auto;box-shadow:0 30px 70px rgba(0,0,0,.4)}
+.sheet.lg{max-width:700px}
+.sh-head{background:var(--hero);color:#fff;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:2}
+.sh-head.warn{background:linear-gradient(135deg,#b45309,#f59e0b)}
+.sh-head.danger{background:linear-gradient(135deg,#991b1b,#ef4444)}
+.sh-head h4{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px;min-width:0}
+.sh-head button{width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;flex:none}
+.sh-body{padding:20px;display:flex;flex-direction:column;gap:16px}
+.sh-foot{padding:0 20px 20px;display:flex;gap:10px;justify-content:flex-end}
+.sh-foot.stick{position:sticky;bottom:0;background:var(--card);padding:14px 20px;border-top:1px solid var(--line)}
+.fg label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin-bottom:6px}
+.fg .req{color:var(--red)}
+.frow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.frow.three{grid-template-columns:minmax(0,5fr) minmax(0,5fr) minmax(0,3fr)}
+.info-box{background:linear-gradient(135deg,rgba(47,107,255,.1),rgba(109,74,255,.08));border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:12.5px;color:var(--text2);display:flex;gap:10px}
+.info-box i{color:var(--brand);margin-top:2px}
+.vr-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.vr-head .ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:20px;flex:none}
+.vr-head>div:nth-child(2){flex:1;min-width:0}
+.vr-head h4{font-size:17px;font-weight:800;overflow-wrap:anywhere}
+.vr-head p{font-size:12.5px;color:var(--mut);overflow-wrap:anywhere}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tiles div{background:var(--card2);border-radius:14px;padding:12px;text-align:center;min-width:0}
+.tiles b{display:block;font-size:18px;font-weight:800;color:var(--brand)}
+.tiles small{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--mut)}
+.vgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cmsg{text-align:center;color:var(--mut);font-size:13.5px;line-height:1.6;padding:6px 4px;overflow-wrap:anywhere}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite}
+.spin.dark{border-color:var(--line);border-top-color:var(--brand);width:30px;height:30px;border-width:3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* toast */
+#toastWrap{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:999;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:max-content;max-width:calc(100vw - 32px)}
+.ctoast{display:flex;align-items:center;gap:10px;padding:11px 20px;border-radius:50px;box-shadow:0 8px 30px rgba(0,0,0,.25);font-weight:600;font-size:13px;pointer-events:auto;animation:toastIn .3s ease;color:#fff;overflow-wrap:anywhere}
+.ctoast.success{background:#0e9f6e}.ctoast.error{background:#e04545}.ctoast.info{background:#2f6bff}
+@keyframes toastIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+.powered-by{text-align:center;font-size:11.5px;color:var(--mut);padding:28px 0 4px}
+.powered-by strong{color:var(--brand);letter-spacing:.04em}
+.tabs{display:none}
+
+@media(max-width:900px){
+  .sb{transform:translateX(-105%);visibility:hidden;transition:transform .3s,visibility 0s .3s;box-shadow:none;z-index:200;width:min(var(--sb),82vw)}
+  .sb.open{transform:none;visibility:visible;transition:transform .3s,visibility 0s;box-shadow:8px 0 40px rgba(0,0,0,.4)}
+  .top,main{margin-left:0}
+  .top{padding:12px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));padding-top:calc(12px + env(safe-area-inset-top,0px))}
+  main{padding:16px max(16px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left))}
+  .menu-btn{display:grid}.chip span{display:none}.chip{padding:9px}
+  .stack{gap:16px}
+  #toastWrap{bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+  .tabs{display:flex;position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:8px;z-index:150;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;border-radius:15px;color:var(--mut);font-size:10.5px;font-weight:600;position:relative}
+  .tabs a.on{background:rgba(47,107,255,.14);color:var(--brand)}.tabs a i{font-size:16px}
+  .tabs .tab-badge{position:absolute;top:3px;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:9px;font-weight:700;border-radius:20px;padding:0 5px;line-height:15px}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:190}.scrim.show{display:block}
+}
+@media(max-width:700px){.chip{display:none}.card{padding:18px}}
+@media(max-width:600px){
+  .ib{width:38px;height:38px}.top{gap:10px}.top h1{font-size:16px}.top p{display:none}
+  .hero{padding:22px 20px;border-radius:22px}
+  .hero-top .btn{width:100%}
+  .tcard{padding:14px 10px}
+  .tcard .ch{padding:0 4px}
+  .ch{flex-direction:column;align-items:stretch;gap:12px}
+  .ch .btn{width:100%}
+  .rgrid{grid-template-columns:minmax(0,1fr)}
+  .modal{align-items:flex-end;padding:0}
+  .sheet,.sheet.lg{max-width:none;border-radius:24px 24px 0 0;max-height:92dvh}
+  .sh-body{padding:18px}
+  .sh-foot{padding:0 18px calc(18px + env(safe-area-inset-bottom,0px));flex-direction:column-reverse}
+  .sh-foot.stick{padding:14px 18px calc(14px + env(safe-area-inset-bottom,0px))}
+  .sh-foot .btn{width:100%}
+  .pgroup,.vgrid{grid-template-columns:minmax(0,1fr)}
+  .frow,.frow.three{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:420px){.hs{grid-template-columns:1fr}.tiles{grid-template-columns:1fr}}
+@media(max-width:340px){.tabs{left:8px;right:8px}.tabs a{font-size:9.5px}.tabs a i{font-size:15px}}
+@media print{.sb,.top,.tabs,.modal{display:none!important}main{margin:0;padding:0}}
+</style>
 </head>
 <body>
+<%
+  const _P = (typeof stats !== 'undefined' && stats && stats.pending) ? stats.pending : {};
+  const _adm = (typeof admin !== 'undefined' && admin) ? admin : {};
+  const roleName = (_adm.role && _adm.role.name) ? _adm.role.name : 'Super Admin';
+  const initials = ((_adm.firstName || 'A').charAt(0) + (_adm.lastName || '').charAt(0)).toUpperCase();
+  const roleIconMap = {
+    superadmin: { icon: 'fa-crown',       cls: 'c-red' },
+    admin:      { icon: 'fa-user-shield', cls: 'c-blue' },
+    accountant: { icon: 'fa-calculator',  cls: 'c-green' },
+    member:     { icon: 'fa-user',        cls: 'c-mut' }
+  };
+%>
 
-<!-- Sidebar Overlay -->
-<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+<div class="scrim" id="sbOverlay" onclick="closeSidebar()"></div>
 
-<!-- ════════════════════════ SIDEBAR ════════════════════════ -->
-<div class="sidebar" id="sidebar">
-    <div class="sidebar-header">
-        <div class="logo-row">
-            <div class="logo-box">C</div>
-            <div>
-                <div class="sidebar-brand">Club De Stars<small>Admin Panel</small></div>
-            </div>
-        </div>
-        <div class="role-pill">
-            <i class="fas fa-shield-alt" style="font-size:.65rem;"></i>&nbsp;SUPER ADMIN
-        </div>
+<!-- ════ SIDEBAR ════ -->
+<aside class="sb" id="sidebar">
+  <div class="brand">
+    <div class="logo">
+      <img src="/media/assets/logo/log.png" alt="Logo"
+           onerror="this.style.display='none';this.parentNode.innerHTML='<i class=&quot;fa-solid fa-star&quot;></i>'">
     </div>
-
-    <div class="sidebar-nav">
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-home" style="font-size:.6rem;"></i>Main</div>
-            <a href="/admin/dashboard"><i class="fas fa-chart-pie"></i>Overview</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-users" style="font-size:.6rem;"></i>Members</div>
-            <a href="/admin/manage-members"><i class="fas fa-users"></i>Manage Members</a>
-            <a href="/admin/kiddies-accounts"><i class="fas fa-baby"></i>Kiddies Accounts</a>
-            <a href="/admin/manage/memberType"><i class="fas fa-id-card"></i>Membership Types</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-exchange-alt" style="font-size:.6rem;"></i>Transactions</div>
-            <a href="/admin/manage-payment"><i class="fas fa-credit-card"></i>Payments</a>
-            <a href="/admin/transaction-approvals"><i class="fas fa-tasks"></i>Approvals<span id="sidebarPendingBadge" class="nav-badge" style="display:none;">0</span></a>
-            <a href="/admin/manage-deposit"><i class="fas fa-coins"></i>Deposits</a>
-            <a href="/admin/kiddies-deposits"><i class="fas fa-piggy-bank"></i>Kiddies Deposits</a>
-            <a href="/admin/manage-withdrawals"><i class="fas fa-money-check-alt"></i>Withdrawals</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-hand-holding-usd" style="font-size:.6rem;"></i>Loans</div>
-            <a href="/admin/manage-loan"><i class="fas fa-hand-holding-usd"></i>Loan Management</a>
-            <a href="/admin/loan-payments"><i class="fas fa-file-invoice-dollar"></i>Loan Payments</a>
-            <a href="/admin/loan/settings"><i class="fas fa-cogs"></i>Loan Settings</a>
-            <a href="/admin/external-loans"><i class="fas fa-building"></i>External Loans</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-landmark" style="font-size:.6rem;"></i>Finance</div>
-            <a href="/admin/finance"><i class="fas fa-landmark"></i>Company Finance</a>
-            <a href="/admin/operating-earnings"><i class="fas fa-chart-line"></i>Operating Earnings</a>
-            <a href="/admin/manage-extra-charges"><i class="fas fa-chart-bar"></i>Company Revenue</a>
-        </div>
-
-                <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-bullhorn" style="font-size:.6rem;"></i>Engagement</div>
-            <a href="/admin/manage-polls"><i class="fas fa-poll"></i>Manage Polls</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-cog" style="font-size:.6rem;"></i>System</div>
-                            <a href="/admin/approvals"><i class="fas fa-user-check"></i>Approval Requests<span id="sidebarPendingBadge" class="nav-badge" style="display:none;">0</span></a>
-
-            <a href="/manage-subscriptions"><i class="fas fa-cube"></i>Manage Subscriptions</a>
-            <a href="/manage-roles" class="active"><i class="fas fa-user-shield"></i>Roles &amp; Permissions</a>
-            <a href="/admin/settings"><i class="fas fa-cog"></i>Settings</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-file-alt" style="font-size:.6rem;"></i>Reporting</div>
-            <a href="/admin/reports"><i class="fas fa-file-alt"></i>Reports</a>
-            <a href="/admin/logs"><i class="fas fa-history"></i>Admin Logs</a>
-        </div>
-    </div>
-
-    <a href="/cds-cooperative/dashboard" class="nav-back">
-        <i class="fas fa-arrow-left"></i>Back to Dashboard
-    </a>
-</div>
-<!-- ════════════════════════ END SIDEBAR ════════════════════════ -->
-
-<!-- TOP NAV -->
-<div class="top-navbar">
-  <i class="fas fa-bars d-lg-none me-3" id="menuToggle" style="cursor:pointer;color:var(--primary);font-size:1.4rem"></i>
-  <div class="flex-grow-1 d-none d-lg-block">
-    <h5 class="mb-0 fw-bold" style="color:var(--primary)">Role &amp; Permission Management</h5>
-    <small class="text-muted">Create roles, assign permissions, and manage user access</small>
+    <div><b>Club De Stars</b><small>Admin Panel</small></div>
   </div>
-  <div class="d-flex align-items-center gap-3">
-    <div class="user-avatar">
-      <%= admin.firstName ? admin.firstName[0].toUpperCase() : 'A' %><%= admin.lastName ? admin.lastName[0].toUpperCase() : '' %>
-    </div>
-    <div class="d-none d-md-block">
-      <div class="fw-semibold" style="font-size:.85rem;color:var(--primary)"><%= admin.firstName %> <%= admin.lastName %></div>
-      <small class="text-muted" style="font-size:.72rem">Administrator</small>
-    </div>
+  <div class="who">
+    <div class="av"><%= initials %></div>
+    <div><b><%= _adm.firstName || 'Admin' %> <%= _adm.lastName || '' %></b><small><i class="fa-solid fa-shield-halved"></i> <%= roleName %></small></div>
   </div>
-</div>
+  <nav class="nav">
+    <h6>Main</h6>
+    <a href="/admin/dashboard"><i class="fa-solid fa-chart-pie"></i>Overview</a>
+    <a href="/admin/transaction-approvals"><i class="fa-solid fa-list-check"></i>Approvals<span class="pill" id="sbTxBadge" <%= _P.approvals > 0 ? '' : 'hidden' %>><%= _P.approvals || 0 %></span></a>
 
-<!-- MAIN -->
-<div class="main-content">
+    <h6>Members</h6>
+    <a href="/admin/manage-members"><i class="fa-solid fa-users"></i>Manage Members</a>
+    <a href="/admin/kiddies-accounts"><i class="fa-solid fa-baby"></i>Kiddies Accounts</a>
+    <a href="/admin/manage/memberType"><i class="fa-solid fa-id-card"></i>Membership Types</a>
+    <a href="/admin/approvals"><i class="fa-solid fa-user-check"></i>Approval Requests<span class="pill" id="sbApprovalBadge" hidden>0</span></a>
 
-  <!-- Page Header -->
-  <div class="page-header">
-    <div class="row align-items-center position-relative" style="z-index:1">
-      <div class="col-md-8">
-        <h2 class="mb-1 fw-bold"><i class="fas fa-user-shield me-2"></i>Role &amp; Permission Management</h2>
-        <p class="mb-0 opacity-90">Create roles, assign permissions, and manage user access control</p>
-      </div>
-      <div class="col-md-4 text-md-end mt-3 mt-md-0">
-        <button class="btn btn-light fw-semibold" id="openCreateBtn">
-          <i class="fas fa-plus me-2"></i>Create New Role
-        </button>
-      </div>
-    </div>
+    <h6>Money In &amp; Out</h6>
+    <a href="/admin/manage-payment"><i class="fa-solid fa-credit-card"></i>Payments</a>
+    <a href="/admin/manage-deposit"><i class="fa-solid fa-coins"></i>Deposits<% if (_P.deposits > 0) { %><span class="pill"><%= _P.deposits %></span><% } %></a>
+    <a href="/admin/kiddies-deposits"><i class="fa-solid fa-piggy-bank"></i>Kiddies Deposits</a>
+    <a href="/admin/manage-withdrawals"><i class="fa-solid fa-money-check-dollar"></i>Withdrawals<% if (_P.withdrawals > 0) { %><span class="pill"><%= _P.withdrawals %></span><% } %></a>
+
+    <h6>Loans</h6>
+    <a href="/admin/manage-loan"><i class="fa-solid fa-hand-holding-dollar"></i>Loan Management</a>
+    <a href="/admin/loan-payments"><i class="fa-solid fa-file-invoice-dollar"></i>Loan Payments<% if (_P.loanPayments > 0) { %><span class="pill"><%= _P.loanPayments %></span><% } %></a>
+    <a href="/admin/external-loans"><i class="fa-solid fa-building"></i>External Loans</a>
+    <a href="/admin/loan/settings"><i class="fa-solid fa-sliders"></i>Loan Settings</a>
+
+    <h6>Finance</h6>
+    <a href="/admin/finance"><i class="fa-solid fa-landmark"></i>Company Finance</a>
+    <a href="/admin/operating-earnings"><i class="fa-solid fa-chart-line"></i>Operating Earnings</a>
+    <a href="/admin/manage-extra-charges"><i class="fa-solid fa-chart-column"></i>Company Revenue</a>
+
+    <h6>Engagement</h6>
+    <a href="/admin/manage-polls"><i class="fa-solid fa-square-poll-vertical"></i>Manage Polls</a>
+
+    <h6>System</h6>
+    <a href="/manage-subscriptions"><i class="fa-solid fa-cube"></i>Subscriptions</a>
+    <a class="on" href="/manage-roles"><i class="fa-solid fa-user-shield"></i>Roles &amp; Permissions</a>
+    <a href="/admin/settings"><i class="fa-solid fa-gear"></i>Settings</a>
+
+    <h6>Reporting</h6>
+    <a href="/admin/reports"><i class="fa-solid fa-file-lines"></i>Reports</a>
+    <a href="/admin/logs"><i class="fa-solid fa-clock-rotate-left"></i>Admin Logs</a>
+  </nav>
+  <div class="sb-foot nav" style="flex:none">
+    <a href="/cds-cooperative/dashboard"><i class="fa-solid fa-arrow-left"></i>Member Dashboard</a>
+    <a href="/logout" style="color:var(--red)"><i class="fa-solid fa-arrow-right-from-bracket"></i>Sign Out</a>
   </div>
+  <div class="sb-powered">Powered by <strong>JESZ LIMITED</strong></div>
+</aside>
 
-  <!-- Stats -->
-  <div class="row g-3 mb-4">
-    <div class="col-lg-3 col-md-6 col-6">
-      <div class="role-card text-center">
-        <div class="role-icon mx-auto" style="background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff"><i class="fas fa-user-tag"></i></div>
-        <p class="text-muted mb-1 fw-semibold small">Total Roles</p>
-        <h3 class="mb-0 fw-bold"><%= stats.totalRoles %></h3>
-      </div>
-    </div>
-    <div class="col-lg-3 col-md-6 col-6">
-      <div class="role-card text-center">
-        <div class="role-icon mx-auto" style="background:linear-gradient(135deg,#10b981,#059669);color:#fff"><i class="fas fa-key"></i></div>
-        <p class="text-muted mb-1 fw-semibold small">Permissions</p>
-        <h3 class="mb-0 fw-bold"><%= stats.totalPermissions %></h3>
-      </div>
-    </div>
-    <div class="col-lg-3 col-md-6 col-6">
-      <div class="role-card text-center">
-        <div class="role-icon mx-auto" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff"><i class="fas fa-users-cog"></i></div>
-        <p class="text-muted mb-1 fw-semibold small">Assigned Users</p>
-        <h3 class="mb-0 fw-bold"><%= stats.assignedUsers %></h3>
-      </div>
-    </div>
-    <div class="col-lg-3 col-md-6 col-6">
-      <div class="role-card text-center">
-        <div class="role-icon mx-auto" style="background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff"><i class="fas fa-shield-alt"></i></div>
-        <p class="text-muted mb-1 fw-semibold small">Active Roles</p>
-        <h3 class="mb-0 fw-bold"><%= stats.activeRoles %></h3>
-      </div>
-    </div>
+<!-- ════ TOP BAR ════ -->
+<header class="top">
+  <button class="ib menu-btn hamburger" onclick="toggleSidebar()" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+  <div class="grow">
+    <h1>Roles &amp; Permissions</h1>
+    <p>Create roles, assign permissions, manage user access</p>
   </div>
+  <span class="chip"><i class="fa-solid fa-shield-halved"></i><span><%= roleName %></span></span>
+  <button class="ib" onclick="location.reload()" aria-label="Refresh"><i class="fa-solid fa-rotate"></i></button>
+  <button class="ib" onclick="toggleTheme()" aria-label="Theme"><i class="fa-solid fa-circle-half-stroke"></i></button>
+</header>
 
-  <!-- Roles Grid -->
-  <div class="card">
-    <div class="card-header">
-      <h5 class="mb-0 fw-bold" style="color:var(--primary)"><i class="fas fa-user-tag me-2"></i>Existing Roles</h5>
-    </div>
-    <div class="card-body">
-      <div class="row g-3" id="rolesGrid">
-        <%
-          var roleIconMap = {
-            superadmin: { icon: 'fas fa-crown',       bg: 'linear-gradient(135deg,#ef4444,#dc2626)' },
-            admin:      { icon: 'fas fa-user-shield', bg: 'linear-gradient(135deg,#3b82f6,#2563eb)' },
-            accountant: { icon: 'fas fa-calculator',  bg: 'linear-gradient(135deg,#10b981,#059669)' },
-            member:     { icon: 'fas fa-user',        bg: 'linear-gradient(135deg,#64748b,#475569)' }
-          };
+<!-- ════ MAIN ════ -->
+<main>
+  <div class="stack">
+
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-top">
+        <div class="greet"><i class="fa-solid fa-user-shield"></i>Access control</div>
+        <button class="btn btn-hero" id="openCreateBtn"><i class="fa-solid fa-plus"></i>Create New Role</button>
+      </div>
+      <div class="hl"><i class="fa-solid fa-user-tag"></i>Total Roles</div>
+      <div class="amt"><%= stats.totalRoles %></div>
+      <span class="gain"><i class="fa-solid fa-circle-check"></i><%= stats.activeRoles %> active role<%= stats.activeRoles === 1 ? '' : 's' %></span>
+      <div class="hs">
+        <div><small>Permissions</small><b><%= stats.totalPermissions %></b></div>
+        <div><small>Assigned Users</small><b><%= stats.assignedUsers %></b></div>
+        <div><small>Active Roles</small><b><%= stats.activeRoles %></b></div>
+      </div>
+    </section>
+
+    <!-- Roles -->
+    <section>
+      <div class="ch" style="margin-bottom:14px"><h3><i class="fa-solid fa-user-tag"></i>Existing Roles</h3></div>
+      <div class="rgrid" id="rolesGrid">
+        <% roles.forEach(function(r) {
+          var ri = roleIconMap[r.name.toLowerCase()] || { icon: 'fa-user-tag', cls: 'c-purple' };
+          var createdByName = r.createdBy ? (r.createdBy.firstName + ' ' + r.createdBy.lastName) : 'System';
+          var roleDesc = r.description || '';
+          var permIdList = r.permissions.map(function(p){ return p._id.toString(); });
         %>
-        <% roles.forEach(function(r) { %>
-          <%
-            var ri = roleIconMap[r.name.toLowerCase()] || { icon: 'fas fa-user-tag', bg: 'linear-gradient(135deg,#8b5cf6,#7c3aed)' };
-            var createdByName = r.createdBy ? (r.createdBy.firstName + ' ' + r.createdBy.lastName) : 'System';
-            var roleDesc = r.description || '';
-            var permIdList = r.permissions.map(function(p){ return p._id.toString(); });
-          %>
-          <div class="col-lg-4 col-md-6" id="rcard-<%= r._id %>">
-            <div class="role-card">
-              <div class="d-flex justify-content-between align-items-start mb-3">
-                <div class="role-icon" style="background:<%= ri.bg %>;color:#fff">
-                  <i class="<%= ri.icon %>"></i>
-                </div>
-                <% if (r.isSystemRole) { %>
-                  <span class="badge bg-danger">System Role</span>
-                <% } else if (r.isActive) { %>
-                  <span class="badge bg-success">Active</span>
-                <% } else { %>
-                  <span class="badge bg-secondary">Inactive</span>
-                <% } %>
-              </div>
-              <h5 class="fw-bold mb-1 text-capitalize"><%= r.name %></h5>
-              <p class="text-muted small mb-3" style="min-height:2.2rem"><%= roleDesc || 'No description provided' %></p>
-              <div class="d-flex justify-content-between align-items-center mb-1">
-                <small class="text-muted">Permissions:</small>
-                <span class="badge bg-primary"><%= r.permissions.length %> / <%= stats.totalPermissions %></span>
-              </div>
-              <div class="d-flex justify-content-between align-items-center mb-3">
-                <small class="text-muted">Created by:</small>
-                <small class="text-muted"><%= createdByName %></small>
-              </div>
-              <div class="d-flex gap-2">
-                <button class="btn btn-sm btn-outline-primary flex-fill js-view-role"
-                  data-id="<%= r._id %>">
-                  <i class="fas fa-eye me-1"></i>View
-                </button>
-                <% if (!r.isSystemRole) { %>
-                  <button class="btn btn-sm btn-outline-warning js-edit-role"
-                    data-id="<%= r._id %>"
-                    data-name="<%= r.name %>"
-                    data-desc="<%= roleDesc %>"
-                    data-active="<%= r.isActive %>"
-                    data-perms="<%= permIdList.join(',') %>">
-                    <i class="fas fa-edit"></i>
-                  </button>
-                  <button class="btn btn-sm btn-outline-danger js-delete-role"
-                    data-id="<%= r._id %>"
-                    data-name="<%= r.name %>">
-                    <i class="fas fa-trash"></i>
-                  </button>
-                <% } %>
-              </div>
-            </div>
+        <div class="rcard" id="rcard-<%= r._id %>">
+          <div class="sc-top">
+            <div class="ic <%= ri.cls %>"><i class="fa-solid <%= ri.icon %>"></i></div>
+            <% if (r.isSystemRole) { %><span class="tag red">System Role</span>
+            <% } else if (r.isActive) { %><span class="tag grn">Active</span>
+            <% } else { %><span class="tag mut">Inactive</span><% } %>
           </div>
+          <h4 class="cap"><%= r.name %></h4>
+          <div class="sd"><%= roleDesc || 'No description provided' %></div>
+          <div class="dr"><span>Permissions</span><span><span class="tag blu"><%= r.permissions.length %> / <%= stats.totalPermissions %></span></span></div>
+          <div class="dr"><span>Created by</span><span><%= createdByName %></span></div>
+          <div class="racts">
+            <button class="btn btn-o btn-sm js-view-role" data-id="<%= r._id %>"><i class="fa-solid fa-eye"></i>View</button>
+            <% if (!r.isSystemRole) { %>
+              <button class="ibtn c-amber js-edit-role" aria-label="Edit role" title="Edit"
+                data-id="<%= r._id %>" data-name="<%= r.name %>" data-desc="<%= roleDesc %>"
+                data-active="<%= r.isActive %>" data-perms="<%= permIdList.join(',') %>"><i class="fa-solid fa-pen"></i></button>
+              <button class="ibtn c-red js-delete-role" aria-label="Delete role" title="Delete"
+                data-id="<%= r._id %>" data-name="<%= r.name %>"><i class="fa-solid fa-trash"></i></button>
+            <% } %>
+          </div>
+        </div>
         <% }); %>
       </div>
-    </div>
-  </div>
+    </section>
 
-  <!-- User Role Assignments -->
-  <div class="card">
-    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-      <h5 class="mb-0 fw-bold" style="color:var(--primary)"><i class="fas fa-users-cog me-2"></i>User Role Assignments</h5>
-      <button class="btn btn-sm btn-primary" id="openAssignBtn">
-        <i class="fas fa-user-plus me-1"></i>Assign User to Role
-      </button>
-    </div>
-    <div class="card-body p-0">
-      <div class="table-responsive">
-        <table class="table table-hover mb-0">
+    <!-- User assignments -->
+    <section class="card tcard">
+      <div class="ch">
+        <h3><i class="fa-solid fa-users-gear"></i>User Role Assignments</h3>
+        <button class="btn btn-p btn-sm" id="openAssignBtn"><i class="fa-solid fa-user-plus"></i>Assign User to Role</button>
+      </div>
+      <div class="tbl-wrap">
+        <table class="rtable">
           <thead>
-            <tr>
-              <th>User</th>
-              <th class="d-none d-md-table-cell">Email</th>
-              <th>Role</th>
-              <th class="d-none d-sm-table-cell">Last Updated</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
+            <tr><th>User</th><th class="dk">Email</th><th class="c-r">Role<span class="mo"> / Status</span></th><th class="dk">Last Updated</th><th class="dk">Status</th><th class="c-x">Actions</th></tr>
           </thead>
           <tbody id="userRoleBody">
             <% if (assignedUsers && assignedUsers.length) { %>
-              <% assignedUsers.forEach(function(u) { %>
-                <%
-                  var uInitials = (u.firstName ? u.firstName[0].toUpperCase() : '?') + (u.lastName ? u.lastName[0].toUpperCase() : '');
-                  var uRoleId   = (u.role && u.role._id) ? u.role._id.toString() : '';
-                  var uRoleName = (u.role && u.role.name) ? u.role.name : '';
-                  var uFullName = u.firstName + ' ' + u.lastName;
-                  var uUpdated  = u.updatedAt ? new Date(u.updatedAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '-';
-                  var uStatus   = u.status ? (u.status.charAt(0).toUpperCase() + u.status.slice(1)) : 'Pending';
-                  var uStatusBadge = u.status === 'active' ? 'bg-success' : 'bg-warning text-dark';
-                %>
-                <tr id="urow-<%= u._id %>">
-                  <td>
-                    <div class="d-flex align-items-center gap-2">
-                      <div class="user-avatar" style="font-size:.75rem"><%= uInitials %></div>
-                      <div>
-                        <div class="fw-semibold" style="font-size:.9rem"><%= uFullName %></div>
-                        <small class="text-muted d-md-none"><%= u.email %></small>
-                      </div>
-                    </div>
-                  </td>
-                  <td class="d-none d-md-table-cell text-muted small"><%= u.email %></td>
-                  <td>
-                    <% if (uRoleName) { %>
-                      <span class="badge bg-primary text-capitalize"><%= uRoleName %></span>
-                    <% } else { %>
-                      <span class="badge bg-secondary">No Role</span>
-                    <% } %>
-                  </td>
-                  <td class="d-none d-sm-table-cell text-muted small"><%= uUpdated %></td>
-                  <td><span class="badge <%= uStatusBadge %>"><%= uStatus %></span></td>
-                  <td>
-                    <div class="btn-group btn-group-sm">
-                      <button class="btn btn-outline-warning js-change-role"
-                        title="Change Role"
-                        data-uid="<%= u._id %>"
-                        data-name="<%= uFullName %>"
-                        data-roleid="<%= uRoleId %>">
-                        <i class="fas fa-exchange-alt"></i>
-                      </button>
-                      <button class="btn btn-outline-danger js-remove-role"
-                        title="Remove Role"
-                        data-uid="<%= u._id %>"
-                        data-name="<%= uFullName %>">
-                        <i class="fas fa-user-minus"></i>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
+              <% assignedUsers.forEach(function(u) {
+                var uInitials = (u.firstName ? u.firstName[0].toUpperCase() : '?') + (u.lastName ? u.lastName[0].toUpperCase() : '');
+                var uRoleId   = (u.role && u.role._id) ? u.role._id.toString() : '';
+                var uRoleName = (u.role && u.role.name) ? u.role.name : '';
+                var uFullName = u.firstName + ' ' + u.lastName;
+                var uUpdated  = u.updatedAt ? new Date(u.updatedAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '-';
+                var uStatus   = u.status ? (u.status.charAt(0).toUpperCase() + u.status.slice(1)) : 'Pending';
+                var uStatusCls = u.status === 'active' ? 'grn' : '';
+              %>
+              <tr id="urow-<%= u._id %>">
+                <td><div class="uc"><div class="av sm"><%= uInitials %></div><div><b><%= uFullName %></b><small class="mo"><%= u.email %></small></div></div></td>
+                <td class="dk em"><%= u.email %></td>
+                <td class="c-r">
+                  <% if (uRoleName) { %><span class="tag blu cap"><%= uRoleName %></span><% } else { %><span class="tag mut">No Role</span><% } %>
+                  <div class="mo"><span class="tag <%= uStatusCls %>"><%= uStatus %></span></div>
+                </td>
+                <td class="dk rd"><%= uUpdated %></td>
+                <td class="dk"><span class="tag <%= uStatusCls %>"><%= uStatus %></span></td>
+                <td class="c-x"><div class="acts">
+                  <button class="ibtn c-amber js-change-role" title="Change role" aria-label="Change role"
+                    data-uid="<%= u._id %>" data-name="<%= uFullName %>" data-roleid="<%= uRoleId %>"><i class="fa-solid fa-right-left"></i></button>
+                  <button class="ibtn c-red js-remove-role" title="Remove role" aria-label="Remove role"
+                    data-uid="<%= u._id %>" data-name="<%= uFullName %>"><i class="fa-solid fa-user-minus"></i></button>
+                </div></td>
+              </tr>
               <% }); %>
             <% } else { %>
-              <tr id="emptyRow">
-                <td colspan="6" class="text-center text-muted py-5">
-                  <i class="fas fa-users-slash fa-2x mb-2 d-block opacity-25"></i>
-                  No users have been assigned roles yet.
-                </td>
-              </tr>
+              <tr id="emptyRow"><td colspan="6" style="text-align:center"><div class="empty"><i class="fa-solid fa-users-slash"></i>No users have been assigned roles yet.</div></td></tr>
             <% } %>
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
+
   </div>
 
-</div><!-- /main-content -->
+  <div class="powered-by" style="max-width:1100px"><i class="fa-solid fa-bolt" style="color:var(--gold);margin-right:5px"></i>Powered by <strong>JESZ LIMITED</strong></div>
+</main>
 
-<div class="powered-by">Powered by <strong style="color:var(--primary)">JESZ LIMITED</strong></div>
 <div id="toastWrap"></div>
 
-<!-- ==================== MODALS ==================== -->
-
-<!-- CREATE ROLE -->
-<div class="modal fade" id="createModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-scrollable">
-    <div class="modal-content">
-      <div class="modal-header" style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:#fff">
-        <h5 class="modal-title fw-bold"><i class="fas fa-plus-circle me-2"></i>Create New Role</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+<!-- ════ CREATE ROLE ════ -->
+<div class="modal" id="createModal" onclick="if(event.target===this)closeModal('createModal')">
+  <div class="sheet lg" role="dialog" aria-modal="true">
+    <div class="sh-head"><h4><i class="fa-solid fa-circle-plus"></i>Create New Role</h4><button onclick="closeModal('createModal')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="sh-body">
+      <div class="frow">
+        <div class="fg"><label for="cName">Role Name <span class="req">*</span></label><input type="text" class="fi" id="cName" placeholder="e.g. Manager"></div>
+        <div class="fg"><label for="cDesc">Description</label><input type="text" class="fi" id="cDesc" placeholder="Brief description"></div>
       </div>
-      <div class="modal-body">
-        <div class="row g-3 mb-4">
-          <div class="col-md-6">
-            <label class="form-label fw-semibold">Role Name <span class="text-danger">*</span></label>
-            <input type="text" class="form-control" id="cName" placeholder="e.g. Manager">
-          </div>
-          <div class="col-md-6">
-            <label class="form-label fw-semibold">Description</label>
-            <input type="text" class="form-control" id="cDesc" placeholder="Brief description">
-          </div>
-        </div>
-        <h6 class="fw-bold mb-3">Assign Permissions</h6>
+      <div class="sec-t"><i class="fa-solid fa-key"></i>Assign Permissions</div>
+      <div>
         <% groupedPermissions.forEach(function(grp) { %>
-          <div class="perm-cat-hdr">
-            <span><i class="<%= grp.icon %> me-2"></i><strong><%= grp.label %></strong></span>
-            <div class="d-flex align-items-center gap-2">
-              <button type="button" class="btn btn-sm btn-outline-light js-select-all" data-target="create-perm"
-                style="font-size:.7rem;padding:.15rem .55rem">Select All</button>
-              <i class="fas fa-chevron-down chevron"></i>
-            </div>
+          <div class="pc-head">
+            <span class="t"><i class="<%= grp.icon %>"></i><%= grp.label %></span>
+            <span class="r"><button type="button" class="btn btn-o btn-sm js-select-all" data-target="create-perm">Select All</button><i class="fa-solid fa-chevron-down chev"></i></span>
           </div>
-          <div class="perm-group mb-3">
+          <div class="pgroup">
             <% grp.permissions.forEach(function(p) { %>
-              <div class="permission-item">
-                <div class="form-check">
-                  <input class="form-check-input create-perm" type="checkbox"
-                    id="c_<%= p._id %>" value="<%= p._id %>">
-                  <label class="form-check-label" for="c_<%= p._id %>">
-                    <strong class="text-capitalize"><%= p.name.replace(/_/g, ' ') %></strong>
-                    <small class="d-block text-muted"><%= p.description %></small>
-                  </label>
-                </div>
-              </div>
+              <label class="perm" for="c_<%= p._id %>">
+                <input type="checkbox" class="create-perm" id="c_<%= p._id %>" value="<%= p._id %>">
+                <span><b><%= p.name.replace(/_/g, ' ') %></b><small><%= p.description %></small></span>
+              </label>
             <% }); %>
           </div>
         <% }); %>
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn btn-primary" id="createBtn">
-          <i class="fas fa-save me-2"></i>Create Role
-        </button>
-      </div>
+    </div>
+    <div class="sh-foot stick">
+      <button class="btn btn-o" onclick="closeModal('createModal')">Cancel</button>
+      <button class="btn btn-p" id="createBtn"><i class="fa-solid fa-floppy-disk"></i>Create Role</button>
     </div>
   </div>
 </div>
 
-<!-- EDIT ROLE -->
-<div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-scrollable">
-    <div class="modal-content">
-      <div class="modal-header" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff">
-        <h5 class="modal-title fw-bold"><i class="fas fa-edit me-2"></i>Edit Role</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+<!-- ════ EDIT ROLE ════ -->
+<div class="modal" id="editModal" onclick="if(event.target===this)closeModal('editModal')">
+  <div class="sheet lg" role="dialog" aria-modal="true">
+    <div class="sh-head warn"><h4><i class="fa-solid fa-pen"></i>Edit Role</h4><button onclick="closeModal('editModal')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="sh-body">
+      <input type="hidden" id="eId">
+      <div class="frow three">
+        <div class="fg"><label for="eName">Role Name <span class="req">*</span></label><input type="text" class="fi" id="eName"></div>
+        <div class="fg"><label for="eDesc">Description</label><input type="text" class="fi" id="eDesc"></div>
+        <div class="fg"><label for="eActive">Status</label><select class="fi" id="eActive"><option value="true">Active</option><option value="false">Inactive</option></select></div>
       </div>
-      <div class="modal-body">
-        <input type="hidden" id="eId">
-        <div class="row g-3 mb-4">
-          <div class="col-md-5">
-            <label class="form-label fw-semibold">Role Name <span class="text-danger">*</span></label>
-            <input type="text" class="form-control" id="eName">
-          </div>
-          <div class="col-md-5">
-            <label class="form-label fw-semibold">Description</label>
-            <input type="text" class="form-control" id="eDesc">
-          </div>
-          <div class="col-md-2">
-            <label class="form-label fw-semibold">Status</label>
-            <select class="form-select" id="eActive">
-              <option value="true">Active</option>
-              <option value="false">Inactive</option>
-            </select>
-          </div>
-        </div>
-        <h6 class="fw-bold mb-3">Permissions</h6>
+      <div class="sec-t"><i class="fa-solid fa-key"></i>Permissions</div>
+      <div>
         <% groupedPermissions.forEach(function(grp) { %>
-          <div class="perm-cat-hdr">
-            <span><i class="<%= grp.icon %> me-2"></i><strong><%= grp.label %></strong></span>
-            <div class="d-flex align-items-center gap-2">
-              <button type="button" class="btn btn-sm btn-outline-light js-select-all" data-target="edit-perm"
-                style="font-size:.7rem;padding:.15rem .55rem">Select All</button>
-              <i class="fas fa-chevron-down chevron"></i>
-            </div>
+          <div class="pc-head">
+            <span class="t"><i class="<%= grp.icon %>"></i><%= grp.label %></span>
+            <span class="r"><button type="button" class="btn btn-o btn-sm js-select-all" data-target="edit-perm">Select All</button><i class="fa-solid fa-chevron-down chev"></i></span>
           </div>
-          <div class="perm-group mb-3">
+          <div class="pgroup">
             <% grp.permissions.forEach(function(p) { %>
-              <div class="permission-item">
-                <div class="form-check">
-                  <input class="form-check-input edit-perm" type="checkbox"
-                    id="e_<%= p._id %>" value="<%= p._id %>">
-                  <label class="form-check-label" for="e_<%= p._id %>">
-                    <strong class="text-capitalize"><%= p.name.replace(/_/g, ' ') %></strong>
-                    <small class="d-block text-muted"><%= p.description %></small>
-                  </label>
-                </div>
-              </div>
+              <label class="perm" for="e_<%= p._id %>">
+                <input type="checkbox" class="edit-perm" id="e_<%= p._id %>" value="<%= p._id %>">
+                <span><b><%= p.name.replace(/_/g, ' ') %></b><small><%= p.description %></small></span>
+              </label>
             <% }); %>
           </div>
         <% }); %>
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn btn-primary" id="editBtn">
-          <i class="fas fa-save me-2"></i>Save Changes
-        </button>
-      </div>
+    </div>
+    <div class="sh-foot stick">
+      <button class="btn btn-o" onclick="closeModal('editModal')">Cancel</button>
+      <button class="btn btn-p" id="editBtn"><i class="fa-solid fa-floppy-disk"></i>Save Changes</button>
     </div>
   </div>
 </div>
 
-<!-- VIEW ROLE -->
-<div class="modal fade" id="viewModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-scrollable">
-    <div class="modal-content">
-      <div class="modal-header" style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:#fff">
-        <h5 class="modal-title fw-bold"><i class="fas fa-info-circle me-2"></i>Role Details</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body" id="viewBody">
-        <div class="text-center py-5">
-          <div class="spinner-border text-primary" style="width:2.5rem;height:2.5rem"></div>
-          <p class="mt-3 text-muted">Loading&hellip;</p>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-      </div>
+<!-- ════ VIEW ROLE ════ -->
+<div class="modal" id="viewModal" onclick="if(event.target===this)closeModal('viewModal')">
+  <div class="sheet lg" role="dialog" aria-modal="true">
+    <div class="sh-head"><h4><i class="fa-solid fa-circle-info"></i>Role Details</h4><button onclick="closeModal('viewModal')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="sh-body" id="viewBody"></div>
+    <div class="sh-foot"><button class="btn btn-o" onclick="closeModal('viewModal')">Close</button></div>
+  </div>
+</div>
+
+<!-- ════ ASSIGN USER ════ -->
+<div class="modal" id="assignModal" onclick="if(event.target===this)closeModal('assignModal')">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sh-head"><h4><i class="fa-solid fa-user-plus"></i>Assign User to Role</h4><button onclick="closeModal('assignModal')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="sh-body">
+      <div class="fg"><label for="assignUserId">Select User <span class="req">*</span></label>
+        <select class="fi" id="assignUserId">
+          <option value="">Choose a user…</option>
+          <% allUsers.forEach(function(u) { %><option value="<%= u._id %>"><%= u.firstName %> <%= u.lastName %> — <%= u.email %></option><% }); %>
+        </select></div>
+      <div class="fg"><label for="assignRoleId">Select Role <span class="req">*</span></label>
+        <select class="fi" id="assignRoleId">
+          <option value="">Choose a role…</option>
+          <% roles.forEach(function(r) { if (r.isActive && r.name !== 'member') { %><option value="<%= r._id %>"><%= r.name.charAt(0).toUpperCase() + r.name.slice(1) %></option><% } }); %>
+        </select></div>
+      <div class="info-box"><i class="fa-solid fa-circle-info"></i><span>The user will immediately inherit all permissions of the selected role.</span></div>
+    </div>
+    <div class="sh-foot">
+      <button class="btn btn-o" onclick="closeModal('assignModal')">Cancel</button>
+      <button class="btn btn-p" id="assignBtn"><i class="fa-solid fa-check"></i>Assign Role</button>
     </div>
   </div>
 </div>
 
-<!-- ASSIGN USER -->
-<div class="modal fade" id="assignModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header" style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:#fff">
-        <h5 class="modal-title fw-bold"><i class="fas fa-user-plus me-2"></i>Assign User to Role</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body">
-        <div class="mb-3">
-          <label class="form-label fw-semibold">Select User <span class="text-danger">*</span></label>
-          <select class="form-select" id="assignUserId">
-            <option value="">Choose a user&hellip;</option>
-            <% allUsers.forEach(function(u) { %>
-              <option value="<%= u._id %>"><%= u.firstName %> <%= u.lastName %> &mdash; <%= u.email %></option>
-            <% }); %>
-          </select>
-        </div>
-        <div class="mb-3">
-          <label class="form-label fw-semibold">Select Role <span class="text-danger">*</span></label>
-          <select class="form-select" id="assignRoleId">
-            <option value="">Choose a role&hellip;</option>
-            <% roles.forEach(function(r) { %>
-              <% if (r.isActive && r.name !== 'member') { %>
-                <option value="<%= r._id %>"><%= r.name.charAt(0).toUpperCase() + r.name.slice(1) %></option>
-              <% } %>
-            <% }); %>
-          </select>
-        </div>
-        <div class="alert mb-0" style="background:#dbeafe;border:2px solid #3b82f6;color:#1e40af;border-radius:10px">
-          <i class="fas fa-info-circle me-2"></i>
-          <small>The user will immediately inherit all permissions of the selected role.</small>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn btn-primary" id="assignBtn">
-          <i class="fas fa-check me-2"></i>Assign Role
-        </button>
-      </div>
+<!-- ════ CHANGE ROLE ════ -->
+<div class="modal" id="changeRoleModal" onclick="if(event.target===this)closeModal('changeRoleModal')">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sh-head warn"><h4><i class="fa-solid fa-right-left"></i>Change User Role</h4><button onclick="closeModal('changeRoleModal')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="sh-body">
+      <input type="hidden" id="chUserId">
+      <div style="font-size:13px;color:var(--mut)">Updating role for <strong id="chUserName" style="color:var(--text)"></strong></div>
+      <div class="fg"><label for="chRoleId">New Role <span class="req">*</span></label>
+        <select class="fi" id="chRoleId">
+          <option value="">Choose a role…</option>
+          <% roles.forEach(function(r) { if (r.isActive && r.name !== 'member') { %><option value="<%= r._id %>"><%= r.name.charAt(0).toUpperCase() + r.name.slice(1) %></option><% } }); %>
+        </select></div>
+    </div>
+    <div class="sh-foot">
+      <button class="btn btn-o" onclick="closeModal('changeRoleModal')">Cancel</button>
+      <button class="btn btn-p" id="changeRoleBtn"><i class="fa-solid fa-check"></i>Update Role</button>
     </div>
   </div>
 </div>
 
-<!-- CHANGE ROLE -->
-<div class="modal fade" id="changeRoleModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff">
-        <h5 class="modal-title fw-bold"><i class="fas fa-exchange-alt me-2"></i>Change User Role</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body">
-        <input type="hidden" id="chUserId">
-        <p class="mb-3 text-muted">Updating role for: <strong id="chUserName" class="text-dark"></strong></p>
-        <div class="mb-0">
-          <label class="form-label fw-semibold">New Role <span class="text-danger">*</span></label>
-          <select class="form-select" id="chRoleId">
-            <option value="">Choose a role&hellip;</option>
-            <% roles.forEach(function(r) { %>
-              <% if (r.isActive && r.name !== 'member') { %>
-                <option value="<%= r._id %>"><%= r.name.charAt(0).toUpperCase() + r.name.slice(1) %></option>
-              <% } %>
-            <% }); %>
-          </select>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn btn-primary" id="changeRoleBtn">
-          <i class="fas fa-check me-2"></i>Update Role
-        </button>
-      </div>
+<!-- ════ CONFIRM ════ -->
+<div class="modal" id="confirmModal">
+  <div class="sheet" style="max-width:400px" role="alertdialog" aria-modal="true">
+    <div class="sh-head danger"><h4 id="confirmTitle"><i class="fa-solid fa-triangle-exclamation"></i>Confirm Action</h4><button onclick="closeModal('confirmModal')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="sh-body"><div class="cmsg" id="confirmMsg"></div></div>
+    <div class="sh-foot">
+      <button class="btn btn-o" onclick="closeModal('confirmModal')">Cancel</button>
+      <button class="btn btn-d" id="confirmOkBtn">Confirm</button>
     </div>
   </div>
 </div>
 
-<!-- CONFIRM MODAL -->
-<div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-sm modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header" style="background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff">
-        <h5 class="modal-title fw-bold" id="confirmTitle">Confirm Action</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body text-center py-4">
-        <p id="confirmMsg" class="mb-0 text-muted"></p>
-      </div>
-      <div class="modal-footer justify-content-center gap-2">
-        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn btn-danger" id="confirmOkBtn">Confirm</button>
-      </div>
-    </div>
-  </div>
-</div>
+<!-- ════ MOBILE TAB BAR ════ -->
+<nav class="tabs" aria-label="Quick navigation">
+  <a href="/admin/dashboard"><i class="fa-solid fa-chart-pie"></i>Overview</a>
+  <a href="/admin/transaction-approvals"><i class="fa-solid fa-list-check"></i>Approvals<% if (_P.approvals > 0) { %><span class="tab-badge"><%= _P.approvals %></span><% } %></a>
+  <a href="/admin/manage-members"><i class="fa-solid fa-users"></i>Members</a>
+  <a href="/admin/manage-loan"><i class="fa-solid fa-hand-holding-dollar"></i>Loans</a>
+  <a class="on" href="#" data-sb-toggle onclick="toggleSidebar();return false"><i class="fa-solid fa-ellipsis"></i>More</a>
+</nav>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
 <script>
-(function () {
-  'use strict';
-
-  /* ─── TOAST ─── */
-  function toast(msg, type) {
-    type = type || 'success';
-    var icons = { success: 'check-circle', error: 'exclamation-circle', info: 'info-circle' };
-    var el = document.createElement('div');
-    el.className = 'ctoast ' + type;
-    el.innerHTML = '<i class="fas fa-' + (icons[type] || 'info-circle') + '"></i> ' + msg;
-    document.getElementById('toastWrap').appendChild(el);
-    setTimeout(function () {
-      el.style.transition = 'opacity .4s';
-      el.style.opacity = '0';
-      setTimeout(function () { el.remove(); }, 400);
-    }, 3500);
-  }
-
-  /* ─── CONFIRM MODAL ─── */
-  var _confirmCb = null;
-  function showConfirm(title, msg, cb) {
-    document.getElementById('confirmTitle').textContent = title;
-    document.getElementById('confirmMsg').textContent = msg;
-    _confirmCb = cb;
-    bootstrap.Modal.getOrCreateInstance(document.getElementById('confirmModal')).show();
-  }
-  document.getElementById('confirmOkBtn').addEventListener('click', function () {
-    bootstrap.Modal.getInstance(document.getElementById('confirmModal')).hide();
-    if (typeof _confirmCb === 'function') { _confirmCb(); _confirmCb = null; }
-  });
-
-  /* ─── BUTTON LOADING ─── */
-  function setBusy(id, on) {
-    var btn = document.getElementById(id);
-    if (!btn) return;
-    if (on) {
-      btn.disabled = true;
-      btn._orig = btn.innerHTML;
-      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Saving&hellip;';
-    } else {
-      btn.disabled = false;
-      if (btn._orig) btn.innerHTML = btn._orig;
-    }
-  }
-
-  /* ─── PERMISSION CATEGORY TOGGLE ─── */
-  document.addEventListener('click', function (e) {
-    var hdr = e.target.closest('.perm-cat-hdr');
-    if (!hdr) return;
-    if (e.target.closest('.js-select-all')) return;
-    var grp = hdr.nextElementSibling;
-    if (!grp || !grp.classList.contains('perm-group')) return;
-    var hidden = grp.style.display === 'none';
-    grp.style.display = hidden ? '' : 'none';
-    hdr.classList.toggle('collapsed', !hidden);
-  });
-
-  /* ─── SELECT ALL IN CATEGORY ─── */
-  document.addEventListener('click', function (e) {
-    var btn = e.target.closest('.js-select-all');
-    if (!btn) return;
-    e.stopPropagation();
-    var target = btn.getAttribute('data-target');
-    var grp = btn.closest('.perm-cat-hdr').nextElementSibling;
-    if (!grp) return;
-    var cbs = grp.querySelectorAll('input.' + target);
-    var allOn = Array.prototype.every.call(cbs, function (c) { return c.checked; });
-    cbs.forEach(function (c) { c.checked = !allOn; });
-    btn.textContent = allOn ? 'Select All' : 'Deselect All';
-  });
-
-  /* ─── SIDEBAR TOGGLE ─── */
-  document.getElementById('menuToggle').addEventListener('click', function () {
-    document.getElementById('sidebar').classList.toggle('active');
-    document.getElementById('sidebarOverlay').classList.toggle('active');
-  });
-  document.addEventListener('click', function (e) {
-    var sb = document.getElementById('sidebar');
-    if (!sb.classList.contains('active')) return;
-    if (window.innerWidth > 992) return;
-    if (e.target.closest('#menuToggle') || e.target.closest('#sidebar')) return;
-    sb.classList.remove('active');
-    document.getElementById('sidebarOverlay').classList.remove('active');
-  });
-
-  /* ======================================================
-     CREATE ROLE
-  ====================================================== */
-  document.getElementById('openCreateBtn').addEventListener('click', function () {
-    document.getElementById('cName').value = '';
-    document.getElementById('cDesc').value = '';
-    document.querySelectorAll('.create-perm').forEach(function (c) { c.checked = false; });
-    bootstrap.Modal.getOrCreateInstance(document.getElementById('createModal')).show();
-  });
-
-  document.getElementById('createBtn').addEventListener('click', function () {
-    var name = document.getElementById('cName').value.trim();
-    if (!name) { toast('Role name is required', 'error'); return; }
-    var description = document.getElementById('cDesc').value.trim();
-    var permissions = Array.prototype.map.call(
-      document.querySelectorAll('.create-perm:checked'),
-      function (c) { return c.value; }
-    );
-    setBusy('createBtn', true);
-    fetch('/admin/manage-roles/create', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: name, description: description, permissions: permissions })
-    })
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        if (d.success) {
-          toast(d.message);
-          bootstrap.Modal.getInstance(document.getElementById('createModal')).hide();
-          setTimeout(function () { location.reload(); }, 900);
-        } else {
-          toast(d.message, 'error');
-          setBusy('createBtn', false);
-        }
-      })
-      .catch(function () { toast('Network error. Please try again.', 'error'); setBusy('createBtn', false); });
-  });
-
-  /* ======================================================
-     VIEW ROLE
-  ====================================================== */
-  document.addEventListener('click', function (e) {
-    var btn = e.target.closest('.js-view-role');
-    if (!btn) return;
-    var id = btn.getAttribute('data-id');
-    var viewBody = document.getElementById('viewBody');
-    viewBody.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary" style="width:2.5rem;height:2.5rem"></div><p class="mt-3 text-muted">Loading&hellip;</p></div>';
-    bootstrap.Modal.getOrCreateInstance(document.getElementById('viewModal')).show();
-    fetch('/admin/manage-roles/' + id)
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        if (!d.success) {
-          viewBody.innerHTML = '<div class="alert alert-danger">' + d.message + '</div>';
-          return;
-        }
-        var role = d.role;
-        var users = d.assignedUsers;
-        var permsHtml = role.permissions.length
-          ? role.permissions.map(function (p) {
-              return '<div class="col-md-6"><div class="permission-item d-flex align-items-start gap-2">' +
-                '<i class="fas fa-check-circle text-success mt-1 flex-shrink-0"></i>' +
-                '<div><strong class="text-capitalize d-block">' + p.name.replace(/_/g, ' ') + '</strong>' +
-                '<small class="text-muted">' + (p.description || '') + '</small></div></div></div>';
-            }).join('')
-          : '<div class="col-12 text-muted small">No permissions assigned.</div>';
-
-        var usersHtml = users.length
-          ? '<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Name</th><th>Email</th><th>Status</th></tr></thead><tbody>' +
-            users.map(function (u) {
-              var badge = u.status === 'active' ? 'bg-success' : 'bg-warning text-dark';
-              return '<tr><td><div class="d-flex align-items-center gap-2">' +
-                '<div class="user-avatar" style="width:28px;height:28px;font-size:.7rem">' +
-                (u.firstName ? u.firstName[0].toUpperCase() : '') + (u.lastName ? u.lastName[0].toUpperCase() : '') +
-                '</div>' + u.firstName + ' ' + u.lastName + '</div></td>' +
-                '<td class="text-muted small">' + u.email + '</td>' +
-                '<td><span class="badge ' + badge + '">' + (u.status || 'Pending') + '</span></td></tr>';
-            }).join('') + '</tbody></table></div>'
-          : '<p class="text-muted mt-2 small">No users assigned to this role.</p>';
-
-        viewBody.innerHTML =
-          '<div class="d-flex align-items-center gap-3 mb-4">' +
-            '<div class="role-icon" style="background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff"><i class="fas fa-user-shield"></i></div>' +
-            '<div>' +
-              '<h4 class="mb-1 fw-bold text-capitalize">' + role.name + '</h4>' +
-              '<p class="text-muted mb-0">' + (role.description || 'No description') + '</p>' +
-            '</div>' +
-            '<span class="ms-auto badge ' + (role.isActive ? 'bg-success' : 'bg-secondary') + '">' + (role.isActive ? 'Active' : 'Inactive') + '</span>' +
-          '</div>' +
-          '<div class="row g-3 mb-4">' +
-            '<div class="col-4 text-center"><div class="card border-0 shadow-sm"><div class="card-body py-3"><h4 class="fw-bold text-primary mb-0">' + role.permissions.length + '</h4><small class="text-muted">Permissions</small></div></div></div>' +
-            '<div class="col-4 text-center"><div class="card border-0 shadow-sm"><div class="card-body py-3"><h4 class="fw-bold text-success mb-0">' + users.length + '</h4><small class="text-muted">Users</small></div></div></div>' +
-            '<div class="col-4 text-center"><div class="card border-0 shadow-sm"><div class="card-body py-3"><h4 class="fw-bold text-warning mb-0">' + (role.isSystemRole ? 'System' : 'Custom') + '</h4><small class="text-muted">Type</small></div></div></div>' +
-          '</div>' +
-          '<h6 class="fw-bold">Permissions <span class="badge bg-primary">' + role.permissions.length + '</span></h6>' +
-          '<div class="row g-2 mt-1">' + permsHtml + '</div>' +
-          '<h6 class="fw-bold mt-4">Assigned Users <span class="badge bg-success">' + users.length + '</span></h6>' +
-          usersHtml;
-      })
-      .catch(function () {
-        viewBody.innerHTML = '<div class="alert alert-danger">Failed to load role details. Please try again.</div>';
-      });
-  });
-
-  /* ======================================================
-     EDIT ROLE
-  ====================================================== */
-  document.addEventListener('click', function (e) {
-    var btn = e.target.closest('.js-edit-role');
-    if (!btn) return;
-    var id     = btn.getAttribute('data-id');
-    var name   = btn.getAttribute('data-name');
-    var desc   = btn.getAttribute('data-desc');
-    var active = btn.getAttribute('data-active');
-    var permsRaw = btn.getAttribute('data-perms');
-    var permIds = permsRaw ? permsRaw.split(',').filter(function (x) { return x; }) : [];
-
-    document.getElementById('eId').value     = id;
-    document.getElementById('eName').value   = name;
-    document.getElementById('eDesc').value   = desc;
-    document.getElementById('eActive').value = active === 'true' ? 'true' : 'false';
-
-    document.querySelectorAll('.edit-perm').forEach(function (c) {
-      c.checked = permIds.indexOf(c.value) !== -1;
-    });
-
-    bootstrap.Modal.getOrCreateInstance(document.getElementById('editModal')).show();
-  });
-
-  document.getElementById('editBtn').addEventListener('click', function () {
-    var id          = document.getElementById('eId').value;
-    var name        = document.getElementById('eName').value.trim();
-    var description = document.getElementById('eDesc').value.trim();
-    var isActive    = document.getElementById('eActive').value;
-    var permissions = Array.prototype.map.call(
-      document.querySelectorAll('.edit-perm:checked'),
-      function (c) { return c.value; }
-    );
-    if (!name) { toast('Role name is required', 'error'); return; }
-    setBusy('editBtn', true);
-    fetch('/admin/manage-roles/' + id, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: name, description: description, isActive: isActive, permissions: permissions })
-    })
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        if (d.success) {
-          toast(d.message);
-          bootstrap.Modal.getInstance(document.getElementById('editModal')).hide();
-          setTimeout(function () { location.reload(); }, 900);
-        } else {
-          toast(d.message, 'error');
-          setBusy('editBtn', false);
-        }
-      })
-      .catch(function () { toast('Network error. Please try again.', 'error'); setBusy('editBtn', false); });
-  });
-
-  /* ======================================================
-     DELETE ROLE
-  ====================================================== */
-  document.addEventListener('click', function (e) {
-    var btn = e.target.closest('.js-delete-role');
-    if (!btn) return;
-    var id   = btn.getAttribute('data-id');
-    var name = btn.getAttribute('data-name');
-    showConfirm(
-      'Delete Role',
-      'Delete "' + name + '"? All users assigned to this role will have their role removed.',
-      function () {
-        fetch('/admin/manage-roles/' + id, { method: 'DELETE' })
-          .then(function (r) { return r.json(); })
-          .then(function (d) {
-            if (d.success) {
-              toast(d.message);
-              var card = document.getElementById('rcard-' + id);
-              if (card) card.remove();
-            } else {
-              toast(d.message, 'error');
-            }
-          })
-          .catch(function () { toast('Network error. Please try again.', 'error'); });
-      }
-    );
-  });
-
-  /* ======================================================
-     ASSIGN USER
-  ====================================================== */
-  document.getElementById('openAssignBtn').addEventListener('click', function () {
-    document.getElementById('assignUserId').value = '';
-    document.getElementById('assignRoleId').value = '';
-    bootstrap.Modal.getOrCreateInstance(document.getElementById('assignModal')).show();
-  });
-
-  document.getElementById('assignBtn').addEventListener('click', function () {
-    var userId = document.getElementById('assignUserId').value;
-    var roleId = document.getElementById('assignRoleId').value;
-    if (!userId || !roleId) { toast('Please select both a user and a role', 'error'); return; }
-    setBusy('assignBtn', true);
-    fetch('/admin/manage-roles/assign-user', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId: userId, roleId: roleId })
-    })
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        if (d.success) {
-          toast(d.message);
-          bootstrap.Modal.getInstance(document.getElementById('assignModal')).hide();
-          setTimeout(function () { location.reload(); }, 900);
-        } else {
-          toast(d.message, 'error');
-          setBusy('assignBtn', false);
-        }
-      })
-      .catch(function () { toast('Network error. Please try again.', 'error'); setBusy('assignBtn', false); });
-  });
-
-  /* ======================================================
-     CHANGE ROLE
-  ====================================================== */
-  document.addEventListener('click', function (e) {
-    var btn = e.target.closest('.js-change-role');
-    if (!btn) return;
-    var uid       = btn.getAttribute('data-uid');
-    var name      = btn.getAttribute('data-name');
-    var currentId = btn.getAttribute('data-roleid');
-    document.getElementById('chUserId').value   = uid;
-    document.getElementById('chUserName').textContent = name;
-    document.getElementById('chRoleId').value   = currentId || '';
-    bootstrap.Modal.getOrCreateInstance(document.getElementById('changeRoleModal')).show();
-  });
-
-  document.getElementById('changeRoleBtn').addEventListener('click', function () {
-    var userId = document.getElementById('chUserId').value;
-    var roleId = document.getElementById('chRoleId').value;
-    if (!roleId) { toast('Please select a role', 'error'); return; }
-    setBusy('changeRoleBtn', true);
-    fetch('/admin/manage-roles/assign-user', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId: userId, roleId: roleId })
-    })
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        if (d.success) {
-          toast(d.message);
-          bootstrap.Modal.getInstance(document.getElementById('changeRoleModal')).hide();
-          setTimeout(function () { location.reload(); }, 900);
-        } else {
-          toast(d.message, 'error');
-          setBusy('changeRoleBtn', false);
-        }
-      })
-      .catch(function () { toast('Network error. Please try again.', 'error'); setBusy('changeRoleBtn', false); });
-  });
-
-  /* ======================================================
-     REMOVE ROLE FROM USER
-  ====================================================== */
-  document.addEventListener('click', function (e) {
-    var btn = e.target.closest('.js-remove-role');
-    if (!btn) return;
-    var uid  = btn.getAttribute('data-uid');
-    var name = btn.getAttribute('data-name');
-    showConfirm('Remove Role', 'Remove role from ' + name + '?', function () {
-      fetch('/admin/manage-roles/remove-user/' + uid, { method: 'DELETE' })
-        .then(function (r) { return r.json(); })
-        .then(function (d) {
-          if (d.success) {
-            toast(d.message);
-            var row = document.getElementById('urow-' + uid);
-            if (row) row.remove();
-            var tbody = document.getElementById('userRoleBody');
-            if (tbody && tbody.querySelectorAll('tr[id^="urow-"]').length === 0) {
-              tbody.innerHTML =
-                '<tr id="emptyRow"><td colspan="6" class="text-center text-muted py-5">' +
-                '<i class="fas fa-users-slash fa-2x mb-2 d-block opacity-25"></i>' +
-                'No users have been assigned roles yet.</td></tr>';
-            }
-          } else {
-            toast(d.message, 'error');
-          }
-        })
-        .catch(function () { toast('Network error. Please try again.', 'error'); });
-    });
-  });
-
+(function(){
+  try{ const saved = localStorage.getItem('cds-theme'); if(saved) document.documentElement.setAttribute('data-theme', saved); }catch(e){}
+})();
+function toggleTheme(){
+  const r = document.documentElement;
+  const cur = r.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  r.setAttribute('data-theme', next);
+  try{ localStorage.setItem('cds-theme', next); }catch(e){}
+}
+function toggleSidebar(){
+  const open = document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sbOverlay').classList.toggle('show', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sbOverlay').classList.remove('show');
+  document.body.style.overflow = '';
+}
+document.addEventListener('click', function(e){
+  const sb = document.getElementById('sidebar');
+  if(window.innerWidth<=900 && sb.classList.contains('open') && !sb.contains(e.target) && !e.target.closest('.hamburger,[data-sb-toggle]')) closeSidebar();
+});
+(async function(){
+  try{
+    const data = await (await fetch('/admin/pending-approvals-count')).json();
+    const b = document.getElementById('sbApprovalBadge');
+    if(b && data.count > 0){ b.hidden = false; b.textContent = data.count; }
+  }catch(_){}
 })();
 </script>
 
 <script>
-function closeSidebar() {
-  document.getElementById('sidebar').classList.remove('active');
-  document.getElementById('sidebarOverlay').classList.remove('active');
-}
+(function () {
+  'use strict';
 
-async function loadSidebarPendingCount() {
-  try {
-    console.log("Loading sidebar approval count...");
-    const res = await fetch('/admin/pending-approvals-count');
-    const data = await res.json();
-    console.log("Pending approvals count:", data);
-    const badge = document.getElementById('sidebarPendingBadge');
-    if (!badge) {
-      console.log("Sidebar badge not found on page");
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+  function lockScroll(){ document.body.style.overflow = document.querySelector('.modal.show') ? 'hidden' : ''; }
+  window.openModal  = function (id) { document.getElementById(id).classList.add('show'); lockScroll(); };
+  window.closeModal = function (id) { document.getElementById(id).classList.remove('show'); lockScroll(); };
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    document.querySelectorAll('.modal.show').forEach(function (m) { closeModal(m.id); });
+  });
+
+  /* ─── TOAST ─── */
+  function toast(msg, type) {
+    type = type || 'success';
+    var icons = { success: 'circle-check', error: 'circle-exclamation', info: 'circle-info' };
+    var el = document.createElement('div');
+    el.className = 'ctoast ' + type;
+    el.innerHTML = '<i class="fa-solid fa-' + (icons[type] || 'circle-info') + '"></i><span>' + esc(msg) + '</span>';
+    document.getElementById('toastWrap').appendChild(el);
+    setTimeout(function () {
+      el.style.transition = 'opacity .4s'; el.style.opacity = '0';
+      setTimeout(function () { el.remove(); }, 400);
+    }, 3500);
+  }
+
+  /* ─── CONFIRM ─── */
+  var _confirmCb = null;
+  function showConfirm(title, msg, cb) {
+    document.getElementById('confirmTitle').innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>' + esc(title);
+    document.getElementById('confirmMsg').textContent = msg;
+    _confirmCb = cb;
+    openModal('confirmModal');
+  }
+  document.getElementById('confirmOkBtn').addEventListener('click', function () {
+    closeModal('confirmModal');
+    if (typeof _confirmCb === 'function') { var cb = _confirmCb; _confirmCb = null; cb(); }
+  });
+
+  /* ─── BUTTON BUSY ─── */
+  function setBusy(id, on) {
+    var btn = document.getElementById(id);
+    if (!btn) return;
+    if (on) { btn.disabled = true; btn._orig = btn.innerHTML; btn.innerHTML = '<span class="spin"></span>Saving…'; }
+    else { btn.disabled = false; if (btn._orig) btn.innerHTML = btn._orig; }
+  }
+
+  function api(url, method, body) {
+    var opts = { method: method, headers: { 'Content-Type': 'application/json' } };
+    if (body) opts.body = JSON.stringify(body);
+    return fetch(url, opts).then(function (r) { return r.json(); });
+  }
+  function fail(btnId) { return function () { toast('Network error. Please try again.', 'error'); if (btnId) setBusy(btnId, false); }; }
+
+  /* ─── PERMISSION CATEGORY TOGGLE + SELECT ALL ─── */
+  document.addEventListener('click', function (e) {
+    var sel = e.target.closest('.js-select-all');
+    if (sel) {
+      e.stopPropagation();
+      var grp = sel.closest('.pc-head').nextElementSibling;
+      if (!grp) return;
+      var cbs = grp.querySelectorAll('input.' + sel.getAttribute('data-target'));
+      var allOn = Array.prototype.every.call(cbs, function (c) { return c.checked; });
+      cbs.forEach(function (c) { c.checked = !allOn; });
+      sel.textContent = allOn ? 'Select All' : 'Deselect All';
       return;
     }
-    if (data.count > 0) {
-      badge.style.display = 'inline-block';
-      badge.textContent = data.count;
-    } else {
-      badge.style.display = 'none';
-    }
-  } catch (err) {
-    console.error("Sidebar count error:", err);
+    var hdr = e.target.closest('.pc-head');
+    if (!hdr) return;
+    var g = hdr.nextElementSibling;
+    if (!g || !g.classList.contains('pgroup')) return;
+    var hidden = g.style.display === 'none';
+    g.style.display = hidden ? '' : 'none';
+    hdr.classList.toggle('collapsed', !hidden);
+  });
+  function resetSelectLabels(scope) {
+    document.querySelectorAll('#' + scope + ' .js-select-all').forEach(function (b) { b.textContent = 'Select All'; });
   }
-}
 
-document.addEventListener("DOMContentLoaded", loadSidebarPendingCount);
+  /* ─── CREATE ─── */
+  document.getElementById('openCreateBtn').addEventListener('click', function () {
+    document.getElementById('cName').value = '';
+    document.getElementById('cDesc').value = '';
+    document.querySelectorAll('.create-perm').forEach(function (c) { c.checked = false; });
+    resetSelectLabels('createModal');
+    openModal('createModal');
+  });
+  document.getElementById('createBtn').addEventListener('click', function () {
+    var name = document.getElementById('cName').value.trim();
+    if (!name) { toast('Role name is required', 'error'); return; }
+    var description = document.getElementById('cDesc').value.trim();
+    var permissions = Array.prototype.map.call(document.querySelectorAll('.create-perm:checked'), function (c) { return c.value; });
+    setBusy('createBtn', true);
+    api('/admin/manage-roles/create', 'POST', { name: name, description: description, permissions: permissions })
+      .then(function (d) {
+        if (d.success) { toast(d.message); closeModal('createModal'); setTimeout(function () { location.reload(); }, 900); }
+        else { toast(d.message, 'error'); setBusy('createBtn', false); }
+      }).catch(fail('createBtn'));
+  });
+
+  /* ─── VIEW ─── */
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('.js-view-role');
+    if (!btn) return;
+    var id = btn.getAttribute('data-id');
+    var body = document.getElementById('viewBody');
+    body.innerHTML = '<div style="text-align:center;padding:40px 0"><span class="spin dark"></span><p style="margin-top:14px;color:var(--mut)">Loading…</p></div>';
+    openModal('viewModal');
+    api('/admin/manage-roles/' + encodeURIComponent(id), 'GET')
+      .then(function (d) {
+        if (!d.success) { body.innerHTML = '<div class="empty"><i class="fa-solid fa-circle-exclamation"></i>' + esc(d.message) + '</div>'; return; }
+        var role = d.role, users = d.assignedUsers || [];
+        var perms = role.permissions.length
+          ? '<div class="vgrid">' + role.permissions.map(function (p) {
+              return '<div class="perm ro"><i class="fa-solid fa-circle-check"></i><span><b>' + esc(String(p.name).replace(/_/g, ' ')) + '</b><small>' + esc(p.description || '') + '</small></span></div>';
+            }).join('') + '</div>'
+          : '<div class="empty" style="padding:14px">No permissions assigned.</div>';
+        var usersHtml = users.length
+          ? '<div class="tbl-wrap"><table class="rtable"><thead><tr><th>User</th><th style="text-align:right">Status</th></tr></thead><tbody>' +
+            users.map(function (u) {
+              var ini = (u.firstName ? u.firstName[0].toUpperCase() : '') + (u.lastName ? u.lastName[0].toUpperCase() : '');
+              var cls = u.status === 'active' ? 'grn' : '';
+              return '<tr><td><div class="uc"><div class="av sm">' + esc(ini) + '</div><div><b>' + esc(u.firstName + ' ' + u.lastName) + '</b><small>' + esc(u.email) + '</small></div></div></td>' +
+                '<td style="text-align:right"><span class="tag ' + cls + ' cap">' + esc(u.status || 'Pending') + '</span></td></tr>';
+            }).join('') + '</tbody></table></div>'
+          : '<div class="empty" style="padding:14px">No users assigned to this role.</div>';
+        body.innerHTML =
+          '<div class="vr-head"><div class="ic c-blue"><i class="fa-solid fa-user-shield"></i></div>' +
+            '<div><h4 class="cap">' + esc(role.name) + '</h4><p>' + esc(role.description || 'No description') + '</p></div>' +
+            '<span class="tag ' + (role.isActive ? 'grn' : 'mut') + '">' + (role.isActive ? 'Active' : 'Inactive') + '</span></div>' +
+          '<div class="tiles"><div><b>' + role.permissions.length + '</b><small>Permissions</small></div>' +
+            '<div><b>' + users.length + '</b><small>Users</small></div>' +
+            '<div><b>' + (role.isSystemRole ? 'System' : 'Custom') + '</b><small>Type</small></div></div>' +
+          '<div class="sec-t"><i class="fa-solid fa-key"></i>Permissions (' + role.permissions.length + ')</div>' + perms +
+          '<div class="sec-t"><i class="fa-solid fa-users"></i>Assigned Users (' + users.length + ')</div>' + usersHtml;
+      })
+      .catch(function () { body.innerHTML = '<div class="empty"><i class="fa-solid fa-circle-exclamation"></i>Failed to load role details. Please try again.</div>'; });
+  });
+
+  /* ─── EDIT ─── */
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('.js-edit-role');
+    if (!btn) return;
+    var permsRaw = btn.getAttribute('data-perms');
+    var permIds = permsRaw ? permsRaw.split(',').filter(Boolean) : [];
+    document.getElementById('eId').value     = btn.getAttribute('data-id');
+    document.getElementById('eName').value   = btn.getAttribute('data-name');
+    document.getElementById('eDesc').value   = btn.getAttribute('data-desc');
+    document.getElementById('eActive').value = btn.getAttribute('data-active') === 'true' ? 'true' : 'false';
+    document.querySelectorAll('.edit-perm').forEach(function (c) { c.checked = permIds.indexOf(c.value) !== -1; });
+    resetSelectLabels('editModal');
+    openModal('editModal');
+  });
+  document.getElementById('editBtn').addEventListener('click', function () {
+    var id = document.getElementById('eId').value;
+    var name = document.getElementById('eName').value.trim();
+    if (!name) { toast('Role name is required', 'error'); return; }
+    var payload = {
+      name: name,
+      description: document.getElementById('eDesc').value.trim(),
+      isActive: document.getElementById('eActive').value,
+      permissions: Array.prototype.map.call(document.querySelectorAll('.edit-perm:checked'), function (c) { return c.value; })
+    };
+    setBusy('editBtn', true);
+    api('/admin/manage-roles/' + encodeURIComponent(id), 'PUT', payload)
+      .then(function (d) {
+        if (d.success) { toast(d.message); closeModal('editModal'); setTimeout(function () { location.reload(); }, 900); }
+        else { toast(d.message, 'error'); setBusy('editBtn', false); }
+      }).catch(fail('editBtn'));
+  });
+
+  /* ─── DELETE ROLE ─── */
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('.js-delete-role');
+    if (!btn) return;
+    var id = btn.getAttribute('data-id'), name = btn.getAttribute('data-name');
+    showConfirm('Delete Role', 'Delete "' + name + '"? All users assigned to this role will have their role removed.', function () {
+      api('/admin/manage-roles/' + encodeURIComponent(id), 'DELETE')
+        .then(function (d) {
+          if (d.success) { toast(d.message); var c = document.getElementById('rcard-' + id); if (c) c.remove(); }
+          else toast(d.message, 'error');
+        }).catch(fail());
+    });
+  });
+
+  /* ─── ASSIGN ─── */
+  document.getElementById('openAssignBtn').addEventListener('click', function () {
+    document.getElementById('assignUserId').value = '';
+    document.getElementById('assignRoleId').value = '';
+    openModal('assignModal');
+  });
+  function assign(btnId, userId, roleId, modalId) {
+    setBusy(btnId, true);
+    api('/admin/manage-roles/assign-user', 'POST', { userId: userId, roleId: roleId })
+      .then(function (d) {
+        if (d.success) { toast(d.message); closeModal(modalId); setTimeout(function () { location.reload(); }, 900); }
+        else { toast(d.message, 'error'); setBusy(btnId, false); }
+      }).catch(fail(btnId));
+  }
+  document.getElementById('assignBtn').addEventListener('click', function () {
+    var u = document.getElementById('assignUserId').value, r = document.getElementById('assignRoleId').value;
+    if (!u || !r) { toast('Please select both a user and a role', 'error'); return; }
+    assign('assignBtn', u, r, 'assignModal');
+  });
+
+  /* ─── CHANGE ROLE ─── */
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('.js-change-role');
+    if (!btn) return;
+    document.getElementById('chUserId').value = btn.getAttribute('data-uid');
+    document.getElementById('chUserName').textContent = btn.getAttribute('data-name');
+    document.getElementById('chRoleId').value = btn.getAttribute('data-roleid') || '';
+    openModal('changeRoleModal');
+  });
+  document.getElementById('changeRoleBtn').addEventListener('click', function () {
+    var u = document.getElementById('chUserId').value, r = document.getElementById('chRoleId').value;
+    if (!r) { toast('Please select a role', 'error'); return; }
+    assign('changeRoleBtn', u, r, 'changeRoleModal');
+  });
+
+  /* ─── REMOVE ROLE FROM USER ─── */
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('.js-remove-role');
+    if (!btn) return;
+    var uid = btn.getAttribute('data-uid'), name = btn.getAttribute('data-name');
+    showConfirm('Remove Role', 'Remove role from ' + name + '?', function () {
+      api('/admin/manage-roles/remove-user/' + encodeURIComponent(uid), 'DELETE')
+        .then(function (d) {
+          if (!d.success) { toast(d.message, 'error'); return; }
+          toast(d.message);
+          var row = document.getElementById('urow-' + uid);
+          if (row) row.remove();
+          var tbody = document.getElementById('userRoleBody');
+          if (tbody && tbody.querySelectorAll('tr[id^="urow-"]').length === 0) {
+            tbody.innerHTML = '<tr id="emptyRow"><td colspan="6" style="text-align:center"><div class="empty"><i class="fa-solid fa-users-slash"></i>No users have been assigned roles yet.</div></td></tr>';
+          }
+        }).catch(fail());
+    });
+  });
+})();
 </script>
 </body>
 </html>

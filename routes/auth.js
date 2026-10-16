@@ -1088,15 +1088,15 @@ router.post(
 
       if (!req.file) {
         // No file uploaded
-        return res.redirect('/club-de-star-cooperative/profile?error=No file selected');
+        return res.redirect('/cds-cooperative/profile?error=No file selected');
       }
 
       user.displayPicture = `/media/uploads/${req.file.filename}`;
       await user.save();
 
-      res.redirect('/club-de-star-cooperative/profile?success=Avatar updated successfully');
+      res.redirect('/cds-cooperative/profile?success=Avatar updated successfully');
     } catch (err) {
-      res.redirect('/club-de-star-cooperative/profile?error=Failed to upload avatar');
+      res.redirect('/cds-cooperative/profile?error=Failed to upload avatar');
     }
   }
 );
@@ -1197,7 +1197,7 @@ router.post("/club-de-star-cooperative/updateBankDetails", async (req, res) => {
                 accountName
             }
         });
-        return res.redirect("/club-de-star-cooperative/profile");
+        return res.redirect("/cds-cooperative/profile");
 
     } catch (err) {
         console.error("Error updating bank details:", err);

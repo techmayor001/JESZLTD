@@ -1,638 +1,724 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Logs | Club De Stars Admin</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
-    <style>
-        :root {
-            --primary: #1e3a8a;
-            --primary-light: #3b82f6;
-            --sidebar-width: 280px;
-            --navbar-h: 70px;
-        }
-        *, *::before, *::after { box-sizing: border-box; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Admin Logs | Club De Stars Admin</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f7;--card:#fff;--card2:#f5f7fb;--line:rgba(15,23,42,.08);--text:#0f172a;--text2:#334155;--mut:#64748b;
+  --brand:#2f6bff;--brand2:#6d4aff;--gold:#c8902a;--green:#0e9f6e;--red:#e04545;--amber:#d98a0b;--pink:#db2777;--cyan:#0891b2;
+  --hero:linear-gradient(135deg,#12264f 0%,#1d3a7a 55%,#3a2f9e 100%);--shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);
+  --sb:240px;--r:18px;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#080d1a;--card:#101830;--card2:#17213d;--line:rgba(255,255,255,.07);--text:#eef2ff;--text2:#c5cfe8;--mut:#8593b3;
+  --brand:#5b8dff;--brand2:#8b6bff;--gold:#e8b657;--green:#2dd4a0;--red:#ff6b6b;--amber:#f5b041;--pink:#f472b6;--cyan:#22d3ee;
+  --hero:linear-gradient(135deg,#14285a 0%,#1b3478 55%,#35298f 100%);--shadow:0 8px 28px rgba(0,0,0,.35);}}
+:root[data-theme="dark"]{
+  --bg:#080d1a;--card:#101830;--card2:#17213d;--line:rgba(255,255,255,.07);--text:#eef2ff;--text2:#c5cfe8;--mut:#8593b3;
+  --brand:#5b8dff;--brand2:#8b6bff;--gold:#e8b657;--green:#2dd4a0;--red:#ff6b6b;--amber:#f5b041;--pink:#f472b6;--cyan:#22d3ee;
+  --hero:linear-gradient(135deg,#14285a 0%,#1b3478 55%,#35298f 100%);--shadow:0 8px 28px rgba(0,0,0,.35);}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%;overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
+html,body{width:100%;max-width:100%;position:relative}
+main,.stack,.stack>*{min-width:0}
+@media (pointer:coarse){input,select,textarea{font-size:16px!important}}
+@supports (overflow:clip){html,body{overflow-x:clip}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
+a{text-decoration:none;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+img,svg{max-width:100%}
+p,h1,h2,h3,h4,h5,b,small,span,label,strong,div{overflow-wrap:break-word}
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: linear-gradient(135deg, #f8fafc 0%, #e0e7ff 100%);
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
+/* ═══ LOADER ═══ */
+#loader{position:fixed;inset:0;background:#05101e;z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;overflow:hidden;transition:opacity .5s}
+.ld-particles{position:absolute;inset:0;pointer-events:none}
+.ldp{position:absolute;width:2px;height:2px;border-radius:50%;background:#5cc8ff;opacity:0;animation:ldpDrift var(--dur) ease-in-out var(--delay) infinite}
+@keyframes ldpDrift{0%{transform:translate(0,0) scale(1);opacity:0}20%{opacity:.5}100%{transform:translate(var(--tx),var(--ty)) scale(0);opacity:0}}
+.ld-glow{position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(92,200,255,.06) 0%,transparent 70%);animation:ldGlowP 3s ease-in-out infinite;pointer-events:none}
+@keyframes ldGlowP{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.12);opacity:1}}
+.ld-center{display:flex;flex-direction:column;align-items:center;gap:16px;position:relative;z-index:2}
+.ld-ring-wrap{width:58px;height:58px;position:relative;opacity:0;animation:ldRingIn .55s cubic-bezier(.16,1,.3,1) .15s forwards}
+@keyframes ldRingIn{from{opacity:0;transform:scale(.45) rotate(-120deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+.ld-ring-svg{width:100%;height:100%}
+.ld-ring-bg{fill:none;stroke:#0c2236;stroke-width:3}
+.ld-ring-arc{fill:none;stroke:#5cc8ff;stroke-width:3;stroke-linecap:round;stroke-dasharray:127;stroke-dashoffset:127;animation:ldArcDraw .9s cubic-bezier(.4,0,.2,1) .65s forwards}
+@keyframes ldArcDraw{to{stroke-dashoffset:32}}
+.ld-ring-dot{fill:#5cc8ff;r:0;opacity:0;animation:ldDotPop .3s cubic-bezier(.34,1.56,.64,1) 1.5s forwards}
+@keyframes ldDotPop{to{r:3.5;opacity:1}}
+.ld-ring-orbit{fill:none;stroke:#0d2d45;stroke-width:1;stroke-dasharray:4 6;animation:ldOrbit 12s linear infinite;transform-origin:29px 29px}
+@keyframes ldOrbit{to{transform:rotate(360deg)}}
+.ld-ring-letter{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#5cc8ff;opacity:0;animation:ldLetterPop .35s cubic-bezier(.34,1.56,.64,1) 1.2s forwards}
+@keyframes ldLetterPop{from{opacity:0;transform:scale(1.6)}to{opacity:1;transform:scale(1)}}
+.ld-brand{display:flex;align-items:baseline;overflow:hidden;height:40px}
+.ld-word{display:flex}
+.ldl{font-size:28px;font-weight:700;letter-spacing:-.5px;display:inline-block;opacity:0;transform:translateY(36px);animation:ldlRise .45s cubic-bezier(.16,1,.3,1) var(--ld) forwards}
+.ldl.w{color:#fff}.ldl.a{color:#5cc8ff}
+@keyframes ldlRise{to{opacity:1;transform:translateY(0)}}
+.ld-word-gap{width:3px}
 
-        /* ══════════ NEW SIDEBAR STYLES ══════════ */
-        .sidebar {
-            position: fixed; left: 0; top: 0; bottom: 0;
-            width: var(--sidebar-width);
-            background: linear-gradient(180deg, #0f2357 0%, #1e3a8a 40%, #1e40af 100%);
-            z-index: 1040; overflow-y: auto; transition: transform .3s ease;
-            box-shadow: 4px 0 24px rgba(30,58,138,.25);
-            scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.15) transparent;
-        }
-        .sidebar::-webkit-scrollbar { width: 4px; }
-        .sidebar::-webkit-scrollbar-track { background: transparent; }
-        .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 4px; }
-        .sidebar-header {
-            padding: 1.4rem 1.25rem 1.1rem;
-            border-bottom: 1px solid rgba(255,255,255,.08);
-            background: rgba(0,0,0,.18);
-            position: sticky; top: 0; z-index: 2;
-        }
-        .logo-row { display: flex; align-items: center; gap: 11px; margin-bottom: 10px; }
-        .logo-box { width: 42px; height: 42px; background: white; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--primary); font-size: 1.3rem; box-shadow: 0 4px 12px rgba(0,0,0,.25); flex-shrink: 0; }
-        .sidebar-brand { font-size: .95rem; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: .05em; line-height: 1.2; }
-        .sidebar-brand small { font-size: .65rem; font-weight: 500; opacity: .55; display: block; letter-spacing: .08em; }
-        .role-pill { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; background: rgba(239,68,68,.2); border-radius: 20px; border: 1px solid rgba(239,68,68,.3); font-weight: 700; font-size: .7rem; color: #fca5a5; }
-        .nav-group { padding: .5rem 0; border-bottom: 1px solid rgba(255,255,255,.06); }
-        .nav-group:last-child { border-bottom: none; }
-        .nav-category { display: flex; align-items: center; gap: 7px; padding: .55rem 1.25rem .3rem; font-size: .62rem; font-weight: 800; color: rgba(255,255,255,.38); text-transform: uppercase; letter-spacing: .1em; user-select: none; }
-        .nav-category::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,.08); margin-left: 4px; }
-        .sidebar-nav a { display: flex; align-items: center; gap: 11px; padding: .62rem 1.25rem; color: rgba(255,255,255,.72); text-decoration: none; font-weight: 500; font-size: .84rem; border-left: 3px solid transparent; transition: all .18s; }
-        .sidebar-nav a:hover { background: rgba(255,255,255,.09); color: white; border-left-color: rgba(255,255,255,.4); }
-        .sidebar-nav a.active { background: rgba(255,255,255,.15); color: white; border-left-color: white; }
-        .sidebar-nav a i { width: 18px; font-size: .9rem; flex-shrink: 0; opacity: .8; text-align: center; }
-        .sidebar-nav a.active i { opacity: 1; }
-        .nav-badge { margin-left: auto; font-size: .63rem; font-weight: 800; padding: 2px 7px; border-radius: 10px; background: rgba(239,68,68,.9); color: white; flex-shrink: 0; line-height: 1.4; }
-        .nav-back { display: flex; align-items: center; gap: 10px; padding: .7rem 1.25rem .9rem; font-size: .8rem; font-weight: 600; color: rgba(255,255,255,.42); text-decoration: none; transition: color .18s; border-top: 1px solid rgba(255,255,255,.07); margin-top: .25rem; }
-        .nav-back:hover { color: rgba(255,255,255,.7); }
-        .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 1035; }
-        .sidebar-overlay.active { display: block; }
-        /* ══════════ END NEW SIDEBAR STYLES ══════════ */
+/* ═══ SIDEBAR ═══ */
+.sb{position:fixed;inset:0 auto 0 0;width:var(--sb);background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:20px 14px 14px;z-index:30;padding-top:calc(20px + env(safe-area-inset-top,0px))}
+.brand{display:flex;gap:11px;align-items:center;padding:0 8px 14px}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--gold),#f5d58a);display:grid;place-items:center;color:#2a1c00;font-size:16px;overflow:hidden;flex:none}
+.logo img{width:100%;height:100%;object-fit:cover}
+.brand b{display:block;font-size:14px;font-weight:700}.brand small{font-size:10px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase}
+.who{display:flex;gap:10px;align-items:center;background:var(--card2);border:1px solid var(--line);padding:10px;border-radius:14px;margin-bottom:6px}
+.av{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.who>div:last-child{min-width:0}
+.who b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{font-size:10px;font-weight:700;color:var(--red);letter-spacing:.06em;text-transform:uppercase}
+.nav{flex:1;overflow-y:auto;scrollbar-width:thin}
+.nav h6{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);padding:14px 10px 6px;font-weight:600}
+.nav a{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:11px;color:var(--mut);font-weight:500;font-size:13px;margin-bottom:2px}
+.nav a i{width:16px;text-align:center}
+.nav a:hover{background:var(--card2);color:var(--text)}
+.nav a.on{background:linear-gradient(90deg,rgba(47,107,255,.14),rgba(47,107,255,.03));color:var(--brand);font-weight:600}
+.pill{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;border-radius:20px;padding:1px 7px}
+.pill[hidden]{display:none}
+.sb-foot{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+.sb-powered{font-size:10.5px;color:var(--mut);padding:6px 12px 0}
+.sb-powered strong{color:var(--brand)}
 
-        /* ── NAVBAR ── */
-        .top-navbar {
-            position: fixed; top: 0; left: var(--sidebar-width); right: 0; height: var(--navbar-h);
-            background: rgba(255,255,255,.97); backdrop-filter: blur(10px);
-            box-shadow: 0 4px 15px rgba(30,58,138,.08); z-index: 1030;
-            display: flex; align-items: center; padding: 0 1.25rem; gap: .75rem;
-            transition: left .3s; border-bottom: 1px solid rgba(30,58,138,.1);
-        }
-        .navbar-title { flex-grow: 1; min-width: 0; }
-        .navbar-title h5 { margin: 0; font-size: 1rem; color: var(--primary); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .navbar-title small { font-size: .75rem; color: #64748b; }
-        .navbar-actions { display: flex; gap: .5rem; flex-shrink: 0; }
+/* ═══ TOP BAR ═══ */
+.top{position:sticky;top:0;z-index:20;margin-left:var(--sb);display:flex;align-items:center;gap:10px;padding:14px 28px;padding-top:calc(14px + env(safe-area-inset-top,0px));background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top h1{font-size:18px;font-weight:700;letter-spacing:-.3px}.top p{font-size:12px;color:var(--mut)}
+.grow{flex:1;min-width:0}
+.top h1,.top p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--mut);position:relative;flex:none}
+.ib:hover{color:var(--text)}
+.menu-btn{display:none}
+.scrim{display:none}
 
-        /* ── MAIN ── */
-        .main-content { margin-left: var(--sidebar-width); margin-top: var(--navbar-h); padding: 1.25rem; min-height: calc(100vh - var(--navbar-h)); transition: margin-left .3s; }
+/* ═══ MAIN ═══ */
+main{margin-left:var(--sb);padding:24px 28px 40px;max-width:1400px}
+.stack{display:flex;flex-direction:column;gap:24px;max-width:1280px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;box-shadow:var(--shadow)}
+.powered-by{text-align:center;font-size:11.5px;color:var(--mut);padding:28px 0 4px}
+.powered-by strong{color:var(--brand);letter-spacing:.04em}
 
-        /* ── BUTTONS ── */
-        .btn { border-radius: 9px; font-weight: 600; transition: all .2s; white-space: nowrap; }
-        .btn-primary { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); border: none; }
-        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(30,58,138,.3); }
-        .btn-outline-primary { border: 2px solid var(--primary); color: var(--primary); background: transparent; }
-        .btn-outline-primary:hover { background: var(--primary); color: white; }
-        .btn-sm { padding: .35rem .8rem; font-size: .8rem; }
-        .btn-xs { padding: .25rem .6rem; font-size: .75rem; border-radius: 7px; font-weight: 600; border: 1.5px solid var(--primary); color: var(--primary); background: transparent; }
-        .btn-xs:hover { background: var(--primary); color: white; }
+.c-amber{background:rgba(217,138,11,.14);color:var(--amber)}.c-red{background:rgba(224,69,69,.13);color:var(--red)}
+.c-blue{background:rgba(47,107,255,.14);color:var(--brand)}.c-pink{background:rgba(219,39,119,.13);color:var(--pink)}
+.c-purple{background:rgba(109,74,255,.14);color:var(--brand2)}.c-green{background:rgba(14,159,110,.14);color:var(--green)}
+.c-cyan{background:rgba(8,145,178,.14);color:var(--cyan)}
+.mut{color:var(--mut)}
 
-        /* ── CARDS ── */
-        .page-header { background: white; border-radius: 16px; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; box-shadow: 0 4px 16px rgba(30,58,138,.08); }
-        .filter-card { background: white; border-radius: 16px; padding: 1.25rem; margin-bottom: 1.25rem; box-shadow: 0 4px 16px rgba(30,58,138,.08); border: 2px solid rgba(30,58,138,.06); }
+/* hero */
+.hero{background:var(--hero);color:#fff;border-radius:24px;padding:24px 26px;position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(30,50,130,.35)}
+.hero:before{content:"";position:absolute;right:-70px;top:-70px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 70%)}
+.hero:after{content:"";position:absolute;left:-40px;bottom:-90px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(232,182,87,.18),transparent 70%)}
+.hero>*{position:relative;z-index:1}
+.hl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;display:flex;align-items:center;gap:8px}
+.h-title{font-size:clamp(22px,5.5vw,30px);font-weight:800;letter-spacing:-.8px;margin:8px 0 6px;line-height:1.15}
+.h-sub{font-size:13px;opacity:.78;max-width:60ch;line-height:1.55}
 
-        /* ── FORM ── */
-        .form-label { font-weight: 600; color: var(--primary); font-size: .8rem; margin-bottom: .3rem; }
-        .form-control, .form-select { border-radius: 9px; border: 2px solid rgba(30,58,138,.12); padding: .5rem .8rem; font-size: .88rem; }
-        .form-control:focus, .form-select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(30,58,138,.1); }
+/* stat tiles */
+.stats{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.st{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;align-items:center;gap:14px;min-width:0;box-shadow:var(--shadow)}
+.st .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:15px;flex:none}
+.st>div:last-child{min-width:0;flex:1}
+.st small{display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);line-height:1.3}
+.st b{display:block;font-size:clamp(17px,2.2vw,20px);font-weight:800;letter-spacing:-.4px;margin-top:2px;overflow-wrap:anywhere;line-height:1.25}
 
-        /* ── STAT CARDS ── */
-        .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
-        .stat-card { background: white; border-radius: 12px; padding: 1rem; box-shadow: 0 3px 10px rgba(30,58,138,.07); border: 1px solid rgba(30,58,138,.05); display: flex; align-items: center; gap: .75rem; }
-        .stat-icon { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
-        .stat-content { flex: 1; min-width: 0; }
-        .stat-label { font-size: .7rem; color: #94a3b8; font-weight: 600; margin-bottom: 2px; text-transform: uppercase; letter-spacing: .3px; }
-        .stat-value { font-size: 1.1rem; font-weight: 700; color: #1e293b; }
+/* form */
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:16px;align-items:end}
+.field{min-width:0}
+.field>label{display:block;font-size:12px;font-weight:700;color:var(--text2);margin-bottom:7px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;min-width:0}
+.pair.wide{grid-column:span 2}
+.inp{width:100%;min-width:0;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:14px;font-weight:600;outline:none;transition:border-color .2s,box-shadow .2s;color-scheme:light dark;text-overflow:ellipsis}
+.inp:focus{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 18%,transparent)}
+select.inp{cursor:pointer}
+.presets{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.presets .fl{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.09em;margin-right:2px}
+.pb{padding:7px 14px;border-radius:30px;font-size:12px;font-weight:600;background:var(--card2);border:1px solid var(--line);color:var(--mut);white-space:nowrap;transition:.2s}
+.pb:hover{color:var(--brand);border-color:var(--brand)}
+.pacts{display:flex;gap:10px;margin-left:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:12px;font-weight:600;font-size:13.5px;transition:.2s;line-height:1.25;text-align:center}
+.btn:hover{opacity:.9}
+.btn-p{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;box-shadow:0 6px 18px rgba(47,107,255,.25)}
+.btn-o{background:var(--card);border:1px solid var(--line);color:var(--text)}
+.btn.sm{padding:9px 14px;font-size:13px}
 
-        /* ── TABLE ── */
-        .logs-table-card { background: white; border-radius: 12px; overflow: hidden; border: 1px solid rgba(30,58,138,.07); }
-        .table-header { padding: 1rem 1.25rem; border-bottom: 2px solid rgba(30,58,138,.07); background: rgba(30,58,138,.02); display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
-        .table-title { font-weight: 700; color: var(--primary); font-size: .95rem; display: flex; align-items: center; gap: 8px; }
-        .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-        .logs-table { margin: 0; width: 100%; font-size: .82rem; min-width: 900px; }
-        .logs-table thead tr { background: rgba(30,58,138,.04); }
-        .logs-table thead th { padding: .7rem .8rem; font-weight: 700; color: var(--primary); white-space: nowrap; font-size: .72rem; text-transform: uppercase; letter-spacing: .3px; border: none; }
-        .logs-table tbody td { padding: .7rem .8rem; vertical-align: middle; border-color: rgba(30,58,138,.05); font-size: .8rem; }
-        .logs-table tbody tr:hover { background: rgba(59,130,246,.03); }
+/* log list card */
+.lcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;min-width:0}
+.lh{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid var(--line)}
+.lt{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cnt{font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;background:color-mix(in srgb,var(--brand) 12%,transparent);color:var(--brand);letter-spacing:0;text-transform:none}
+.hint{font-size:11.5px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.hint .m{display:none}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;touch-action:pan-x pan-y pinch-zoom;overscroll-behavior-x:contain}
 
-        /* ── LOG ENTRY STYLES ── */
-        .log-time { font-size: .78rem; font-weight: 600; white-space: nowrap; color: #1e293b; }
-        .log-date { font-size: .7rem; color: #94a3b8; }
-        .admin-info { display: flex; flex-direction: column; gap: 2px; }
-        .admin-name { font-size: .8rem; font-weight: 600; color: #1e293b; }
-        .admin-id { font-size: .7rem; color: #64748b; }
-        .action-badge { padding: .3rem .65rem; border-radius: 7px; font-weight: 600; font-size: .7rem; white-space: nowrap; display: inline-block; }
-        .log-description { font-size: .78rem; max-width: 300px; overflow: hidden; text-overflow: ellipsis; word-break: break-word; line-height: 1.3; }
-        .ip-address { font-family: 'Courier New', monospace; font-size: .72rem; color: #64748b; white-space: nowrap; }
-        .action-member { background: #dbeafe; color: #1e3a8a; }
-        .action-financial { background: #d1fae5; color: #065f46; }
-        .action-system { background: #e0e7ff; color: #3730a3; }
-        .action-auth { background: #fef3c7; color: #92400e; }
-        .action-danger { background: #fee2e2; color: #7f1d1d; }
-        .status-success { background: #d1fae5; color: #065f46; }
-        .status-failed { background: #fee2e2; color: #7f1d1d; }
-        .status-partial { background: #fef3c7; color: #92400e; }
-        .role-pill { display: inline-flex; align-items: center; gap: 4px; background: rgba(30,58,138,.07); border-radius: 20px; padding: 2px 8px; font-size: .7rem; font-weight: 600; color: var(--primary); white-space: nowrap; }
+table.logs{width:100%;border-collapse:collapse;min-width:980px}
+table.logs thead th{padding:11px 14px;text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);white-space:nowrap;background:var(--card2);border-bottom:1px solid var(--line)}
+table.logs tbody td{padding:12px 14px;vertical-align:top;border-top:1px solid var(--line);font-size:13px}
+tr.log-row{cursor:pointer;transition:background .15s}
+tr.log-row:hover td{background:color-mix(in srgb,var(--brand) 4%,transparent)}
+tr.log-row:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+tr.log-row.open td{background:color-mix(in srgb,var(--brand) 6%,transparent)}
+.idx{font-size:12px;color:var(--mut)}
+.t-main{font-size:13px;font-weight:600;white-space:nowrap}
+.t-sub{font-size:11px;color:var(--mut);white-space:nowrap}
+.a-name{font-size:13px;font-weight:600}
+.a-id{font-size:11px;color:var(--mut)}
+.rpill{display:inline-flex;align-items:center;gap:5px;background:color-mix(in srgb,var(--brand) 10%,transparent);border-radius:20px;padding:2px 10px;font-size:11.5px;font-weight:700;color:var(--brand);max-width:100%}
+.abadge{display:inline-block;padding:3px 10px;border-radius:20px;font-weight:700;font-size:11px;line-height:1.5}
+.action-member{background:rgba(47,107,255,.13);color:var(--brand)}
+.action-financial{background:rgba(14,159,110,.13);color:var(--green)}
+.action-system{background:rgba(109,74,255,.13);color:var(--brand2)}
+.action-auth{background:rgba(217,138,11,.14);color:var(--amber)}
+.action-danger{background:rgba(224,69,69,.13);color:var(--red)}
+.status-success{background:rgba(14,159,110,.13);color:var(--green)}
+.status-failed{background:rgba(224,69,69,.13);color:var(--red)}
+.status-partial{background:rgba(217,138,11,.14);color:var(--amber)}
+.desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:300px;font-size:13px;line-height:1.45}
+tr.log-row.open .desc{display:block;-webkit-line-clamp:unset;overflow:visible}
+.ip{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11.5px;color:var(--mut);white-space:nowrap}
+.t-name{font-size:13px;font-weight:600}
+.empty-state{padding:44px 10px;text-align:center;color:var(--mut);font-size:13.5px}
+.empty-state i{display:block;font-size:30px;opacity:.35;margin-bottom:12px}
 
-        /* ── PAGINATION ── */
-        .pagination-wrapper { padding: 1rem 1.25rem; border-top: 1px solid rgba(30,58,138,.07); display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
-        .pagination-info { font-size: .8rem; color: #64748b; }
-        .pagination { margin: 0; display: flex; gap: .25rem; }
-        .page-link { padding: .4rem .7rem; font-size: .8rem; border-radius: 6px; border: 1px solid rgba(30,58,138,.12); color: var(--primary); background: white; font-weight: 600; text-decoration: none; }
-        .page-link:hover { background: rgba(30,58,138,.05); }
-        .page-link.active { background: var(--primary); color: white; border-color: var(--primary); }
-        .page-link.disabled { opacity: .5; pointer-events: none; }
+/* pagination */
+.pg{padding:16px 20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px 20px;flex-wrap:wrap}
+.pg-info{font-size:12.5px;color:var(--mut)}
+.pagination{list-style:none;display:flex;gap:6px;flex-wrap:wrap}
+.page-link{display:grid;place-items:center;min-width:38px;height:38px;padding:0 10px;font-size:13px;font-weight:600;border-radius:11px;border:1px solid var(--line);color:var(--text2);background:var(--card2);transition:.2s}
+.page-link:hover{border-color:var(--brand);color:var(--brand)}
+.page-link.active{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}
+.page-link.disabled{opacity:.45;pointer-events:none}
 
-        /* ── EMPTY / PRESET ── */
-        .empty-state { padding: 3rem 1rem; text-align: center; color: #94a3b8; }
-        .empty-state i { font-size: 3rem; margin-bottom: 1rem; opacity: .35; }
-        .empty-state p { margin: 0; font-size: .9rem; }
-        .preset-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
-        .preset-label { font-size: .75rem; color: #94a3b8; font-weight: 600; margin-right: .25rem; }
-        .swipe-hint { display: none; align-items: center; gap: 5px; padding: .6rem 1rem; background: rgba(30,58,138,.04); font-size: .72rem; color: var(--primary); font-weight: 600; border-bottom: 1px solid rgba(30,58,138,.05); }
+.tabs{display:none}
 
-        @media (max-width: 992px) {
-            .sidebar { transform: translateX(-100%); }
-            .sidebar.active { transform: translateX(0); }
-            .top-navbar { left: 0 !important; }
-            .main-content { margin-left: 0 !important; }
-            .swipe-hint { display: flex; }
-            .stats-row { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-        }
-        @media (max-width: 768px) {
-            :root { --navbar-h: 58px; }
-            .top-navbar { height: 58px; padding: 0 .9rem; gap: .5rem; }
-            .main-content { padding: .9rem; }
-            .page-header { padding: .9rem 1rem; margin-bottom: 1rem; }
-            .filter-card { padding: 1rem; margin-bottom: 1rem; }
-            .stat-card { padding: .75rem; }
-            .stat-icon { width: 36px; height: 36px; font-size: 1rem; }
-            .stat-value { font-size: 1rem; }
-            .logs-table thead th { padding: .5rem .6rem; font-size: .68rem; }
-            .logs-table tbody td { padding: .5rem .6rem; font-size: .76rem; }
-            .log-description { max-width: 200px; }
-        }
-        @media (max-width: 576px) {
-            :root { --navbar-h: 54px; }
-            .top-navbar { height: 54px; padding: 0 .75rem; gap: .4rem; }
-            .main-content { padding: .75rem; }
-            .page-header { padding: .75rem; border-radius: 12px; margin-bottom: .75rem; }
-            .filter-card { padding: .75rem; border-radius: 12px; margin-bottom: .75rem; }
-            .form-label { font-size: .75rem; margin-bottom: .2rem; }
-            .form-control, .form-select { padding: .45rem .7rem; font-size: .82rem; border-radius: 8px; }
-            .btn-sm { padding: .38rem .7rem; font-size: .78rem; }
-            .btn-xs { padding: .22rem .55rem; font-size: .7rem; }
-            .stats-row { grid-template-columns: 1fr; gap: .75rem; margin-bottom: .75rem; }
-            .stat-card { padding: .65rem .75rem; }
-            .stat-icon { width: 32px; height: 32px; font-size: .9rem; }
-            .stat-label { font-size: .65rem; }
-            .stat-value { font-size: .9rem; }
-            .table-header { padding: .75rem; }
-            .table-title { font-size: .85rem; }
-            .logs-table { min-width: 800px; }
-            .logs-table thead th { padding: .45rem .5rem; font-size: .64rem; }
-            .logs-table tbody td { padding: .45rem .5rem; font-size: .72rem; }
-            .log-time { font-size: .72rem; }
-            .log-date { font-size: .65rem; }
-            .admin-name { font-size: .75rem; }
-            .admin-id { font-size: .65rem; }
-            .action-badge { padding: .25rem .5rem; font-size: .65rem; }
-            .role-pill { font-size: .65rem; padding: 2px 6px; }
-            .log-description { font-size: .72rem; max-width: 160px; }
-            .ip-address { font-size: .68rem; }
-            .pagination-wrapper { padding: .75rem; }
-            .pagination-info { font-size: .75rem; }
-            .page-link { padding: .35rem .6rem; font-size: .75rem; }
-        }
-    </style>
+/* ═══ CARD LAYOUT (tablet + phone): no sideways scrolling, tap a card to see more ═══ */
+@media screen and (max-width:1100px){
+  .hint .d{display:none}.hint .m{display:inline}
+  .tscroll{overflow:visible}
+  table.logs,table.logs tbody{display:block;width:100%;min-width:0}
+  table.logs thead{display:none}
+  table.logs tbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;padding:16px}
+  tr.log-row{display:flex;flex-direction:column;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:4px 16px;transition:border-color .2s,box-shadow .2s}
+  tr.log-row:hover{border-color:var(--brand)}
+  tr.log-row.open{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 14%,transparent)}
+  tr.log-row:hover td,tr.log-row.open td{background:none}
+  tr.log-row td{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 0;border-top:0;border-bottom:1px solid var(--line);text-align:right;min-width:0}
+  tr.log-row td::before{content:attr(data-label);flex:none;max-width:40%;font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);text-align:left;line-height:1.35}
+  tr.log-row td.c-idx{display:none}
+  tr.log-row td.c-date{order:1}
+  tr.log-row td.c-status{order:2}
+  tr.log-row td.c-admin{order:3}
+  tr.log-row td.c-action{order:4}
+  tr.log-row td.c-desc{order:5;flex-direction:column;align-items:flex-start;gap:6px;text-align:left}
+  tr.log-row td.c-desc .desc{max-width:none}
+  tr.log-row td.c-role{order:6}
+  tr.log-row td.c-target{order:7}
+  tr.log-row td.c-ip{order:8}
+  tr.log-row td.x{display:none}
+  tr.log-row.open td.x{display:flex}
+  tr.log-row td.c-ip{border-bottom:0}
+  tr.log-row::after{order:99;content:"View details  ▾";display:block;text-align:center;padding:12px 0;font-size:12px;font-weight:700;color:var(--brand)}
+  tr.log-row.open::after{content:"Hide details  ▴"}
+  tr.log-row td>*{min-width:0}
+  .t-main,.t-sub{white-space:normal}
+  tr.empty-row{display:block;background:none;border:0;padding:0;cursor:default;grid-column:1/-1}
+  tr.empty-row::after{content:none}
+  tr.empty-row td{display:block;text-align:center;border:0;padding:0}
+  tr.empty-row td::before{content:none}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+@media(max-width:900px){
+  .sb{transform:translateX(-105%);visibility:hidden;transition:transform .3s,visibility 0s .3s;box-shadow:none;z-index:200;width:min(var(--sb),82vw)}
+  .sb.open{transform:none;visibility:visible;transition:transform .3s,visibility 0s;box-shadow:8px 0 40px rgba(0,0,0,.4)}
+  .top,main{margin-left:0}
+  .top{padding:12px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));padding-top:calc(12px + env(safe-area-inset-top,0px))}
+  main{padding:16px max(16px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left))}
+  .menu-btn{display:grid}
+  .stack{gap:16px}
+  .tabs{display:flex;position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:8px;z-index:150;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;border-radius:15px;color:var(--mut);font-size:10.5px;font-weight:600;position:relative}
+  .tabs a.on{background:rgba(47,107,255,.14);color:var(--brand)}.tabs a i{font-size:16px}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:190}.scrim.show{display:block}
+}
+
+@media(max-width:700px){
+  .top{gap:8px}
+  .top h1{font-size:16px}.top p{display:none}
+  .lbl-d{display:none}
+  .top .btn.sm{padding:0;width:38px;height:38px}
+  .hero{padding:22px 20px;border-radius:22px}
+  .card{padding:18px;border-radius:16px}
+  .pair.wide{grid-column:auto}
+  .presets .pacts{width:100%;margin-left:0}
+  .presets .pacts .btn{flex:1}
+  .stats{gap:10px}
+  .st{flex-direction:column;align-items:flex-start;gap:10px;padding:14px}
+  .lh{padding:14px 16px}
+  table.logs tbody{padding:12px}
+  .pg{padding:14px 16px;justify-content:center;text-align:center}
+  .pg-info{width:100%}
+  .pagination{justify-content:center}
+}
+@media(max-width:360px){
+  .stats{grid-template-columns:1fr}
+  .st{flex-direction:row;align-items:center}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
 </head>
 <body>
-
-<!-- Sidebar Overlay -->
-<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
-
-<!-- ════════════════════════ SIDEBAR ════════════════════════ -->
-<div class="sidebar" id="sidebar">
-    <div class="sidebar-header">
-        <div class="logo-row">
-            <div class="logo-box">C</div>
-            <div><div class="sidebar-brand">Club De Stars<small>Admin Panel</small></div></div>
-        </div>
-        <div class="role-pill">
-            <i class="fas fa-shield-alt" style="font-size:.65rem;"></i>&nbsp;<%= admin.role?.name?.toUpperCase() || 'SUPER ADMIN' %>
-        </div>
+<!-- ═══ LOADER ═══ -->
+<div id="loader">
+  <div class="ld-particles" id="ldParticles"></div>
+  <div class="ld-glow"></div>
+  <div class="ld-center">
+    <div class="ld-ring-wrap">
+      <svg class="ld-ring-svg" viewBox="0 0 58 58" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle class="ld-ring-orbit" cx="29" cy="29" r="26"/>
+        <circle class="ld-ring-bg"    cx="29" cy="29" r="20"/>
+        <circle class="ld-ring-arc"   cx="29" cy="29" r="20" transform="rotate(-90 29 29)"/>
+        <circle class="ld-ring-dot"   cx="29" cy="9"/>
+      </svg>
+      <div class="ld-ring-letter">C</div>
     </div>
-
-    <div class="sidebar-nav">
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-home" style="font-size:.6rem;"></i>Main</div>
-            <a href="/admin/dashboard"><i class="fas fa-chart-pie"></i>Overview</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-users" style="font-size:.6rem;"></i>Members</div>
-            <a href="/admin/manage-members"><i class="fas fa-users"></i>Manage Members</a>
-            <a href="/admin/kiddies-accounts"><i class="fas fa-baby"></i>Kiddies Accounts</a>
-            <a href="/admin/manage/memberType"><i class="fas fa-id-card"></i>Membership Types</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-exchange-alt" style="font-size:.6rem;"></i>Transactions</div>
-            <a href="/admin/manage-payment"><i class="fas fa-credit-card"></i>Payments</a>
-            <a href="/admin/transaction-approvals"><i class="fas fa-tasks"></i>Approvals<span id="sidebarPendingBadge" class="nav-badge" style="display:none;">0</span></a>
-            <a href="/admin/manage-deposit"><i class="fas fa-coins"></i>Deposits</a>
-            <a href="/admin/kiddies-deposits"><i class="fas fa-piggy-bank"></i>Kiddies Deposits</a>
-            <a href="/admin/manage-withdrawals"><i class="fas fa-money-check-alt"></i>Withdrawals</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-hand-holding-usd" style="font-size:.6rem;"></i>Loans</div>
-            <a href="/admin/manage-loan"><i class="fas fa-hand-holding-usd"></i>Loan Management</a>
-            <a href="/admin/loan-payments"><i class="fas fa-file-invoice-dollar"></i>Loan Payments</a>
-            <a href="/admin/loan/settings"><i class="fas fa-cogs"></i>Loan Settings</a>
-            <a href="/admin/external-loans"><i class="fas fa-building"></i>External Loans</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-landmark" style="font-size:.6rem;"></i>Finance</div>
-            <a href="/admin/finance"><i class="fas fa-landmark"></i>Company Finance</a>
-            <a href="/admin/operating-earnings"><i class="fas fa-chart-line"></i>Operating Earnings</a>
-            <a href="/admin/manage-extra-charges"><i class="fas fa-chart-bar"></i>Company Revenue</a>
-        </div>
-
-                <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-bullhorn" style="font-size:.6rem;"></i>Engagement</div>
-            <a href="/admin/manage-polls"><i class="fas fa-poll"></i>Manage Polls</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-cog" style="font-size:.6rem;"></i>System</div>
-                            <a href="/admin/approvals"><i class="fas fa-user-check"></i>Approval Requests<span id="sidebarPendingBadge" class="nav-badge" style="display:none;">0</span></a>
-            <a href="/manage-subscriptions"><i class="fas fa-cube"></i>Manage Subscriptions</a>
-            <a href="/manage-roles"><i class="fas fa-user-shield"></i>Roles &amp; Permissions</a>
-            <a href="/admin/settings"><i class="fas fa-cog"></i>Settings</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-file-alt" style="font-size:.6rem;"></i>Reporting</div>
-            <a href="/admin/reports"><i class="fas fa-file-alt"></i>Reports</a>
-            <a href="/admin/logs" class="active"><i class="fas fa-history"></i>Admin Logs</a>
-        </div>
+    <div class="ld-brand">
+      <div class="ld-word">
+        <span class="ldl w" style="--ld:1.05s">C</span><span class="ldl w" style="--ld:1.13s">l</span><span class="ldl w" style="--ld:1.21s">o</span><span class="ldl w" style="--ld:1.29s">u</span><span class="ldl w" style="--ld:1.37s">d</span>
+      </div>
+      <div class="ld-word-gap"></div>
+      <div class="ld-word">
+        <span class="ldl a" style="--ld:1.48s">B</span><span class="ldl a" style="--ld:1.56s">A</span><span class="ldl a" style="--ld:1.64s">A</span><span class="ldl a" style="--ld:1.72s">M</span>
+      </div>
     </div>
-
-    <a href="/cds-cooperative/dashboard" class="nav-back">
-        <i class="fas fa-arrow-left"></i>Back to Dashboard
-    </a>
-</div>
-<!-- ════════════════════════ END SIDEBAR ════════════════════════ -->
-
-<!-- TOP NAVBAR -->
-<div class="top-navbar">
-    <i class="fas fa-bars d-lg-none" style="cursor:pointer;color:var(--primary);font-size:1.3rem;" onclick="toggleSidebar()"></i>
-    <div class="navbar-title d-none d-md-block">
-        <h5>Admin Activity Logs</h5>
-        <small>System-wide audit trail of all administrative actions</small>
-    </div>
-    <div class="d-md-none fw-bold" style="color:var(--primary);font-size:.9rem;flex-grow:1;margin-left:.5rem;">Admin Logs</div>
-    <div class="navbar-actions">
-        <a href="/admin/logs/export?<%= new URLSearchParams(filters).toString() %>" class="btn btn-outline-primary btn-sm" title="Export Logs">
-            <i class="fas fa-download"></i><span class="d-none d-sm-inline ms-1">Export</span>
-        </a>
-        <a href="/admin/logs" class="btn btn-primary btn-sm" title="Refresh">
-            <i class="fas fa-sync-alt"></i><span class="d-none d-sm-inline ms-1">Refresh</span>
-        </a>
-    </div>
+  </div>
 </div>
 
-<!-- MAIN CONTENT -->
-<div class="main-content">
+<%
+  const me       = (typeof admin !== 'undefined' && admin) ? admin : {};
+  const initials = ((me.firstName || 'A').charAt(0) + (me.lastName || '').charAt(0)).toUpperCase();
+  const roleName = (me.role && me.role.name ? me.role.name : 'Super Admin');
+%>
 
-    <!-- Page Header -->
-    <div class="page-header">
-        <div class="d-flex align-items-center gap-3">
-            <div style="width:44px;height:44px;background:linear-gradient(135deg,#1e3a8a,#3b82f6);border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                <i class="fas fa-history" style="color:white;font-size:1.15rem;"></i>
-            </div>
-            <div>
-                <h5 class="mb-0 fw-bold" style="color:var(--primary);font-size:1rem;">Admin Activity Logs</h5>
-                <p class="text-muted mb-0" style="font-size:.78rem;">Complete audit trail of all administrative actions</p>
-            </div>
-        </div>
+<div class="scrim" id="sbOverlay" onclick="closeSidebar()"></div>
+
+<!-- ════ SIDEBAR ════ -->
+<aside class="sb" id="sidebar">
+  <div class="brand">
+    <div class="logo">
+      <img src="/media/assets/logo/log.png" alt="Logo"
+           onerror="this.style.display='none';this.parentNode.innerHTML='<i class=&quot;fa-solid fa-star&quot;></i>'">
+    </div>
+    <div><b>Club De Stars</b><small>Admin Panel</small></div>
+  </div>
+  <div class="who">
+    <div class="av"><%= initials %></div>
+    <div><b><%= me.firstName || 'Admin' %> <%= me.lastName || '' %></b><small><i class="fa-solid fa-shield-halved"></i> <%= roleName %></small></div>
+  </div>
+  <nav class="nav">
+    <h6>Main</h6>
+    <a href="/admin/dashboard"><i class="fa-solid fa-chart-pie"></i>Overview</a>
+    <a href="/admin/transaction-approvals"><i class="fa-solid fa-list-check"></i>Approvals<span class="pill sidebar-pending-badge" hidden>0</span></a>
+
+    <h6>Members</h6>
+    <a href="/admin/manage-members"><i class="fa-solid fa-users"></i>Manage Members</a>
+    <a href="/admin/kiddies-accounts"><i class="fa-solid fa-baby"></i>Kiddies Accounts</a>
+    <a href="/admin/manage/memberType"><i class="fa-solid fa-id-card"></i>Membership Types</a>
+    <a href="/admin/approvals"><i class="fa-solid fa-user-check"></i>Approval Requests<span class="pill sidebar-pending-badge" hidden>0</span></a>
+
+    <h6>Money In &amp; Out</h6>
+    <a href="/admin/manage-payment"><i class="fa-solid fa-credit-card"></i>Payments</a>
+    <a href="/admin/manage-deposit"><i class="fa-solid fa-coins"></i>Deposits</a>
+    <a href="/admin/kiddies-deposits"><i class="fa-solid fa-piggy-bank"></i>Kiddies Deposits</a>
+    <a href="/admin/manage-withdrawals"><i class="fa-solid fa-money-check-dollar"></i>Withdrawals</a>
+
+    <h6>Loans</h6>
+    <a href="/admin/manage-loan"><i class="fa-solid fa-hand-holding-dollar"></i>Loan Management</a>
+    <a href="/admin/loan-payments"><i class="fa-solid fa-file-invoice-dollar"></i>Loan Payments</a>
+    <a href="/admin/external-loans"><i class="fa-solid fa-building"></i>External Loans</a>
+    <a href="/admin/loan/settings"><i class="fa-solid fa-sliders"></i>Loan Settings</a>
+
+    <h6>Finance</h6>
+    <a href="/admin/finance"><i class="fa-solid fa-landmark"></i>Company Finance</a>
+    <a href="/admin/operating-earnings"><i class="fa-solid fa-chart-line"></i>Operating Earnings</a>
+    <a href="/admin/manage-extra-charges"><i class="fa-solid fa-chart-column"></i>Company Revenue</a>
+
+    <h6>Engagement</h6>
+    <a href="/admin/manage-polls"><i class="fa-solid fa-square-poll-vertical"></i>Manage Polls</a>
+
+    <h6>System</h6>
+    <a href="/manage-subscriptions"><i class="fa-solid fa-cube"></i>Subscriptions</a>
+    <a href="/manage-roles"><i class="fa-solid fa-user-shield"></i>Roles &amp; Permissions</a>
+    <a href="/admin/settings"><i class="fa-solid fa-gear"></i>Settings</a>
+
+    <h6>Reporting</h6>
+    <a href="/admin/reports"><i class="fa-solid fa-file-lines"></i>Reports</a>
+    <a class="on" href="/admin/logs"><i class="fa-solid fa-clock-rotate-left"></i>Admin Logs</a>
+  </nav>
+  <div class="sb-foot nav" style="flex:none">
+    <a href="/cds-cooperative/dashboard"><i class="fa-solid fa-arrow-left"></i>Member Dashboard</a>
+    <a href="/logout" style="color:var(--red)"><i class="fa-solid fa-arrow-right-from-bracket"></i>Sign Out</a>
+  </div>
+  <div class="sb-powered">Powered by <strong>JESZ LIMITED</strong></div>
+</aside>
+
+<!-- ════ TOP BAR ════ -->
+<header class="top">
+  <button class="ib menu-btn hamburger" onclick="toggleSidebar()" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+  <div class="grow">
+    <h1>Admin Logs</h1>
+    <p>Audit trail of all administrative actions</p>
+  </div>
+  <a href="/admin/logs/export?<%= new URLSearchParams(filters).toString() %>" class="btn btn-o sm" title="Export logs" aria-label="Export logs"><i class="fa-solid fa-download"></i><span class="lbl-d">Export</span></a>
+  <a href="/admin/logs" class="btn btn-p sm" title="Refresh" aria-label="Refresh"><i class="fa-solid fa-rotate"></i><span class="lbl-d">Refresh</span></a>
+  <button class="ib" onclick="toggleTheme()" aria-label="Theme"><i class="fa-solid fa-circle-half-stroke"></i></button>
+</header>
+
+<!-- ════ MAIN ════ -->
+<main>
+  <div class="stack">
+
+    <section class="hero">
+      <div class="hl"><i class="fa-solid fa-clock-rotate-left"></i>Audit trail</div>
+      <h2 class="h-title">Admin Activity Logs</h2>
+      <p class="h-sub">A complete record of every administrative action across the cooperative.</p>
+    </section>
+
+    <!-- Stats -->
+    <div class="stats">
+      <div class="st"><div class="ic c-blue"><i class="fa-solid fa-clipboard-list"></i></div><div><small>Total events</small><b><%= stats.total.toLocaleString() %></b></div></div>
+      <div class="st"><div class="ic c-green"><i class="fa-solid fa-circle-check"></i></div><div><small>Successful</small><b><%= stats.success.toLocaleString() %></b></div></div>
+      <div class="st"><div class="ic c-red"><i class="fa-solid fa-circle-exclamation"></i></div><div><small>Failed</small><b><%= stats.failed.toLocaleString() %></b></div></div>
+      <div class="st"><div class="ic c-purple"><i class="fa-solid fa-user-shield"></i></div><div><small>Active admins</small><b><%= stats.uniqueAdmins.toLocaleString() %></b></div></div>
     </div>
 
-    <!-- Stats Cards -->
-    <div class="stats-row">
-        <div class="stat-card">
-            <div class="stat-icon" style="background:#dbeafe;color:#1e3a8a;"><i class="fas fa-clipboard-list"></i></div>
-            <div class="stat-content">
-                <div class="stat-label">Total Events</div>
-                <div class="stat-value"><%= stats.total.toLocaleString() %></div>
+    <!-- Filters -->
+    <section class="card">
+      <form method="GET" action="/admin/logs">
+        <div class="fgrid">
+          <div class="pair wide">
+            <div class="field">
+              <label for="dateFrom">From</label>
+              <input type="date" id="dateFrom" name="dateFrom" class="inp" value="<%= filters.dateFrom || '' %>">
             </div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-icon" style="background:#d1fae5;color:#065f46;"><i class="fas fa-check-circle"></i></div>
-            <div class="stat-content">
-                <div class="stat-label">Successful</div>
-                <div class="stat-value"><%= stats.success.toLocaleString() %></div>
+            <div class="field">
+              <label for="dateTo">To</label>
+              <input type="date" id="dateTo" name="dateTo" class="inp" value="<%= filters.dateTo || '' %>">
             </div>
+          </div>
+          <div class="field">
+            <label for="actionType">Action type</label>
+            <select id="actionType" name="actionType" class="inp">
+              <option value="">All Actions</option>
+              <optgroup label="Member Management">
+                <option value="member_approve" <%= filters.actionType === 'member_approve' ? 'selected' : '' %>>Member Approve</option>
+                <option value="member_reject" <%= filters.actionType === 'member_reject' ? 'selected' : '' %>>Member Reject</option>
+                <option value="member_delete" <%= filters.actionType === 'member_delete' ? 'selected' : '' %>>Member Delete</option>
+                <option value="member_edit" <%= filters.actionType === 'member_edit' ? 'selected' : '' %>>Member Edit</option>
+                <option value="member_create" <%= filters.actionType === 'member_create' ? 'selected' : '' %>>Member Create</option>
+                <option value="member_status_change" <%= filters.actionType === 'member_status_change' ? 'selected' : '' %>>Status Change</option>
+              </optgroup>
+              <optgroup label="Financial">
+                <option value="deposit_approve" <%= filters.actionType === 'deposit_approve' ? 'selected' : '' %>>Deposit Approve</option>
+                <option value="deposit_reject" <%= filters.actionType === 'deposit_reject' ? 'selected' : '' %>>Deposit Reject</option>
+                <option value="deposit_reverse" <%= filters.actionType === 'deposit_reverse' ? 'selected' : '' %>>Deposit Reverse</option>
+                <option value="withdrawal_approve" <%= filters.actionType === 'withdrawal_approve' ? 'selected' : '' %>>Withdrawal Approve</option>
+                <option value="withdrawal_reject" <%= filters.actionType === 'withdrawal_reject' ? 'selected' : '' %>>Withdrawal Reject</option>
+                <option value="loan_approve" <%= filters.actionType === 'loan_approve' ? 'selected' : '' %>>Loan Approve</option>
+                <option value="loan_reject" <%= filters.actionType === 'loan_reject' ? 'selected' : '' %>>Loan Reject</option>
+                <option value="loan_disburse" <%= filters.actionType === 'loan_disburse' ? 'selected' : '' %>>Loan Disburse</option>
+                <option value="roi_distribute" <%= filters.actionType === 'roi_distribute' ? 'selected' : '' %>>ROI Distribute</option>
+                <option value="extra_charge_add" <%= filters.actionType === 'extra_charge_add' ? 'selected' : '' %>>Extra Charge Add</option>
+                <option value="extra_charge_waive" <%= filters.actionType === 'extra_charge_waive' ? 'selected' : '' %>>Extra Charge Waive</option>
+              </optgroup>
+              <optgroup label="System">
+                <option value="role_create" <%= filters.actionType === 'role_create' ? 'selected' : '' %>>Role Create</option>
+                <option value="role_edit" <%= filters.actionType === 'role_edit' ? 'selected' : '' %>>Role Edit</option>
+                <option value="role_delete" <%= filters.actionType === 'role_delete' ? 'selected' : '' %>>Role Delete</option>
+                <option value="permission_update" <%= filters.actionType === 'permission_update' ? 'selected' : '' %>>Permission Update</option>
+                <option value="settings_update" <%= filters.actionType === 'settings_update' ? 'selected' : '' %>>Settings Update</option>
+                <option value="subscription_update" <%= filters.actionType === 'subscription_update' ? 'selected' : '' %>>Subscription Update</option>
+              </optgroup>
+              <optgroup label="Authentication">
+                <option value="admin_login" <%= filters.actionType === 'admin_login' ? 'selected' : '' %>>Admin Login</option>
+                <option value="admin_logout" <%= filters.actionType === 'admin_logout' ? 'selected' : '' %>>Admin Logout</option>
+                <option value="password_reset" <%= filters.actionType === 'password_reset' ? 'selected' : '' %>>Password Reset</option>
+              </optgroup>
+              <option value="other" <%= filters.actionType === 'other' ? 'selected' : '' %>>Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="adminId">Admin</label>
+            <select id="adminId" name="adminId" class="inp">
+              <option value="">All Admins</option>
+              <% admins.forEach(a => { %>
+              <option value="<%= a._id %>" <%= filters.adminId === String(a._id) ? 'selected' : '' %>>
+                <%= a.firstName %> <%= a.lastName %> (<%= a.membershipID %>)<% if(a.role) { %> - <%= a.role.name %><% } %>
+              </option>
+              <% }) %>
+            </select>
+          </div>
         </div>
-        <div class="stat-card">
-            <div class="stat-icon" style="background:#fee2e2;color:#dc2626;"><i class="fas fa-exclamation-circle"></i></div>
-            <div class="stat-content">
-                <div class="stat-label">Failed</div>
-                <div class="stat-value"><%= stats.failed.toLocaleString() %></div>
-            </div>
+        <div class="presets">
+          <span class="fl">Quick</span>
+          <button type="button" class="pb" onclick="setPreset('today')">Today</button>
+          <button type="button" class="pb" onclick="setPreset('yesterday')">Yesterday</button>
+          <button type="button" class="pb" onclick="setPreset('week')">This week</button>
+          <button type="button" class="pb" onclick="setPreset('month')">This month</button>
+          <button type="button" class="pb" onclick="setPreset('all')">All time</button>
+          <div class="pacts">
+            <a href="/admin/logs" class="btn btn-o sm"><i class="fa-solid fa-rotate-left"></i>Clear</a>
+            <button type="submit" class="btn btn-p sm"><i class="fa-solid fa-magnifying-glass"></i>Apply</button>
+          </div>
         </div>
-        <div class="stat-card">
-            <div class="stat-icon" style="background:#e0e7ff;color:#3730a3;"><i class="fas fa-user-shield"></i></div>
-            <div class="stat-content">
-                <div class="stat-label">Active Admins</div>
-                <div class="stat-value"><%= stats.uniqueAdmins.toLocaleString() %></div>
-            </div>
-        </div>
-    </div>
+      </form>
+    </section>
 
-    <!-- Filter Card -->
-    <div class="filter-card">
-        <form method="GET" action="/admin/logs">
-            <div class="row g-2 align-items-end gy-2">
-                <div class="col-12 col-sm-6 col-lg-3">
-                    <label class="form-label">From Date</label>
-                    <input type="date" name="dateFrom" class="form-control" value="<%= filters.dateFrom || '' %>">
-                </div>
-                <div class="col-12 col-sm-6 col-lg-3">
-                    <label class="form-label">To Date</label>
-                    <input type="date" name="dateTo" class="form-control" value="<%= filters.dateTo || '' %>">
-                </div>
-                <div class="col-12 col-sm-6 col-lg-3">
-                    <label class="form-label">Action Type</label>
-                    <select name="actionType" class="form-select">
-                        <option value="">All Actions</option>
-                        <optgroup label="Member Management">
-                            <option value="member_approve" <%= filters.actionType === 'member_approve' ? 'selected' : '' %>>Member Approve</option>
-                            <option value="member_reject" <%= filters.actionType === 'member_reject' ? 'selected' : '' %>>Member Reject</option>
-                            <option value="member_delete" <%= filters.actionType === 'member_delete' ? 'selected' : '' %>>Member Delete</option>
-                            <option value="member_edit" <%= filters.actionType === 'member_edit' ? 'selected' : '' %>>Member Edit</option>
-                            <option value="member_create" <%= filters.actionType === 'member_create' ? 'selected' : '' %>>Member Create</option>
-                            <option value="member_status_change" <%= filters.actionType === 'member_status_change' ? 'selected' : '' %>>Status Change</option>
-                        </optgroup>
-                        <optgroup label="Financial">
-                            <option value="deposit_approve" <%= filters.actionType === 'deposit_approve' ? 'selected' : '' %>>Deposit Approve</option>
-                            <option value="deposit_reject" <%= filters.actionType === 'deposit_reject' ? 'selected' : '' %>>Deposit Reject</option>
-                            <option value="deposit_reverse" <%= filters.actionType === 'deposit_reverse' ? 'selected' : '' %>>Deposit Reverse</option>
-                            <option value="withdrawal_approve" <%= filters.actionType === 'withdrawal_approve' ? 'selected' : '' %>>Withdrawal Approve</option>
-                            <option value="withdrawal_reject" <%= filters.actionType === 'withdrawal_reject' ? 'selected' : '' %>>Withdrawal Reject</option>
-                            <option value="loan_approve" <%= filters.actionType === 'loan_approve' ? 'selected' : '' %>>Loan Approve</option>
-                            <option value="loan_reject" <%= filters.actionType === 'loan_reject' ? 'selected' : '' %>>Loan Reject</option>
-                            <option value="loan_disburse" <%= filters.actionType === 'loan_disburse' ? 'selected' : '' %>>Loan Disburse</option>
-                            <option value="roi_distribute" <%= filters.actionType === 'roi_distribute' ? 'selected' : '' %>>ROI Distribute</option>
-                            <option value="extra_charge_add" <%= filters.actionType === 'extra_charge_add' ? 'selected' : '' %>>Extra Charge Add</option>
-                            <option value="extra_charge_waive" <%= filters.actionType === 'extra_charge_waive' ? 'selected' : '' %>>Extra Charge Waive</option>
-                        </optgroup>
-                        <optgroup label="System">
-                            <option value="role_create" <%= filters.actionType === 'role_create' ? 'selected' : '' %>>Role Create</option>
-                            <option value="role_edit" <%= filters.actionType === 'role_edit' ? 'selected' : '' %>>Role Edit</option>
-                            <option value="role_delete" <%= filters.actionType === 'role_delete' ? 'selected' : '' %>>Role Delete</option>
-                            <option value="permission_update" <%= filters.actionType === 'permission_update' ? 'selected' : '' %>>Permission Update</option>
-                            <option value="settings_update" <%= filters.actionType === 'settings_update' ? 'selected' : '' %>>Settings Update</option>
-                            <option value="subscription_update" <%= filters.actionType === 'subscription_update' ? 'selected' : '' %>>Subscription Update</option>
-                        </optgroup>
-                        <optgroup label="Authentication">
-                            <option value="admin_login" <%= filters.actionType === 'admin_login' ? 'selected' : '' %>>Admin Login</option>
-                            <option value="admin_logout" <%= filters.actionType === 'admin_logout' ? 'selected' : '' %>>Admin Logout</option>
-                            <option value="password_reset" <%= filters.actionType === 'password_reset' ? 'selected' : '' %>>Password Reset</option>
-                        </optgroup>
-                        <option value="other" <%= filters.actionType === 'other' ? 'selected' : '' %>>Other</option>
-                    </select>
-                </div>
-                <div class="col-12 col-sm-6 col-lg-3">
-                    <label class="form-label">Admin</label>
-                    <select name="adminId" class="form-select">
-                        <option value="">All Admins</option>
-                        <% admins.forEach(adm => { %>
-                        <option value="<%= adm._id %>" <%= filters.adminId === String(adm._id) ? 'selected' : '' %>>
-                            <%= adm.firstName %> <%= adm.lastName %> (<%= adm.membershipID %>)<% if(adm.role) { %> - <%= adm.role.name %><% } %>
-                        </option>
-                        <% }) %>
-                    </select>
-                </div>
-            </div>
-            <div class="preset-row mt-3">
-                <span class="preset-label">Quick Filters:</span>
-                <button type="button" class="btn-xs" onclick="setPreset('today')">Today</button>
-                <button type="button" class="btn-xs" onclick="setPreset('yesterday')">Yesterday</button>
-                <button type="button" class="btn-xs" onclick="setPreset('week')">This Week</button>
-                <button type="button" class="btn-xs" onclick="setPreset('month')">This Month</button>
-                <button type="button" class="btn-xs" onclick="setPreset('all')">All Time</button>
-                <a href="/admin/logs" class="btn btn-outline-primary btn-sm ms-auto">
-                    <i class="fas fa-redo me-1"></i>Clear
-                </a>
-                <button type="submit" class="btn btn-primary btn-sm">
-                    <i class="fas fa-search me-1"></i>Apply
-                </button>
-            </div>
-        </form>
-    </div>
+    <!-- Log list -->
+    <section class="lcard">
+      <div class="lh">
+        <div class="lt"><i class="fa-solid fa-list"></i>Activity log<span class="cnt"><%= pagination.total.toLocaleString() %> results</span></div>
+        <div class="hint"><i class="fa-solid fa-hand-pointer"></i><span class="d">Click a row to read the full description</span><span class="m">Tap a card to view the rest</span></div>
+      </div>
 
-    <!-- Logs Table -->
-    <div class="logs-table-card">
-        <div class="table-header">
-            <div class="table-title">
-                <i class="fas fa-list"></i>
-                <span>Activity Log</span>
-                <span class="badge" style="background:rgba(30,58,138,.1);color:var(--primary);font-size:.7rem;"><%= pagination.total.toLocaleString() %> results</span>
-            </div>
+      <div class="tscroll">
+        <table class="logs">
+          <thead>
+            <tr>
+              <th>#</th><th>Date &amp; Time</th><th>Admin</th><th>Role</th><th>Action Type</th><th>Description</th><th>Target User</th><th>Status</th><th>IP Address</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (logs.length === 0) { %>
+            <tr class="empty-row">
+              <td colspan="9">
+                <div class="empty-state"><i class="fa-solid fa-clock-rotate-left"></i>No log entries found for the selected filters</div>
+              </td>
+            </tr>
+            <% } else { %>
+              <%
+              const startIdx = (pagination.page - 1) * pagination.limit;
+              logs.forEach((log, idx) => {
+                const date = new Date(log.createdAt);
+                let actionClass = 'action-member';
+                if (log.actionType.startsWith('member_')) actionClass = 'action-member';
+                else if (log.actionType.includes('deposit') || log.actionType.includes('withdrawal') ||
+                         log.actionType.includes('loan') || log.actionType.includes('roi') ||
+                         log.actionType.includes('charge')) actionClass = 'action-financial';
+                else if (log.actionType.startsWith('role_') || log.actionType.includes('permission') ||
+                         log.actionType.includes('settings') || log.actionType.includes('subscription')) actionClass = 'action-system';
+                else if (log.actionType.includes('login') || log.actionType.includes('logout') ||
+                         log.actionType.includes('password')) actionClass = 'action-auth';
+                else if (log.actionType.includes('delete') || log.actionType.includes('reject')) actionClass = 'action-danger';
+              %>
+              <tr class="log-row" tabindex="0" role="button" aria-expanded="false">
+                <td class="c-idx" data-label="#"><span class="idx"><%= startIdx + idx + 1 %></span></td>
+                <td class="c-date" data-label="Date">
+                  <div>
+                    <div class="t-main"><%= date.toLocaleDateString('en-NG', {day: '2-digit', month: 'short', year: 'numeric'}) %></div>
+                    <div class="t-sub"><%= date.toLocaleTimeString('en-NG', {hour: '2-digit', minute: '2-digit'}) %></div>
+                  </div>
+                </td>
+                <td class="c-admin" data-label="Admin">
+                  <div>
+                    <div class="a-name"><%= log.admin ? `${log.admin.firstName} ${log.admin.lastName}` : 'System' %></div>
+                    <% if (log.admin) { %><div class="a-id"><%= log.admin.membershipID %></div><% } %>
+                  </div>
+                </td>
+                <td class="c-role x" data-label="Role">
+                  <span class="rpill"><i class="fa-solid fa-shield-halved"></i><%= log.adminRole || '—' %></span>
+                </td>
+                <td class="c-action" data-label="Action">
+                  <span class="abadge <%= actionClass %>"><%= log.actionType.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) %></span>
+                </td>
+                <td class="c-desc" data-label="Description">
+                  <div class="desc"><%= log.description %></div>
+                </td>
+                <td class="c-target x" data-label="Target">
+                  <% if (log.targetUser) { %>
+                  <div>
+                    <div class="t-name"><%= log.targetUser.firstName %> <%= log.targetUser.lastName %></div>
+                    <div class="a-id"><%= log.targetUser.membershipID %></div>
+                  </div>
+                  <% } else { %>
+                  <span class="mut">—</span>
+                  <% } %>
+                </td>
+                <td class="c-status" data-label="Status">
+                  <span class="abadge status-<%= log.status %>"><%= log.status.toUpperCase() %></span>
+                </td>
+                <td class="c-ip x" data-label="IP">
+                  <span class="ip"><%= log.ipAddress || '—' %></span>
+                </td>
+              </tr>
+              <% }) %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <% if (pagination.pages > 0) { %>
+      <div class="pg">
+        <div class="pg-info">
+          <%
+          const start = (pagination.page - 1) * pagination.limit + 1;
+          const end = Math.min(pagination.page * pagination.limit, pagination.total);
+          %>
+          Showing <%= start %>-<%= end %> of <%= pagination.total.toLocaleString() %> results
         </div>
+        <ul class="pagination">
+          <%
+          const currentPage = pagination.page;
+          const totalPages = pagination.pages;
+          const maxVisible = 5;
+          let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+          let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+          if (endPage - startPage < maxVisible - 1) {
+            startPage = Math.max(1, endPage - maxVisible + 1);
+          }
+          const queryParams = { ...filters, page: '' };
+          delete queryParams.page;
+          const baseQuery = new URLSearchParams(queryParams).toString();
+          const makeUrl = (p) => `/admin/logs?${baseQuery ? baseQuery + '&' : ''}page=${p}`;
+          %>
+          <li>
+            <a class="page-link <%= currentPage === 1 ? 'disabled' : '' %>" href="<%= currentPage > 1 ? makeUrl(currentPage - 1) : '#' %>" aria-label="Previous page">
+              <i class="fa-solid fa-chevron-left"></i>
+            </a>
+          </li>
+          <% if (startPage > 1) { %>
+            <li><a class="page-link" href="<%= makeUrl(1) %>">1</a></li>
+            <% if (startPage > 2) { %><li><span class="page-link disabled">…</span></li><% } %>
+          <% } %>
+          <% for (let i = startPage; i <= endPage; i++) { %>
+            <li><a class="page-link <%= i === currentPage ? 'active' : '' %>" href="<%= makeUrl(i) %>"><%= i %></a></li>
+          <% } %>
+          <% if (endPage < totalPages) { %>
+            <% if (endPage < totalPages - 1) { %><li><span class="page-link disabled">…</span></li><% } %>
+            <li><a class="page-link" href="<%= makeUrl(totalPages) %>"><%= totalPages %></a></li>
+          <% } %>
+          <li>
+            <a class="page-link <%= currentPage === totalPages ? 'disabled' : '' %>" href="<%= currentPage < totalPages ? makeUrl(currentPage + 1) : '#' %>" aria-label="Next page">
+              <i class="fa-solid fa-chevron-right"></i>
+            </a>
+          </li>
+        </ul>
+      </div>
+      <% } %>
+    </section>
 
-        <div class="swipe-hint">
-            <i class="fas fa-arrows-left-right"></i> Swipe to view all columns
-        </div>
+  </div>
 
-        <div class="table-scroll">
-            <table class="logs-table">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Date & Time</th>
-                        <th>Admin</th>
-                        <th>Role</th>
-                        <th>Action Type</th>
-                        <th>Description</th>
-                        <th>Target User</th>
-                        <th>Status</th>
-                        <th>IP Address</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <% if (logs.length === 0) { %>
-                    <tr>
-                        <td colspan="9">
-                            <div class="empty-state">
-                                <i class="fas fa-history"></i>
-                                <p>No log entries found for the selected filters</p>
-                            </div>
-                        </td>
-                    </tr>
-                    <% } else { %>
-                        <%
-                        const startIdx = (pagination.page - 1) * pagination.limit;
-                        logs.forEach((log, idx) => {
-                            const date = new Date(log.createdAt);
-                            let actionClass = 'action-member';
-                            if (log.actionType.startsWith('member_')) actionClass = 'action-member';
-                            else if (log.actionType.includes('deposit') || log.actionType.includes('withdrawal') ||
-                                     log.actionType.includes('loan') || log.actionType.includes('roi') ||
-                                     log.actionType.includes('charge')) actionClass = 'action-financial';
-                            else if (log.actionType.startsWith('role_') || log.actionType.includes('permission') ||
-                                     log.actionType.includes('settings') || log.actionType.includes('subscription')) actionClass = 'action-system';
-                            else if (log.actionType.includes('login') || log.actionType.includes('logout') ||
-                                     log.actionType.includes('password')) actionClass = 'action-auth';
-                            else if (log.actionType.includes('delete') || log.actionType.includes('reject')) actionClass = 'action-danger';
-                        %>
-                        <tr>
-                            <td><small class="text-muted"><%= startIdx + idx + 1 %></small></td>
-                            <td>
-                                <div class="log-time"><%= date.toLocaleDateString('en-NG', {day: '2-digit', month: 'short', year: 'numeric'}) %></div>
-                                <div class="log-date"><%= date.toLocaleTimeString('en-NG', {hour: '2-digit', minute: '2-digit'}) %></div>
-                            </td>
-                            <td>
-                                <div class="admin-info">
-                                    <div class="admin-name"><%= log.admin ? `${log.admin.firstName} ${log.admin.lastName}` : 'System' %></div>
-                                    <% if (log.admin) { %>
-                                    <div class="admin-id"><%= log.admin.membershipID %></div>
-                                    <% } %>
-                                </div>
-                            </td>
-                            <td>
-                                <span class="role-pill">
-                                    <i class="fas fa-shield-alt"></i><%= log.adminRole || '—' %>
-                                </span>
-                            </td>
-                            <td>
-                                <span class="action-badge <%= actionClass %>">
-                                    <%= log.actionType.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) %>
-                                </span>
-                            </td>
-                            <td>
-                                <div class="log-description" title="<%= log.description %>">
-                                    <%= log.description %>
-                                </div>
-                            </td>
-                            <td>
-                                <% if (log.targetUser) { %>
-                                <div style="font-size:.75rem;font-weight:600;"><%= log.targetUser.firstName %> <%= log.targetUser.lastName %></div>
-                                <div style="font-size:.7rem;color:#64748b;"><%= log.targetUser.membershipID %></div>
-                                <% } else { %>
-                                <small class="text-muted">—</small>
-                                <% } %>
-                            </td>
-                            <td>
-                                <span class="action-badge status-<%= log.status %>">
-                                    <%= log.status.toUpperCase() %>
-                                </span>
-                            </td>
-                            <td>
-                                <div class="ip-address"><%= log.ipAddress || '—' %></div>
-                            </td>
-                        </tr>
-                        <% }) %>
-                    <% } %>
-                </tbody>
-            </table>
-        </div>
+  <div class="powered-by" style="max-width:1280px"><i class="fa-solid fa-bolt" style="color:var(--gold);margin-right:5px"></i>Powered by <strong>JESZ LIMITED</strong></div>
+</main>
 
-        <!-- Pagination -->
-        <% if (pagination.pages > 0) { %>
-        <div class="pagination-wrapper">
-            <div class="pagination-info">
-                <%
-                const start = (pagination.page - 1) * pagination.limit + 1;
-                const end = Math.min(pagination.page * pagination.limit, pagination.total);
-                %>
-                Showing <%= start %>-<%= end %> of <%= pagination.total.toLocaleString() %> results
-            </div>
-            <ul class="pagination">
-                <%
-                const currentPage = pagination.page;
-                const totalPages = pagination.pages;
-                const maxVisible = 5;
-                let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
-                let endPage = Math.min(totalPages, startPage + maxVisible - 1);
-                if (endPage - startPage < maxVisible - 1) {
-                    startPage = Math.max(1, endPage - maxVisible + 1);
-                }
-                const queryParams = { ...filters, page: '' };
-                delete queryParams.page;
-                const baseQuery = new URLSearchParams(queryParams).toString();
-                const makeUrl = (p) => `/admin/logs?${baseQuery ? baseQuery + '&' : ''}page=${p}`;
-                %>
-                <li class="page-item">
-                    <a class="page-link <%= currentPage === 1 ? 'disabled' : '' %>" href="<%= currentPage > 1 ? makeUrl(currentPage - 1) : '#' %>">
-                        <i class="fas fa-chevron-left"></i>
-                    </a>
-                </li>
-                <% if (startPage > 1) { %>
-                    <li class="page-item"><a class="page-link" href="<%= makeUrl(1) %>">1</a></li>
-                    <% if (startPage > 2) { %><li class="page-item disabled"><a class="page-link">...</a></li><% } %>
-                <% } %>
-                <% for (let i = startPage; i <= endPage; i++) { %>
-                    <li class="page-item">
-                        <a class="page-link <%= i === currentPage ? 'active' : '' %>" href="<%= makeUrl(i) %>"><%= i %></a>
-                    </li>
-                <% } %>
-                <% if (endPage < totalPages) { %>
-                    <% if (endPage < totalPages - 1) { %><li class="page-item disabled"><a class="page-link">...</a></li><% } %>
-                    <li class="page-item"><a class="page-link" href="<%= makeUrl(totalPages) %>"><%= totalPages %></a></li>
-                <% } %>
-                <li class="page-item">
-                    <a class="page-link <%= currentPage === totalPages ? 'disabled' : '' %>" href="<%= currentPage < totalPages ? makeUrl(currentPage + 1) : '#' %>">
-                        <i class="fas fa-chevron-right"></i>
-                    </a>
-                </li>
-            </ul>
-        </div>
-        <% } %>
-    </div>
+<!-- ════ MOBILE TAB BAR ════ -->
+<nav class="tabs" aria-label="Quick navigation">
+  <a href="/admin/dashboard"><i class="fa-solid fa-chart-pie"></i>Overview</a>
+  <a href="/admin/transaction-approvals"><i class="fa-solid fa-list-check"></i>Approvals</a>
+  <a href="/admin/manage-members"><i class="fa-solid fa-users"></i>Members</a>
+  <a href="/admin/manage-loan"><i class="fa-solid fa-hand-holding-dollar"></i>Loans</a>
+  <a class="on" href="#" data-sb-toggle onclick="toggleSidebar();return false"><i class="fa-solid fa-ellipsis"></i>More</a>
+</nav>
 
-</div><!-- /main-content -->
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+<!-- ════ SCRIPTS ════ -->
 <script>
-function toggleSidebar() {
-    document.getElementById('sidebar').classList.toggle('active');
-    document.getElementById('sidebarOverlay').classList.toggle('active');
+(function(){
+  try{ const saved = localStorage.getItem('cds-theme'); if(saved) document.documentElement.setAttribute('data-theme', saved); }catch(e){}
+})();
+function toggleTheme(){
+  const r = document.documentElement;
+  const cur = r.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  r.setAttribute('data-theme', next);
+  try{ localStorage.setItem('cds-theme', next); }catch(e){}
 }
-function closeSidebar() {
-    document.getElementById('sidebar').classList.remove('active');
-    document.getElementById('sidebarOverlay').classList.remove('active');
+function toggleSidebar(){
+  const open = document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sbOverlay').classList.toggle('show', open);
+  document.body.style.overflow = open ? 'hidden' : '';
 }
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sbOverlay').classList.remove('show');
+  document.body.style.overflow = '';
+}
+document.addEventListener('click', function(e){
+  const sb = document.getElementById('sidebar');
+  if(window.innerWidth<=900 && sb.classList.contains('open') && !sb.contains(e.target) && !e.target.closest('.hamburger,[data-sb-toggle]')) closeSidebar();
+});
+
+/* Tap / click a log entry to show or hide the rest of its details */
+function toggleRow(row){
+  const open = row.classList.toggle('open');
+  row.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+document.querySelectorAll('tr.log-row').forEach(function(row){
+  row.addEventListener('click', function(){
+    const sel = window.getSelection && window.getSelection().toString();
+    if (sel) return; // don't collapse while the user is selecting text
+    toggleRow(row);
+  });
+  row.addEventListener('keydown', function(e){
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleRow(row); }
+  });
+});
 
 function setPreset(preset) {
-    const today = new Date();
-    const fmt = d => d.toISOString().slice(0,10);
-    let from, to = fmt(today);
-    switch(preset) {
-        case 'today':     from = to; break;
-        case 'yesterday': const y = new Date(today); y.setDate(y.getDate()-1); from = to = fmt(y); break;
-        case 'week':      const w = new Date(today); w.setDate(w.getDate()-w.getDay()); from = fmt(w); break;
-        case 'month':     from = fmt(new Date(today.getFullYear(), today.getMonth(), 1)); break;
-        case 'all':       from = ''; to = ''; break;
-    }
-    document.querySelector('[name="dateFrom"]').value = from;
-    document.querySelector('[name="dateTo"]').value = to;
+  const today = new Date();
+  const fmt = d => d.toISOString().slice(0,10);
+  let from, to = fmt(today);
+  switch(preset) {
+    case 'today':     from = to; break;
+    case 'yesterday': { const y = new Date(today); y.setDate(y.getDate()-1); from = to = fmt(y); break; }
+    case 'week':      { const w = new Date(today); w.setDate(w.getDate()-w.getDay()); from = fmt(w); break; }
+    case 'month':     from = fmt(new Date(today.getFullYear(), today.getMonth(), 1)); break;
+    case 'all':       from = ''; to = ''; break;
+  }
+  document.querySelector('[name="dateFrom"]').value = from;
+  document.querySelector('[name="dateTo"]').value = to;
 }
 
 async function loadSidebarPendingCount() {
-    try {
-        const data = await fetch('/admin/pending-approvals-count').then(r=>r.json());
-        const badge = document.getElementById('sidebarPendingBadge');
-        if (!badge) return;
-        badge.style.display = data.count > 0 ? 'inline-block' : 'none';
-        badge.textContent = data.count;
-    } catch(e) {}
+  try {
+    const data = await fetch('/admin/pending-approvals-count').then(r=>r.json());
+    document.querySelectorAll('.sidebar-pending-badge').forEach(function(b){
+      if (data.count > 0) { b.hidden = false; b.textContent = data.count; }
+      else { b.hidden = true; }
+    });
+  } catch(e) {}
 }
-
 document.addEventListener('DOMContentLoaded', loadSidebarPendingCount);
+
+/* Loader */
+(function(){
+  const c = document.getElementById('ldParticles');
+  for(let i = 0; i < 20; i++){
+    const p = document.createElement('div');
+    p.className = 'ldp';
+    p.style.cssText =
+      'left:' + (Math.random()*100).toFixed(1) + '%;' +
+      'top:'  + (Math.random()*100).toFixed(1) + '%;' +
+      '--tx:' + ((Math.random()-.5)*120).toFixed(0) + 'px;' +
+      '--ty:' + ((Math.random()-.5)*120).toFixed(0) + 'px;' +
+      '--dur:' + (2.5 + Math.random()*3).toFixed(1) + 's;' +
+      '--delay:' + (Math.random()*4).toFixed(1) + 's;';
+    c.appendChild(p);
+  }
+})();
+window.addEventListener('load', function(){
+  const loader = document.getElementById('loader');
+  setTimeout(function(){
+    loader.style.opacity = '0';
+    setTimeout(function(){ loader.style.display = 'none'; }, 500);
+  }, 2800);
+});
 </script>
 </body>
 </html>

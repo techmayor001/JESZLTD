@@ -1,678 +1,724 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Poll Management | Club De Stars Admin</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
-    <style>
-        :root {
-            --primary:       #1e3a8a;
-            --primary-dark:  #1e40af;
-            --primary-light: #3b82f6;
-            --success:       #10b981;
-            --danger:        #ef4444;
-            --warning:       #f59e0b;
-            --sidebar-width: 280px;
-            --navbar-h:      70px;
-        }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
-            background: linear-gradient(135deg, #f8fafc 0%, #e0e7ff 100%);
-            min-height: 100vh; overflow-x: hidden;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Poll Management | Club De Stars Admin</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f7;--card:#fff;--card2:#f5f7fb;--line:rgba(15,23,42,.08);--text:#0f172a;--text2:#334155;--mut:#64748b;
+  --brand:#2f6bff;--brand2:#6d4aff;--gold:#c8902a;--green:#0e9f6e;--red:#e04545;--amber:#d98a0b;--pink:#db2777;--cyan:#0891b2;
+  --hero:linear-gradient(135deg,#12264f 0%,#1d3a7a 55%,#3a2f9e 100%);--shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);
+  --sb:240px;--r:18px;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#080d1a;--card:#101830;--card2:#17213d;--line:rgba(255,255,255,.07);--text:#eef2ff;--text2:#c5cfe8;--mut:#8593b3;
+  --brand:#5b8dff;--brand2:#8b6bff;--gold:#e8b657;--green:#2dd4a0;--red:#ff6b6b;--amber:#f5b041;--pink:#f472b6;--cyan:#22d3ee;
+  --hero:linear-gradient(135deg,#14285a 0%,#1b3478 55%,#35298f 100%);--shadow:0 8px 28px rgba(0,0,0,.35);}}
+:root[data-theme="dark"]{
+  --bg:#080d1a;--card:#101830;--card2:#17213d;--line:rgba(255,255,255,.07);--text:#eef2ff;--text2:#c5cfe8;--mut:#8593b3;
+  --brand:#5b8dff;--brand2:#8b6bff;--gold:#e8b657;--green:#2dd4a0;--red:#ff6b6b;--amber:#f5b041;--pink:#f472b6;--cyan:#22d3ee;
+  --hero:linear-gradient(135deg,#14285a 0%,#1b3478 55%,#35298f 100%);--shadow:0 8px 28px rgba(0,0,0,.35);}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%;overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
+html,body{width:100%;max-width:100%;position:relative}
+main,.stack,.stack>*{min-width:0}
+@media (pointer:coarse){input,select,textarea{font-size:16px!important}}
+@supports (overflow:clip){html,body{overflow-x:clip}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;min-height:100vh;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
+a{text-decoration:none;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+img,svg{max-width:100%}
 
-        /* ══════════ SIDEBAR ══════════ */
-        .sidebar {
-            position: fixed; left: 0; top: 0; bottom: 0;
-            width: var(--sidebar-width);
-            background: linear-gradient(180deg, #0f2357 0%, #1e3a8a 40%, #1e40af 100%);
-            z-index: 1040; overflow-y: auto;
-            transition: transform .3s ease;
-            box-shadow: 4px 0 24px rgba(30,58,138,.25);
-            scrollbar-width: thin;
-            scrollbar-color: rgba(255,255,255,.15) transparent;
-        }
-        .sidebar::-webkit-scrollbar { width: 4px; }
-        .sidebar::-webkit-scrollbar-track { background: transparent; }
-        .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 4px; }
+/* ═══ SIDEBAR ═══ */
+.sb{position:fixed;inset:0 auto 0 0;width:var(--sb);background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:20px 14px 14px;z-index:30;padding-top:calc(20px + env(safe-area-inset-top,0px))}
+.brand{display:flex;gap:11px;align-items:center;padding:0 8px 14px}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--gold),#f5d58a);display:grid;place-items:center;color:#2a1c00;font-size:16px;overflow:hidden;flex:none}
+.logo img{width:100%;height:100%;object-fit:cover}
+.brand b{display:block;font-size:14px;font-weight:700}.brand small{font-size:10px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase}
+.who{display:flex;gap:10px;align-items:center;background:var(--card2);border:1px solid var(--line);padding:10px;border-radius:14px;margin-bottom:6px}
+.av{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.who>div:last-child{min-width:0}
+.who b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{font-size:10px;font-weight:700;color:var(--red);letter-spacing:.06em;text-transform:uppercase}
+.nav{flex:1;overflow-y:auto;scrollbar-width:thin}
+.nav h6{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);padding:14px 10px 6px;font-weight:600}
+.nav a{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:11px;color:var(--mut);font-weight:500;font-size:13px;margin-bottom:2px}
+.nav a i{width:16px;text-align:center}
+.nav a:hover{background:var(--card2);color:var(--text)}
+.nav a.on{background:linear-gradient(90deg,rgba(47,107,255,.14),rgba(47,107,255,.03));color:var(--brand);font-weight:600}
+.pill{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;border-radius:20px;padding:1px 7px}
+.pill[hidden]{display:none}
+.sb-foot{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+.sb-powered{font-size:10.5px;color:var(--mut);padding:6px 12px 0}
+.sb-powered strong{color:var(--brand)}
 
-        .sidebar-header {
-            padding: 1.4rem 1.25rem 1.1rem;
-            border-bottom: 1px solid rgba(255,255,255,.08);
-            background: rgba(0,0,0,.18);
-            position: sticky; top: 0; z-index: 2;
-        }
-        .logo-row { display: flex; align-items: center; gap: 11px; margin-bottom: 10px; }
-        .logo-box {
-            width: 42px; height: 42px; background: white; border-radius: 10px;
-            display: flex; align-items: center; justify-content: center;
-            font-weight: 800; color: var(--primary); font-size: 1.3rem;
-            box-shadow: 0 4px 12px rgba(0,0,0,.25); flex-shrink: 0;
-        }
-        .sidebar-brand { font-size: .95rem; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: .05em; line-height: 1.2; }
-        .sidebar-brand small { font-size: .65rem; font-weight: 500; opacity: .55; display: block; letter-spacing: .08em; }
-        .role-pill {
-            display: inline-flex; align-items: center; gap: 7px;
-            padding: 4px 10px; background: rgba(239,68,68,.2);
-            border-radius: 20px; border: 1px solid rgba(239,68,68,.3);
-            font-weight: 700; font-size: .7rem; color: #fca5a5;
-        }
+/* ═══ TOP BAR ═══ */
+.top{position:sticky;top:0;z-index:20;margin-left:var(--sb);display:flex;align-items:center;gap:12px;padding:14px 28px;padding-top:calc(14px + env(safe-area-inset-top,0px));background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top h1{font-size:18px;font-weight:700;letter-spacing:-.3px}.top p{font-size:12px;color:var(--mut)}
+.grow{flex:1;min-width:0}
+.top h1,.top p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:30px;font-size:12px;font-weight:600;background:rgba(14,159,110,.12);color:var(--green)}
+.ib{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--mut);position:relative;flex:none}
+.ib:hover{color:var(--text)}
+.menu-btn{display:none}
+.scrim{display:none}
 
-        .nav-group { padding: .5rem 0; border-bottom: 1px solid rgba(255,255,255,.06); }
-        .nav-group:last-child { border-bottom: none; }
+/* ═══ MAIN ═══ */
+main{margin-left:var(--sb);padding:24px 28px 40px;max-width:1400px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;box-shadow:var(--shadow)}
+.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px 16px;flex-wrap:wrap}
+.ch h3{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);font-weight:700;display:flex;align-items:center;gap:7px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(217,138,11,.14);color:var(--amber);white-space:nowrap}
+.tag.grn{background:rgba(14,159,110,.13);color:var(--green)}
+.tag.mut{background:var(--card2);color:var(--mut)}
+.empty{text-align:center;padding:30px 10px;color:var(--mut);font-size:12.5px}
+.empty i{display:block;font-size:28px;opacity:.35;margin-bottom:10px}
+.stack{display:flex;flex-direction:column;gap:24px;max-width:1100px}
 
-        .nav-category {
-            display: flex; align-items: center; gap: 7px;
-            padding: .55rem 1.25rem .3rem;
-            font-size: .62rem; font-weight: 800;
-            color: rgba(255,255,255,.38);
-            text-transform: uppercase; letter-spacing: .1em;
-            user-select: none;
-        }
-        .nav-category::after {
-            content: '';
-            flex: 1; height: 1px;
-            background: rgba(255,255,255,.08);
-            margin-left: 4px;
-        }
+/* hero */
+.hero{background:var(--hero);color:#fff;border-radius:24px;padding:26px;position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(30,50,130,.35)}
+.hero:before{content:"";position:absolute;right:-70px;top:-70px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 70%)}
+.hero:after{content:"";position:absolute;left:-40px;bottom:-90px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(232,182,87,.18),transparent 70%)}
+.hero>*{position:relative;z-index:1}
+.hl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;display:flex;align-items:center;gap:8px}
+.amt{font-size:clamp(32px,8vw,48px);font-weight:800;letter-spacing:-1.5px;margin:6px 0 10px;overflow-wrap:anywhere;line-height:1.1}
+.gain{display:inline-flex;align-items:center;gap:7px;background:rgba(45,212,160,.18);color:#6ff0c4;padding:5px 12px;border-radius:30px;font-size:12px;font-weight:600;max-width:100%}
+.hero .greet{font-size:13px;font-weight:600;opacity:.85;margin-bottom:14px;display:inline-flex;align-items:center;gap:8px}
+.hs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:24px}
+.hs>div{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px;min-width:0}
+.hs small{display:block;font-size:11px;opacity:.7;margin-bottom:3px}.hs b{font-size:16px;font-weight:700;overflow-wrap:anywhere}
 
-        .sidebar-nav a {
-            display: flex; align-items: center; gap: 11px;
-            padding: .62rem 1.25rem; color: rgba(255,255,255,.72);
-            text-decoration: none; font-weight: 500; font-size: .84rem;
-            border-left: 3px solid transparent;
-            transition: all .18s; position: relative;
-        }
-        .sidebar-nav a:hover  { background: rgba(255,255,255,.09); color: white; border-left-color: rgba(255,255,255,.4); }
-        .sidebar-nav a.active { background: rgba(255,255,255,.15); color: white; border-left-color: white; }
-        .sidebar-nav a i { width: 18px; font-size: .9rem; flex-shrink: 0; opacity: .8; text-align: center; }
-        .sidebar-nav a.active i { opacity: 1; }
+/* colours */
+.c-amber{background:rgba(217,138,11,.14);color:var(--amber)}.c-red{background:rgba(224,69,69,.13);color:var(--red)}
+.c-blue{background:rgba(47,107,255,.14);color:var(--brand)}.c-green{background:rgba(14,159,110,.14);color:var(--green)}
+.c-mut{background:var(--card2);color:var(--mut)}
 
-        .nav-badge {
-            margin-left: auto;
-            font-size: .63rem; font-weight: 800;
-            padding: 2px 7px; border-radius: 10px;
-            background: rgba(239,68,68,.9); color: white;
-            flex-shrink: 0; line-height: 1.4;
-        }
+/* buttons / inputs */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 16px;border-radius:12px;font-weight:600;font-size:13px;transition:.2s;line-height:1.25;white-space:nowrap}
+.btn:hover{opacity:.9}
+.btn-p{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
+.btn-o{background:var(--card2);border:1px solid var(--line);color:var(--text)}
+.btn-w{background:var(--amber);color:#fff}
+.btn-d{background:var(--red);color:#fff}
+.btn-sm{padding:7px 12px;font-size:12px;border-radius:10px}
+.filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:10px;margin-bottom:16px}
+.filters .sw{position:relative}
+.filters .sw i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:13px;pointer-events:none}
+.fi{width:100%;min-width:0;padding:10px 14px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:13px;font-weight:500;color:var(--text);color-scheme:light dark}
+.sw .fi{padding-left:38px}
+select.fi{font-weight:600;cursor:pointer}
+textarea.fi{resize:vertical;min-height:110px;line-height:1.5}
+.fi:focus{outline:none;border-color:var(--brand)}
 
-        .nav-back {
-            display: flex; align-items: center; gap: 10px;
-            padding: .7rem 1.25rem .9rem;
-            font-size: .8rem; font-weight: 600;
-            color: rgba(255,255,255,.42);
-            text-decoration: none;
-            transition: color .18s;
-            border-top: 1px solid rgba(255,255,255,.07);
-            margin-top: .25rem;
-        }
-        .nav-back:hover { color: rgba(255,255,255,.7); }
-        .nav-back i { font-size: .8rem; }
+/* table */
+.tbl-wrap{container-type:inline-size;width:100%}
+.rtable{width:100%;border-collapse:separate;border-spacing:0}
+.rtable thead th{background:var(--card2);font-size:10.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;text-align:left;padding:12px 14px;white-space:nowrap;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.rtable thead th:first-child{border-left:1px solid var(--line);border-radius:12px 0 0 12px}
+.rtable thead th:last-child{border-right:1px solid var(--line);border-radius:0 12px 12px 0;text-align:right}
+.rtable td{padding:14px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:13px}
+.rtable tbody tr:last-child td{border-bottom:0}
+.rtable tbody tr:hover td{background:var(--card2)}
+.rtable td:last-child{text-align:right}
+.rtable .m{max-width:340px;min-width:180px}
+.rtable .m>div{min-width:0}
+.rtable .pt{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtable .pd{display:block;font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtable .c-v{min-width:150px}
+.rtable .rd{font-size:12px;color:var(--mut);white-space:nowrap}
+.rtable .mo{display:none}
+.vbar{display:flex;height:8px;border-radius:6px;overflow:hidden;background:var(--card2);margin-bottom:6px}
+.vbar .s{background:linear-gradient(90deg,#10b981,#059669)}
+.vbar .a{background:linear-gradient(90deg,#ef4444,#dc2626)}
+.vcount{font-size:11px;color:var(--mut);display:flex;justify-content:space-between;gap:8px}
+.vcount strong.s{color:var(--green)}.vcount strong.a{color:var(--red)}
+.acts{display:flex;gap:6px;justify-content:flex-end}
+.ibtn{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:13px;flex:none;transition:.2s}
+.ibtn:hover{transform:translateY(-2px)}
+@container (max-width:700px){
+  .rtable{table-layout:fixed}
+  .rtable thead th,.rtable td{padding:12px 8px}
+  .rtable thead th:first-child{padding-left:12px}
+  .rtable thead th:last-child,.rtable td:last-child{padding-right:10px}
+  .rtable .dk{display:none}
+  .rtable .mo{display:flex}
+  .rtable .m{max-width:none;min-width:0;width:auto}
+  .rtable .c-v{width:34%;min-width:0}
+  .rtable .c-x{width:50px}
+  .rtable .pt{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .rtable .pd{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .rtable .mx{margin-top:7px;flex-wrap:wrap;align-items:center;gap:4px 8px}
+  .rtable .mx .d{font-size:11px;color:var(--mut)}
+  .rtable .vcount{flex-direction:column;gap:1px}
+  .rtable .acts{flex-direction:column;align-items:flex-end}
+  .tag{font-size:10.5px;padding:3px 8px}
+}
 
-        .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 1035; }
-        .sidebar-overlay.active { display: block; }
+/* modals */
+.modal{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.5)}
+.modal.show{display:flex}
+#notifyModal{z-index:400}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:22px;width:100%;max-width:480px;max-height:calc(100dvh - 32px);overflow-y:auto;box-shadow:0 30px 70px rgba(0,0,0,.4)}
+.sheet.lg{max-width:600px}
+.sh-head{background:var(--hero);color:#fff;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sh-head h4{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px;min-width:0}
+.sh-head button{width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;flex:none}
+.sh-body{padding:20px;display:flex;flex-direction:column;gap:16px}
+.sh-foot{padding:0 20px 20px;display:flex;gap:10px;justify-content:flex-end}
+.fg label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin-bottom:6px}
+.fg label em{font-style:normal;text-transform:none;letter-spacing:0;font-weight:500}
+.fg .req{color:var(--red)}
+.vr-title{font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.vr-desc{font-size:13px;color:var(--mut);overflow-wrap:anywhere;white-space:pre-line}
+.vr-bar{display:flex;height:16px;border-radius:10px;overflow:hidden;background:var(--card2)}
+.vr-row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px}
+.vr-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.vr-meta div{background:var(--card2);border-radius:14px;padding:12px;min-width:0}
+.vr-meta small{display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin-bottom:3px}
+.vr-meta b{font-size:13px;overflow-wrap:anywhere}
+/* notify */
+.nsheet{max-width:400px;text-align:center;padding:28px 22px 22px}
+.nicon{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:30px;margin:0 auto 14px}
+.ntitle{font-size:18px;font-weight:800;margin-bottom:6px}
+.nmsg{color:var(--mut);font-size:13.5px;line-height:1.6;margin-bottom:20px;white-space:pre-line;overflow-wrap:anywhere}
+.nfoot{display:flex;gap:10px;justify-content:center}
+.nfoot .btn{flex:1;padding:11px 16px}
 
-        /* ══════════ TOP NAVBAR ══════════ */
-        .top-navbar {
-            position: fixed; top: 0; left: var(--sidebar-width); right: 0; height: var(--navbar-h);
-            background: rgba(255,255,255,.97); backdrop-filter: blur(10px);
-            box-shadow: 0 4px 15px rgba(30,58,138,.08); z-index: 1030;
-            display: flex; align-items: center; padding: 0 1.5rem; gap: 1rem;
-            transition: left .3s ease; border-bottom: 1px solid rgba(30,58,138,.1);
-        }
-        .main-content {
-            margin-left: var(--sidebar-width); margin-top: var(--navbar-h); padding: 1.5rem;
-            min-height: calc(100vh - var(--navbar-h)); transition: margin-left .3s ease;
-        }
-        .page-header {
-            background: white; border-radius: 20px; padding: 2rem; margin-bottom: 1.5rem;
-            box-shadow: 0 8px 20px rgba(30,58,138,.08);
-        }
-        .stat-card {
-            background: white; border-radius: 16px; padding: 1.5rem;
-            box-shadow: 0 8px 20px rgba(30,58,138,.08); transition: transform .3s, box-shadow .3s;
-            height: 100%; border: 1px solid rgba(30,58,138,.05);
-        }
-        .stat-card:hover { transform: translateY(-5px); box-shadow: 0 15px 35px rgba(30,58,138,.15); }
-        .stat-icon { width: 60px; height: 60px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; margin-bottom: 1rem; }
-        .filter-section { background: white; border-radius: 16px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 4px 15px rgba(30,58,138,.08); }
-        .table-card { background: white; border-radius: 20px; overflow: hidden; box-shadow: 0 8px 20px rgba(30,58,138,.08); }
-        .scroll-hint { display: none; align-items: center; gap: 6px; padding: .3rem 1rem; background: rgba(30,58,138,.04); font-size: .78rem; color: var(--primary); font-weight: 600; }
-        .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: rgba(30,58,138,.2) transparent; }
-        .table-responsive::-webkit-scrollbar { height: 4px; }
-        .table-responsive::-webkit-scrollbar-thumb { background: rgba(30,58,138,.25); border-radius: 4px; }
-        .table { margin-bottom: 0; font-size: .9rem; min-width: 820px; width: 100%; }
-        .table thead { background: linear-gradient(135deg, rgba(30,58,138,.05) 0%, rgba(59,130,246,.05) 100%); }
-        .table thead th { border: none; padding: 1rem; font-weight: 600; color: var(--primary); white-space: nowrap; }
-        .table tbody td { padding: 1rem; vertical-align: middle; }
-        .table tbody tr:hover { background: rgba(59,130,246,.03); }
-        .badge { padding: .5rem .875rem; border-radius: 8px; font-weight: 600; font-size: .75rem; white-space: nowrap; }
-        .action-btn { padding: .4rem .75rem; border-radius: 8px; font-size: .85rem; border: none; transition: all .3s; }
-        .btn-group { display: flex; flex-wrap: nowrap; gap: 3px; }
-        .btn-primary { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); border: none; border-radius: 10px; padding: .6rem 1.5rem; font-weight: 600; transition: all .3s; }
-        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(30,58,138,.3); }
-        .btn-outline-primary { border: 2px solid var(--primary); color: var(--primary); background: transparent; font-weight: 600; transition: all .3s; border-radius: 10px; }
-        .btn-outline-primary:hover { background: var(--primary); color: white; transform: translateY(-2px); }
-        .btn-sm { padding: .4rem 1rem; font-size: .85rem; border-radius: 8px; }
-        .search-box { position: relative; }
-        .search-box input { padding-left: 2.5rem; border-radius: 10px; border: 2px solid rgba(30,58,138,.1); }
-        .search-box i { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--primary); }
-        .form-label { font-weight: 600; color: var(--primary); margin-bottom: .5rem; }
-        .form-control, .form-select { border-radius: 10px; border: 2px solid rgba(30,58,138,.1); padding: .65rem 1rem; }
-        .form-control:focus, .form-select:focus { border-color: var(--primary); box-shadow: 0 0 0 .2rem rgba(30,58,138,.1); }
-        .modal-content { border-radius: 16px; border: none; }
-        .modal-header { border-radius: 16px 16px 0 0; background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); color: white; border: none; }
-        .modal-header .btn-close { filter: invert(1); }
-        .page-link { color: var(--primary); border-radius: 8px; margin: 0 .25rem; border: 2px solid rgba(30,58,138,.1); }
-        .page-link:hover { background: var(--primary); color: white; border-color: var(--primary); }
-        .page-item.active .page-link { background: var(--primary); border-color: var(--primary); }
-        .section-title { color: var(--primary); }
-        .powered-by { position: fixed; bottom: 15px; right: 15px; background: white; padding: 10px 16px; border-radius: 25px; box-shadow: 0 4px 15px rgba(30,58,138,.15); font-size: .8rem; font-weight: 600; color: var(--primary); z-index: 1000; }
+.powered-by{text-align:center;font-size:11.5px;color:var(--mut);padding:28px 0 4px}
+.powered-by strong{color:var(--brand);letter-spacing:.04em}
+.tabs{display:none}
 
-        /* Vote bar */
-        .vote-bar { display:flex; height:10px; border-radius:6px; overflow:hidden; background:#eef1f6; margin-bottom:6px; }
-        .vote-bar-support { background:linear-gradient(90deg,#10b981,#059669); }
-        .vote-bar-against { background:linear-gradient(90deg,#ef4444,#dc2626); }
-        .vote-counts-mini { font-size:.72rem; color:#64748b; display:flex; justify-content:space-between; }
-        .vote-counts-mini strong.s { color:#059669; }
-        .vote-counts-mini strong.a { color:#dc2626; }
-
-        /* NOTIFY */
-        #notifyModal .modal-content { border-radius: 20px; border: none; overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,.18); }
-        #notifyModal .modal-body { padding: 2rem; text-align: center; }
-        .notify-icon-wrap { width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem; font-size: 2.2rem; animation: notifyPop .4s cubic-bezier(.34,1.56,.64,1) both; }
-        @keyframes notifyPop { from{transform:scale(.4);opacity:0;}to{transform:scale(1);opacity:1;} }
-        .notify-icon-wrap.success { background: linear-gradient(135deg,#d1fae5,#6ee7b7); color:#059669; }
-        .notify-icon-wrap.error   { background: linear-gradient(135deg,#fee2e2,#fca5a5); color:#dc2626; }
-        .notify-icon-wrap.warning { background: linear-gradient(135deg,#fef3c7,#fcd34d); color:#d97706; }
-        .notify-icon-wrap.info    { background: linear-gradient(135deg,#dbeafe,#93c5fd); color:#2563eb; }
-        .notify-title { font-size: 1.25rem; font-weight: 700; margin-bottom: .5rem; }
-        .notify-title.success{color:#065f46;} .notify-title.error{color:#7f1d1d;} .notify-title.warning{color:#78350f;} .notify-title.info{color:#1e3a8a;}
-        .notify-message { color:#475569; font-size:.95rem; line-height:1.6; margin-bottom:1.5rem; white-space:pre-line; }
-        .notify-footer { display:flex; gap:.75rem; justify-content:center; flex-wrap:wrap; }
-        .notify-btn-ok { padding:.6rem 2rem; border-radius:10px; border:none; font-weight:600; font-size:.95rem; cursor:pointer; transition:all .25s; color:white; }
-        .notify-btn-ok.success{background:linear-gradient(135deg,#10b981,#059669);}
-        .notify-btn-ok.error  {background:linear-gradient(135deg,#ef4444,#dc2626);}
-        .notify-btn-ok.warning{background:linear-gradient(135deg,#f59e0b,#d97706);}
-        .notify-btn-ok.info   {background:linear-gradient(135deg,#1e3a8a,#3b82f6);}
-        .notify-btn-ok:hover  {transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.18);}
-        .notify-btn-cancel { padding:.6rem 1.5rem; border-radius:10px; border:2px solid #e2e8f0; background:white; color:#64748b; font-weight:600; font-size:.95rem; cursor:pointer; transition:all .25s; }
-        .notify-btn-cancel:hover { background:#f1f5f9; border-color:#cbd5e1; }
-
-        @media(max-width:992px){.sidebar{transform:translateX(-100%);}.sidebar.active{transform:translateX(0);}.top-navbar{left:0!important;}.main-content{margin-left:0!important;padding:1rem;}.scroll-hint{display:flex;}}
-        @media(max-width:768px){.page-header{padding:1.25rem;}.stats-row>[class*="col-"]{flex:0 0 50%;max-width:50%;}.stat-card{display:flex;flex-direction:row;align-items:center;gap:1rem;padding:1rem 1.1rem;}.stat-icon{margin-bottom:0;width:48px;height:48px;font-size:1.25rem;border-radius:12px;}}
-        @media(max-width:576px){:root{--navbar-h:60px;}.top-navbar{height:60px;padding:0 1rem;}.main-content{padding:0.75rem;}.page-header{padding:1rem;border-radius:14px;margin-bottom:1rem;}.stats-row>[class*="col-"]{flex:0 0 50%;max-width:50%;}.stat-card{gap:.65rem;padding:.85rem .9rem;border-radius:12px;}.stat-card h3{font-size:1.5rem;}.stat-icon{width:42px;height:42px;font-size:1.25rem;border-radius:10px;}.filter-section{padding:.875rem;border-radius:12px;}.filter-section [class*="col-"]{flex:0 0 100%;max-width:100%;}.table-card{border-radius:14px;}.table thead th{padding:.75rem .6rem;}.table tbody td{padding:.75rem .6rem;}.pagination-wrap{flex-direction:column;align-items:flex-start!important;gap:.5rem!important;}.modal-dialog{margin:.4rem;max-width:calc(100vw - .8rem);}.modal-body{padding:1rem;}.modal-footer{padding:.75rem 1rem;}.notify-footer{flex-direction:column-reverse;}.notify-btn-ok,.notify-btn-cancel{width:100%;}}
-    </style>
+@media(max-width:900px){
+  .sb{transform:translateX(-105%);visibility:hidden;transition:transform .3s,visibility 0s .3s;box-shadow:none;z-index:200;width:min(var(--sb),82vw)}
+  .sb.open{transform:none;visibility:visible;transition:transform .3s,visibility 0s;box-shadow:8px 0 40px rgba(0,0,0,.4)}
+  .top,main{margin-left:0}
+  .top{padding:12px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));padding-top:calc(12px + env(safe-area-inset-top,0px))}
+  main{padding:16px max(16px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left))}
+  .menu-btn{display:grid}.chip span{display:none}.chip{padding:9px}
+  .stack{gap:16px}
+  .tabs{display:flex;position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:8px;z-index:150;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;border-radius:15px;color:var(--mut);font-size:10.5px;font-weight:600;position:relative}
+  .tabs a.on{background:rgba(47,107,255,.14);color:var(--brand)}.tabs a i{font-size:16px}
+  .tabs .tab-badge{position:absolute;top:3px;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:9px;font-weight:700;border-radius:20px;padding:0 5px;line-height:15px}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:190}.scrim.show{display:block}
+}
+@media(max-width:700px){.chip{display:none}.card{padding:18px}}
+@media(max-width:600px){
+  .ib{width:38px;height:38px}.top{gap:10px}.top h1{font-size:16px}.top p{display:none}
+  .hero{padding:22px 20px;border-radius:22px}
+  .tcard{padding:14px 10px}
+  .tcard .ch,.tcard .filters{padding:0 4px}
+  .ch{flex-direction:column;align-items:stretch;gap:12px}
+  .ch .btn{width:100%}
+  .filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .filters .sw{grid-column:1/-1}
+  .modal{align-items:flex-end;padding:0}
+  .sheet,.sheet.lg{max-width:none;border-radius:24px 24px 0 0;max-height:90dvh}
+  .sh-body{padding:18px}
+  .sh-foot{padding:0 18px calc(18px + env(safe-area-inset-bottom,0px));flex-direction:column-reverse}
+  .sh-foot .btn{width:100%}
+  .nsheet{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
+  .nfoot{flex-direction:column-reverse}
+}
+@media(max-width:420px){
+  .hs{grid-template-columns:1fr}
+  .filters{grid-template-columns:1fr}
+  .vr-meta{grid-template-columns:1fr}
+}
+@media(max-width:340px){.tabs{left:8px;right:8px}.tabs a{font-size:9.5px}.tabs a i{font-size:15px}}
+@media print{.sb,.top,.tabs,.filters,.modal{display:none!important}main{margin:0;padding:0}}
+</style>
 </head>
 <body>
+<%
+  const _P = (typeof stats !== 'undefined' && stats && stats.pending) ? stats.pending : {};
+  const _adm = (typeof admin !== 'undefined' && admin) ? admin : {};
+  const roleName = (_adm.role && _adm.role.name) ? _adm.role.name : 'Super Admin';
+  const initials = ((_adm.firstName || 'A').charAt(0) + (_adm.lastName || '').charAt(0)).toUpperCase();
+%>
 
-    <!-- ════════════════════════ SIDEBAR ════════════════════════ -->
-    <div class="sidebar" id="sidebar">
-        <div class="sidebar-header">
-            <div class="logo-row">
-                <div class="logo-box">C</div>
-                <div>
-                    <div class="sidebar-brand">Club De Stars<small>Admin Panel</small></div>
-                </div>
-            </div>
-            <div class="role-pill"><i class="fas fa-shield-alt" style="font-size:.65rem;"></i>&nbsp;Super Admin</div>
-        </div>
+<div class="scrim" id="sbOverlay" onclick="closeSidebar()"></div>
 
-        <div class="sidebar-nav">
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-home" style="font-size:.6rem;"></i>Main</div>
-            <a href="/admin/dashboard"><i class="fas fa-chart-pie"></i>Overview</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-users" style="font-size:.6rem;"></i>Members</div>
-            <a href="/admin/manage-members"><i class="fas fa-users"></i>Manage Members</a>
-            <a href="/admin/kiddies-accounts"><i class="fas fa-baby"></i>Kiddies Accounts</a>
-            <a href="/admin/manage/memberType"><i class="fas fa-id-card"></i>Membership Types</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-exchange-alt" style="font-size:.6rem;"></i>Transactions</div>
-            <a href="/admin/manage-payment"><i class="fas fa-credit-card"></i>Payments</a>
-            <a href="/admin/transaction-approvals"><i class="fas fa-tasks"></i>Approvals<span id="sidebarPendingBadge" class="nav-badge" style="display:none;">0</span></a>
-            <a href="/admin/manage-deposit"><i class="fas fa-coins"></i>Deposits</a>
-            <a href="/admin/kiddies-deposits"><i class="fas fa-piggy-bank"></i>Kiddies Deposits</a>
-            <a href="/admin/manage-withdrawals"><i class="fas fa-money-check-alt"></i>Withdrawals</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-hand-holding-usd" style="font-size:.6rem;"></i>Loans</div>
-            <a href="/admin/manage-loan"><i class="fas fa-hand-holding-usd"></i>Loan Management</a>
-            <a href="/admin/loan-payments"><i class="fas fa-file-invoice-dollar"></i>Loan Payments</a>
-            <a href="/admin/loan/settings"><i class="fas fa-cogs"></i>Loan Settings</a>
-            <a href="/admin/external-loans"><i class="fas fa-building"></i>External Loans</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-landmark" style="font-size:.6rem;"></i>Finance</div>
-            <a href="/admin/finance"><i class="fas fa-landmark"></i>Company Finance</a>
-            <a href="/admin/operating-earnings"><i class="fas fa-chart-line"></i>Operating Earnings</a>
-            <a href="/admin/manage-extra-charges"><i class="fas fa-chart-bar"></i>Company Revenue</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-bullhorn" style="font-size:.6rem;"></i>Engagement</div>
-            <a href="/admin/manage-polls" class="active"><i class="fas fa-poll"></i>Manage Polls</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-cog" style="font-size:.6rem;"></i>System</div>
-                            <a href="/admin/approvals"><i class="fas fa-user-check"></i>Approval Requests<span id="sidebarPendingBadge" class="nav-badge" style="display:none;">0</span></a>
-            <a href="/manage-subscriptions"><i class="fas fa-cube"></i>Manage Subscriptions</a>
-            <a href="/manage-roles"><i class="fas fa-user-shield"></i>Roles &amp; Permissions</a>
-            <a href="/admin/settings"><i class="fas fa-cog"></i>Settings</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-file-alt" style="font-size:.6rem;"></i>Reporting</div>
-            <a href="/admin/reports"><i class="fas fa-file-alt"></i>Reports</a>
-            <a href="/admin/logs"><i class="fas fa-history"></i>Admin Logs</a>
-        </div>
+<!-- ════ SIDEBAR ════ -->
+<aside class="sb" id="sidebar">
+  <div class="brand">
+    <div class="logo">
+      <img src="/media/assets/logo/log.png" alt="Logo"
+           onerror="this.style.display='none';this.parentNode.innerHTML='<i class=&quot;fa-solid fa-star&quot;></i>'">
     </div>
+    <div><b>Club De Stars</b><small>Admin Panel</small></div>
+  </div>
+  <div class="who">
+    <div class="av"><%= initials %></div>
+    <div><b><%= _adm.firstName || 'Admin' %> <%= _adm.lastName || '' %></b><small><i class="fa-solid fa-shield-halved"></i> <%= roleName %></small></div>
+  </div>
+  <nav class="nav">
+    <h6>Main</h6>
+    <a href="/admin/dashboard"><i class="fa-solid fa-chart-pie"></i>Overview</a>
+    <a href="/admin/transaction-approvals"><i class="fa-solid fa-list-check"></i>Approvals<span class="pill" id="sbTxBadge" <%= _P.approvals > 0 ? '' : 'hidden' %>><%= _P.approvals || 0 %></span></a>
 
-        <a href="/cds-cooperative/dashboard" class="nav-back"><i class="fas fa-arrow-left"></i>Back to Dashboard</a>
+    <h6>Members</h6>
+    <a href="/admin/manage-members"><i class="fa-solid fa-users"></i>Manage Members</a>
+    <a href="/admin/kiddies-accounts"><i class="fa-solid fa-baby"></i>Kiddies Accounts</a>
+    <a href="/admin/manage/memberType"><i class="fa-solid fa-id-card"></i>Membership Types</a>
+    <a href="/admin/approvals"><i class="fa-solid fa-user-check"></i>Approval Requests<span class="pill" id="sbApprovalBadge" hidden>0</span></a>
+
+    <h6>Money In &amp; Out</h6>
+    <a href="/admin/manage-payment"><i class="fa-solid fa-credit-card"></i>Payments</a>
+    <a href="/admin/manage-deposit"><i class="fa-solid fa-coins"></i>Deposits<% if (_P.deposits > 0) { %><span class="pill"><%= _P.deposits %></span><% } %></a>
+    <a href="/admin/kiddies-deposits"><i class="fa-solid fa-piggy-bank"></i>Kiddies Deposits</a>
+    <a href="/admin/manage-withdrawals"><i class="fa-solid fa-money-check-dollar"></i>Withdrawals<% if (_P.withdrawals > 0) { %><span class="pill"><%= _P.withdrawals %></span><% } %></a>
+
+    <h6>Loans</h6>
+    <a href="/admin/manage-loan"><i class="fa-solid fa-hand-holding-dollar"></i>Loan Management</a>
+    <a href="/admin/loan-payments"><i class="fa-solid fa-file-invoice-dollar"></i>Loan Payments<% if (_P.loanPayments > 0) { %><span class="pill"><%= _P.loanPayments %></span><% } %></a>
+    <a href="/admin/external-loans"><i class="fa-solid fa-building"></i>External Loans</a>
+    <a href="/admin/loan/settings"><i class="fa-solid fa-sliders"></i>Loan Settings</a>
+
+    <h6>Finance</h6>
+    <a href="/admin/finance"><i class="fa-solid fa-landmark"></i>Company Finance</a>
+    <a href="/admin/operating-earnings"><i class="fa-solid fa-chart-line"></i>Operating Earnings</a>
+    <a href="/admin/manage-extra-charges"><i class="fa-solid fa-chart-column"></i>Company Revenue</a>
+
+    <h6>Engagement</h6>
+    <a class="on" href="/admin/manage-polls"><i class="fa-solid fa-square-poll-vertical"></i>Manage Polls</a>
+
+    <h6>System</h6>
+    <a href="/manage-subscriptions"><i class="fa-solid fa-cube"></i>Subscriptions</a>
+    <a href="/manage-roles"><i class="fa-solid fa-user-shield"></i>Roles &amp; Permissions</a>
+    <a href="/admin/settings"><i class="fa-solid fa-gear"></i>Settings</a>
+
+    <h6>Reporting</h6>
+    <a href="/admin/reports"><i class="fa-solid fa-file-lines"></i>Reports</a>
+    <a href="/admin/logs"><i class="fa-solid fa-clock-rotate-left"></i>Admin Logs</a>
+  </nav>
+  <div class="sb-foot nav" style="flex:none">
+    <a href="/cds-cooperative/dashboard"><i class="fa-solid fa-arrow-left"></i>Member Dashboard</a>
+    <a href="/logout" style="color:var(--red)"><i class="fa-solid fa-arrow-right-from-bracket"></i>Sign Out</a>
+  </div>
+  <div class="sb-powered">Powered by <strong>JESZ LIMITED</strong></div>
+</aside>
+
+<!-- ════ TOP BAR ════ -->
+<header class="top">
+  <button class="ib menu-btn hamburger" onclick="toggleSidebar()" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+  <div class="grow">
+    <h1>Poll Management</h1>
+    <p>Raise concerns for members to vote on</p>
+  </div>
+  <span class="chip"><i class="fa-solid fa-shield-halved"></i><span><%= roleName %></span></span>
+  <button class="ib" onclick="location.reload()" aria-label="Refresh"><i class="fa-solid fa-rotate"></i></button>
+  <button class="ib" onclick="toggleTheme()" aria-label="Theme"><i class="fa-solid fa-circle-half-stroke"></i></button>
+</header>
+
+<!-- ════ MAIN ════ -->
+<main>
+  <div class="stack">
+
+    <!-- Hero -->
+    <section class="hero">
+      <div class="greet"><i class="fa-regular fa-calendar"></i><span id="headerDate"></span></div>
+      <div class="hl"><i class="fa-solid fa-check-to-slot"></i>Votes Cast</div>
+      <div class="amt" id="statVotes">0</div>
+      <span class="gain"><i class="fa-solid fa-bullhorn"></i><span id="gainText">0 active polls</span></span>
+      <div class="hs">
+        <div><small>Total Polls</small><b id="statTotal">0</b></div>
+        <div><small>Active</small><b id="statActive">0</b></div>
+        <div><small>Closed</small><b id="statClosed">0</b></div>
+      </div>
+    </section>
+
+    <!-- Polls table -->
+    <section class="card tcard">
+      <div class="ch">
+        <h3><i class="fa-solid fa-square-poll-vertical"></i>All Polls</h3>
+        <button class="btn btn-p" onclick="openCreatePollModal()"><i class="fa-solid fa-plus"></i>Create New Poll</button>
+      </div>
+
+      <div class="filters">
+        <div class="sw"><i class="fa-solid fa-magnifying-glass"></i><input type="search" class="fi" id="searchInput" placeholder="Search by title or description…" autocomplete="off"></div>
+        <select class="fi" id="statusFilter" aria-label="Status">
+          <option value="">All Status</option>
+          <option value="active">Active</option>
+          <option value="closed">Closed</option>
+        </select>
+        <button class="btn btn-o" onclick="resetFilters()"><i class="fa-solid fa-rotate-left"></i>Reset</button>
+      </div>
+
+      <div class="tbl-wrap">
+        <table class="rtable">
+          <thead>
+            <tr><th>Poll</th><th class="dk">Status</th><th class="c-v">Votes</th><th class="dk">Closes</th><th class="dk">Created</th><th class="c-x">Actions</th></tr>
+          </thead>
+          <tbody id="pollsTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="powered-by" style="max-width:1100px"><i class="fa-solid fa-bolt" style="color:var(--gold);margin-right:5px"></i>Powered by <strong>JESZ LIMITED</strong></div>
+</main>
+
+<!-- ════ CREATE POLL MODAL ════ -->
+<div class="modal" id="createPollModal" onclick="if(event.target===this)closeModal('createPollModal')">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sh-head">
+      <h4><i class="fa-solid fa-plus"></i>Create New Poll</h4>
+      <button onclick="closeModal('createPollModal')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
     </div>
-
-    <div class="top-navbar">
-        <i class="fas fa-bars d-lg-none me-3" style="cursor:pointer;color:var(--primary);font-size:1.5rem;" onclick="toggleSidebar()"></i>
-        <div class="flex-grow-1 d-none d-lg-block">
-            <h5 class="mb-0 fw-bold" style="color:var(--primary)">Poll Management</h5>
-            <small class="text-muted">Raise concerns for members to vote on</small>
+    <div class="sh-body">
+      <form id="createPollForm" onsubmit="return false" style="display:flex;flex-direction:column;gap:16px">
+        <div class="fg">
+          <label for="poll_title">Poll Title <span class="req">*</span></label>
+          <input type="text" id="poll_title" class="fi" placeholder="e.g. Should we increase the loan interest rate?" maxlength="150" required>
         </div>
-        <div class="d-lg-none"><span class="fw-bold" style="color:var(--primary);font-size:.95rem;">Club De Stars Admin</span></div>
+        <div class="fg">
+          <label for="poll_description">Description / Concern <span class="req">*</span></label>
+          <textarea id="poll_description" class="fi" rows="4" maxlength="2000" placeholder="Explain the concern members are voting on…" required></textarea>
+        </div>
+        <div class="fg">
+          <label for="poll_closesAt">Closing Date <em>(optional — blank keeps it open until closed manually)</em></label>
+          <input type="date" id="poll_closesAt" class="fi">
+        </div>
+      </form>
     </div>
-
-    <div id="sidebarOverlay" class="sidebar-overlay" onclick="closeSidebar()"></div>
-
-    <div class="main-content">
-        <div class="page-header">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-                <div>
-                    <h3 class="mb-1 fw-bold" style="color:var(--primary);"><i class="fas fa-poll me-2"></i>Poll Management</h3>
-                    <p class="text-muted mb-0">Raise a concern and let members vote to support or oppose it</p>
-                </div>
-                <button class="btn btn-primary" onclick="openCreatePollModal()"><i class="fas fa-plus me-2"></i><span class="d-none d-sm-inline">Create New </span>Poll</button>
-            </div>
-        </div>
-
-        <!-- Stats -->
-        <div class="row g-3 mb-4 stats-row">
-            <div class="col-lg-3 col-md-6 col-6"><div class="stat-card"><div class="stat-icon" style="background:linear-gradient(135deg,#3b82f6 0%,#2563eb 100%);color:white;"><i class="fas fa-poll"></i></div><div><p class="text-muted mb-1 fw-semibold" style="font-size:.82rem;">Total Polls</p><h3 class="mb-0 fw-bold" id="statTotal">0</h3></div></div></div>
-            <div class="col-lg-3 col-md-6 col-6"><div class="stat-card"><div class="stat-icon" style="background:linear-gradient(135deg,#10b981 0%,#059669 100%);color:white;"><i class="fas fa-bullhorn"></i></div><div><p class="text-muted mb-1 fw-semibold" style="font-size:.82rem;">Active</p><h3 class="mb-0 fw-bold text-success" id="statActive">0</h3></div></div></div>
-            <div class="col-lg-3 col-md-6 col-6"><div class="stat-card"><div class="stat-icon" style="background:linear-gradient(135deg,#6b7280 0%,#4b5563 100%);color:white;"><i class="fas fa-lock"></i></div><div><p class="text-muted mb-1 fw-semibold" style="font-size:.82rem;">Closed</p><h3 class="mb-0 fw-bold" id="statClosed">0</h3></div></div></div>
-            <div class="col-lg-3 col-md-6 col-6"><div class="stat-card"><div class="stat-icon" style="background:linear-gradient(135deg,#f59e0b 0%,#d97706 100%);color:white;"><i class="fas fa-vote-yea"></i></div><div><p class="text-muted mb-1 fw-semibold" style="font-size:.82rem;">Votes Cast</p><h3 class="mb-0 fw-bold" style="color:#d97706;" id="statVotes">0</h3></div></div></div>
-        </div>
-
-        <div class="filter-section">
-            <div class="row g-3 align-items-end">
-                <div class="col-lg-6 col-md-6">
-                    <label class="form-label">Search Polls</label>
-                    <div class="search-box"><i class="fas fa-search"></i><input type="text" class="form-control" id="searchInput" placeholder="Search by title or description..."></div>
-                </div>
-                <div class="col-lg-3 col-md-6">
-                    <label class="form-label">Status</label>
-                    <select class="form-select" id="statusFilter">
-                        <option value="">All Status</option>
-                        <option value="active">Active</option>
-                        <option value="closed">Closed</option>
-                    </select>
-                </div>
-                <div class="col-lg-3 col-md-6"><button class="btn btn-outline-primary w-100" onclick="resetFilters()" title="Reset"><i class="fas fa-redo me-2"></i>Reset</button></div>
-            </div>
-        </div>
-
-        <div class="table-card">
-            <div class="scroll-hint"><i class="fas fa-arrows-left-right"></i><span>Swipe left/right to see all columns</span></div>
-            <div class="table-responsive">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Poll</th><th>Status</th><th style="min-width:160px;">Votes</th><th>Closes</th><th>Created</th><th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="pollsTableBody"></tbody>
-                </table>
-            </div>
-        </div>
+    <div class="sh-foot">
+      <button class="btn btn-o" onclick="closeModal('createPollModal')">Cancel</button>
+      <button class="btn btn-p" id="publishBtn" onclick="submitCreatePoll()"><i class="fa-solid fa-paper-plane"></i>Publish Poll</button>
     </div>
+  </div>
+</div>
 
-    <div class="powered-by">Powered by <strong style="color:var(--primary);">JESZ LIMITED</strong></div>
-
-    <!-- NOTIFICATION MODAL -->
-    <div class="modal fade" id="notifyModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered" style="max-width:420px;">
-            <div class="modal-content border-0" style="border-radius:20px;overflow:hidden;">
-                <div class="modal-body p-4 text-center">
-                    <div class="notify-icon-wrap" id="notifyIcon"><i id="notifyIconClass" class="fas fa-check-circle"></i></div>
-                    <div class="notify-title" id="notifyTitle">Success</div>
-                    <div class="notify-message" id="notifyMessage"></div>
-                    <div class="notify-footer" id="notifyFooter"><button class="notify-btn-ok" id="notifyOkBtn" onclick="notifyClose()">OK</button></div>
-                </div>
-            </div>
-        </div>
+<!-- ════ VIEW RESULTS MODAL ════ -->
+<div class="modal" id="viewPollModal" onclick="if(event.target===this)closeModal('viewPollModal')">
+  <div class="sheet lg" role="dialog" aria-modal="true">
+    <div class="sh-head">
+      <h4><i class="fa-solid fa-chart-column"></i>Poll Results</h4>
+      <button onclick="closeModal('viewPollModal')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
     </div>
-
-    <!-- CREATE POLL MODAL -->
-    <div class="modal fade" id="createPollModal" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header"><h5 class="modal-title"><i class="fas fa-plus me-2"></i>Create New Poll</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
-                <div class="modal-body">
-                    <form id="createPollForm">
-                        <div class="mb-3">
-                            <label class="form-label">Poll Title <span class="text-danger">*</span></label>
-                            <input type="text" name="title" id="poll_title" class="form-control" placeholder="e.g. Should we increase the loan interest rate?" maxlength="150" required>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Description / Concern <span class="text-danger">*</span></label>
-                            <textarea name="description" id="poll_description" class="form-control" rows="4" maxlength="2000" placeholder="Explain the concern members are voting on..." required></textarea>
-                        </div>
-                        <div class="mb-1">
-                            <label class="form-label">Closing Date <span class="text-muted fw-normal" style="font-size:.78rem;">(optional — leave blank to keep open until manually closed)</span></label>
-                            <input type="date" name="closesAt" id="poll_closesAt" class="form-control">
-                        </div>
-                    </form>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-primary" onclick="submitCreatePoll()"><i class="fas fa-paper-plane me-2"></i>Publish Poll</button>
-                </div>
-            </div>
-        </div>
+    <div class="sh-body">
+      <div><div class="vr-title" id="view_poll_title"></div></div>
+      <div class="vr-desc" id="view_poll_description"></div>
+      <div><span id="view_poll_status_badge"></span></div>
+      <div class="vr-bar"><div class="vbar-s" id="view_poll_support_bar" style="width:0%;background:linear-gradient(90deg,#10b981,#059669)"></div><div id="view_poll_against_bar" style="width:0%;background:linear-gradient(90deg,#ef4444,#dc2626)"></div></div>
+      <div class="vr-row">
+        <span><strong style="color:var(--green)" id="view_poll_support_count">0</strong> Support (<span id="view_poll_support_pct">0</span>%)</span>
+        <span><strong style="color:var(--red)" id="view_poll_against_count">0</strong> Against (<span id="view_poll_against_pct">0</span>%)</span>
+      </div>
+      <div class="vr-meta">
+        <div><small>Total Votes</small><b id="view_poll_total">0</b></div>
+        <div><small>Closes</small><b id="view_poll_closes">—</b></div>
+        <div><small>Created</small><b id="view_poll_created">—</b></div>
+      </div>
     </div>
+    <div class="sh-foot"><button class="btn btn-o" onclick="closeModal('viewPollModal')">Close</button></div>
+  </div>
+</div>
 
-    <!-- VIEW RESULTS MODAL -->
-    <div class="modal fade" id="viewPollModal" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content">
-                <div class="modal-header"><h5 class="modal-title"><i class="fas fa-chart-bar me-2"></i>Poll Results</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
-                <div class="modal-body">
-                    <h5 class="fw-bold mb-1" id="view_poll_title"></h5>
-                    <p class="text-muted mb-3" id="view_poll_description"></p>
-                    <span class="badge mb-3" id="view_poll_status_badge"></span>
-                    <div class="vote-bar" style="height:16px;"><div class="vote-bar-support" id="view_poll_support_bar" style="width:0%"></div><div class="vote-bar-against" id="view_poll_against_bar" style="width:0%"></div></div>
-                    <div class="d-flex justify-content-between" style="font-size:.9rem;">
-                        <span><strong class="text-success" id="view_poll_support_count">0</strong> Support (<span id="view_poll_support_pct">0</span>%)</span>
-                        <span><strong class="text-danger" id="view_poll_against_count">0</strong> Against (<span id="view_poll_against_pct">0</span>%)</span>
-                    </div>
-                    <hr>
-                    <div class="d-flex justify-content-between text-muted" style="font-size:.85rem;">
-                        <span>Total Votes: <strong id="view_poll_total">0</strong></span>
-                        <span id="view_poll_closes"></span>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                </div>
-            </div>
-        </div>
-    </div>
+<!-- ════ NOTIFY / CONFIRM MODAL ════ -->
+<div class="modal" id="notifyModal">
+  <div class="sheet nsheet" role="alertdialog" aria-modal="true">
+    <div class="nicon c-blue" id="notifyIcon"><i id="notifyIconClass" class="fa-solid fa-circle-info"></i></div>
+    <div class="ntitle" id="notifyTitle">Notice</div>
+    <div class="nmsg" id="notifyMessage"></div>
+    <div class="nfoot" id="notifyFooter"><button class="btn btn-p" id="notifyOkBtn" onclick="notifyClose()">OK</button></div>
+  </div>
+</div>
 
-    <!-- CONFIRM CLOSE MODAL -->
-    <div class="modal fade" id="closeConfirmModal" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header" style="background:linear-gradient(135deg,#78350f 0%,#f59e0b 100%)!important;"><h5 class="modal-title text-white"><i class="fas fa-lock me-2"></i>Close Poll</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
-                <div class="modal-body text-center py-4">
-                    <div style="width:64px;height:64px;border-radius:50%;background:rgba(245,158,11,.12);display:flex;align-items:center;justify-content:center;font-size:1.8rem;color:#f59e0b;margin:0 auto 1rem;"><i class="fas fa-lock"></i></div>
-                    <p class="mb-1 fw-semibold">Close this poll to further voting?</p>
-                    <p class="text-muted small mb-0">Members will no longer be able to vote once it's closed. This cannot be undone.</p>
-                </div>
-                <div class="modal-footer justify-content-center gap-2"><button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-warning px-4 text-white" onclick="confirmClosePoll()"><i class="fas fa-lock me-1"></i>Close Poll</button></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- DELETE CONFIRM MODAL -->
-    <div class="modal fade" id="deleteConfirmModal" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header" style="background:linear-gradient(135deg,#7f1d1d 0%,#ef4444 100%)!important;"><h5 class="modal-title text-white"><i class="fas fa-exclamation-triangle me-2"></i>Confirm Delete</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
-                <div class="modal-body text-center py-4">
-                    <div style="width:64px;height:64px;border-radius:50%;background:rgba(239,68,68,.12);display:flex;align-items:center;justify-content:center;font-size:1.8rem;color:#ef4444;margin:0 auto 1rem;"><i class="fas fa-trash-alt"></i></div>
-                    <p class="mb-1 fw-semibold">Are you sure you want to delete this poll?</p>
-                    <p class="text-muted small mb-0">All votes recorded on this poll will be permanently deleted.</p>
-                </div>
-                <div class="modal-footer justify-content-center gap-2"><button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-danger px-4" onclick="confirmDeletePoll()"><i class="fas fa-trash me-1"></i>Delete Poll</button></div>
-            </div>
-        </div>
-    </div>
-
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
-    <script>
-    let _notifyResolve = null;
-    function showNotify({ type='info', title='', message='', confirmLabel='OK', cancelLabel=null } = {}) {
-        return new Promise(resolve => {
-            _notifyResolve = resolve;
-            const iconMap = { success:{icon:'fa-check-circle',label:title||'Success'}, error:{icon:'fa-times-circle',label:title||'Error'}, warning:{icon:'fa-exclamation-triangle',label:title||'Warning'}, info:{icon:'fa-info-circle',label:title||'Info'} };
-            const cfg = iconMap[type]||iconMap.info;
-            document.getElementById('notifyIcon').className      = `notify-icon-wrap ${type}`;
-            document.getElementById('notifyIconClass').className = `fas ${cfg.icon}`;
-            const t = document.getElementById('notifyTitle'); t.className = `notify-title ${type}`; t.textContent = cfg.label;
-            document.getElementById('notifyMessage').textContent = message;
-            const ok = document.getElementById('notifyOkBtn'); ok.className = `notify-btn-ok ${type}`; ok.textContent = confirmLabel;
-            const ex = document.getElementById('notifyCancelBtn'); if(ex) ex.remove();
-            if (cancelLabel) {
-                const cb = document.createElement('button'); cb.className='notify-btn-cancel'; cb.id='notifyCancelBtn'; cb.textContent=cancelLabel; cb.onclick=notifyCancel;
-                document.getElementById('notifyFooter').insertBefore(cb, ok);
-            }
-            new bootstrap.Modal(document.getElementById('notifyModal'),{backdrop:'static',keyboard:false}).show();
-        });
-    }
-    function notifyClose()  { bootstrap.Modal.getInstance(document.getElementById('notifyModal'))?.hide(); if(_notifyResolve){_notifyResolve(true);_notifyResolve=null;} }
-    function notifyCancel() { bootstrap.Modal.getInstance(document.getElementById('notifyModal'))?.hide(); if(_notifyResolve){_notifyResolve(false);_notifyResolve=null;} }
-
-    async function permFetch(url, options={}) {
-        const res = await fetch(url, { headers:{'X-Requested-With':'XMLHttpRequest','Content-Type':'application/json',...(options.headers||{})}, ...options });
-        if (res.status===401) { await showNotify({type:'error',title:'Session Expired',message:'Please login again.'}); window.location.href='/login'; return {ok:false}; }
-        if (res.status===403) { let d={}; try{d=await res.json();}catch(_){} await showNotify({type:'error',title:'Unauthorized',message:d.message||'You do not have permission to perform this action.'}); return {ok:false}; }
-        return {ok:true, data:await res.json(), status:res.status};
-    }
-
-    let polls = <%- JSON.stringify(polls || []) %>;
-    let currentPollId = null;
-    let _filtered = polls;
-
-    document.addEventListener('DOMContentLoaded', () => {
-        renderPolls();
-        attachFilterListeners();
-    });
-
-    function updateStats(list) {
-        document.getElementById('statTotal').textContent  = polls.length;
-        document.getElementById('statActive').textContent = polls.filter(p=>p.status==='active').length;
-        document.getElementById('statClosed').textContent = polls.filter(p=>p.status==='closed').length;
-        document.getElementById('statVotes').textContent  = polls.reduce((s,p)=>s+(p.totalVotes||0),0);
-    }
-
-    function renderPolls(list = polls) {
-        _filtered = list;
-        updateStats();
-        const tbody = document.getElementById('pollsTableBody');
-        tbody.innerHTML = '';
-        if (!list.length) {
-            tbody.innerHTML = `<tr><td colspan="6" class="text-center py-5"><i class="fas fa-poll fa-3x text-muted mb-3 d-block"></i><p class="text-muted">No polls found</p></td></tr>`;
-            return;
-        }
-        list.forEach(poll => {
-            const total = (poll.supportCount||0) + (poll.againstCount||0);
-            const supportPct = total > 0 ? Math.round((poll.supportCount/total)*100) : 0;
-            const againstPct = total > 0 ? 100 - supportPct : 0;
-            const isClosed = poll.status === 'closed';
-            const statusBadge = isClosed
-                ? '<span class="badge" style="background:#e5e7eb;color:#4b5563;">Closed</span>'
-                : '<span class="badge bg-success">Active</span>';
-            const closesLabel = poll.closesAt ? new Date(poll.closesAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '—';
-            const createdLabel = new Date(poll.createdAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-            const row = document.createElement('tr');
-            row.innerHTML = `
-                <td>
-                    <div class="fw-semibold" style="max-width:280px;">${poll.title}</div>
-                    <small class="text-muted d-block text-truncate" style="max-width:280px;">${poll.description}</small>
-                </td>
-                <td>${statusBadge}</td>
-                <td>
-                    <div class="vote-bar"><div class="vote-bar-support" style="width:${supportPct}%"></div><div class="vote-bar-against" style="width:${againstPct}%"></div></div>
-                    <div class="vote-counts-mini"><span><strong class="s">${poll.supportCount||0}</strong> Support</span><span><strong class="a">${poll.againstCount||0}</strong> Against</span></div>
-                </td>
-                <td>${closesLabel}</td>
-                <td>${createdLabel}</td>
-                <td>
-                    <div class="btn-group">
-                        <button class="action-btn btn btn-sm btn-primary" onclick="viewPoll('${poll.id}')" title="View Results"><i class="fas fa-chart-bar"></i></button>
-                        ${!isClosed ? `<button class="action-btn btn btn-sm btn-warning text-white" onclick="closePoll('${poll.id}')" title="Close Poll"><i class="fas fa-lock"></i></button>` : ''}
-                        <button class="action-btn btn btn-sm btn-danger" onclick="deletePoll('${poll.id}')" title="Delete"><i class="fas fa-trash"></i></button>
-                    </div>
-                </td>`;
-            tbody.appendChild(row);
-        });
-    }
-
-    function attachFilterListeners() {
-        ['searchInput','statusFilter'].forEach(id => {
-            const el = document.getElementById(id);
-            el.addEventListener('input', applyFilters);
-            el.addEventListener('change', applyFilters);
-        });
-    }
-    function applyFilters() {
-        let f = [...polls];
-        const s = document.getElementById('searchInput').value.toLowerCase();
-        if (s) f = f.filter(p => (p.title+p.description).toLowerCase().includes(s));
-        const st = document.getElementById('statusFilter').value;
-        if (st) f = f.filter(p => p.status === st);
-        renderPolls(f);
-    }
-    function resetFilters() {
-        document.getElementById('searchInput').value = '';
-        document.getElementById('statusFilter').value = '';
-        renderPolls(polls);
-    }
-
-    function openCreatePollModal() {
-        document.getElementById('createPollForm').reset();
-        new bootstrap.Modal(document.getElementById('createPollModal')).show();
-    }
-
-    async function submitCreatePoll() {
-        const form = document.getElementById('createPollForm');
-        if (!form.checkValidity()) { form.reportValidity(); return; }
-        const body = {
-            title: document.getElementById('poll_title').value.trim(),
-            description: document.getElementById('poll_description').value.trim(),
-            closesAt: document.getElementById('poll_closesAt').value || null,
-        };
-        const result = await permFetch('/admin/polls/create', { method:'POST', body: JSON.stringify(body) });
-        if (!result.ok) return;
-        if (result.data.status) {
-            bootstrap.Modal.getInstance(document.getElementById('createPollModal')).hide();
-            await showNotify({type:'success',title:'Poll Published',message:'The poll is now live for members to vote on.'});
-            location.reload();
-        } else {
-            await showNotify({type:'error',title:'Failed to Create Poll',message:result.data.message||'An error occurred.'});
-        }
-    }
-
-    function viewPoll(id) {
-        const poll = polls.find(p => p.id === id); if (!poll) return;
-        const total = (poll.supportCount||0) + (poll.againstCount||0);
-        const supportPct = total > 0 ? Math.round((poll.supportCount/total)*100) : 0;
-        const againstPct = total > 0 ? 100 - supportPct : 0;
-        document.getElementById('view_poll_title').textContent = poll.title;
-        document.getElementById('view_poll_description').textContent = poll.description;
-        const badge = document.getElementById('view_poll_status_badge');
-        badge.className = 'badge mb-3 ' + (poll.status==='closed' ? '' : 'bg-success');
-        if (poll.status==='closed') badge.style.cssText='background:#e5e7eb;color:#4b5563;'; else badge.style.cssText='';
-        badge.textContent = poll.status==='closed' ? 'Closed' : 'Active';
-        document.getElementById('view_poll_support_bar').style.width = supportPct+'%';
-        document.getElementById('view_poll_against_bar').style.width = againstPct+'%';
-        document.getElementById('view_poll_support_count').textContent = poll.supportCount||0;
-        document.getElementById('view_poll_against_count').textContent = poll.againstCount||0;
-        document.getElementById('view_poll_support_pct').textContent = supportPct;
-        document.getElementById('view_poll_against_pct').textContent = againstPct;
-        document.getElementById('view_poll_total').textContent = total;
-        document.getElementById('view_poll_closes').textContent = poll.closesAt ? 'Closes: '+new Date(poll.closesAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : 'No closing date set';
-        new bootstrap.Modal(document.getElementById('viewPollModal')).show();
-    }
-
-    function closePoll(id) { currentPollId = id; new bootstrap.Modal(document.getElementById('closeConfirmModal')).show(); }
-    async function confirmClosePoll() {
-        const modalEl = document.getElementById('closeConfirmModal');
-        const result = await permFetch(`/admin/polls/${currentPollId}/close`, { method:'POST' });
-        if (!result.ok) return;
-        if (result.data.status) {
-            const p = polls.find(p=>p.id===currentPollId); if (p) p.status = 'closed';
-            renderPolls(_filtered);
-            bootstrap.Modal.getInstance(modalEl).hide();
-            await showNotify({type:'success',title:'Poll Closed',message:'The poll has been closed to further voting.'});
-        } else {
-            await showNotify({type:'error',title:'Failed to Close Poll',message:result.data.message||'An error occurred.'});
-        }
-    }
-
-    function deletePoll(id) { currentPollId = id; new bootstrap.Modal(document.getElementById('deleteConfirmModal')).show(); }
-    async function confirmDeletePoll() {
-        const modalEl = document.getElementById('deleteConfirmModal');
-        const result = await permFetch(`/admin/polls/${currentPollId}/delete`, { method:'POST' });
-        if (!result.ok) return;
-        if (result.data.status) {
-            polls = polls.filter(p=>p.id!==currentPollId);
-            renderPolls(polls);
-            bootstrap.Modal.getInstance(modalEl).hide();
-            await showNotify({type:'success',title:'Poll Deleted',message:'The poll has been permanently deleted.'});
-        } else {
-            await showNotify({type:'error',title:'Failed to Delete Poll',message:result.data.message||'An error occurred.'});
-        }
-    }
-
-    function toggleSidebar() { if(window.innerWidth<=992){document.getElementById('sidebar').classList.toggle('active');document.getElementById('sidebarOverlay').classList.toggle('active');} }
-    function closeSidebar() { document.getElementById('sidebar').classList.remove('active'); document.getElementById('sidebarOverlay').classList.remove('active'); }
-
-    async function loadSidebarPendingCount() {
-        try {
-            const res=await fetch('/admin/pending-approvals-count'); const data=await res.json();
-            const badge=document.getElementById('sidebarPendingBadge'); if(!badge) return;
-            badge.style.display=data.count>0?'inline-block':'none'; if(data.count>0) badge.textContent=data.count;
-        } catch(err){ console.error('Sidebar count error:',err); }
-    }
-    document.addEventListener('DOMContentLoaded', loadSidebarPendingCount);
-    </script>
+<!-- ════ MOBILE TAB BAR ════ -->
+<nav class="tabs" aria-label="Quick navigation">
+  <a href="/admin/dashboard"><i class="fa-solid fa-chart-pie"></i>Overview</a>
+  <a href="/admin/transaction-approvals"><i class="fa-solid fa-list-check"></i>Approvals<% if (_P.approvals > 0) { %><span class="tab-badge"><%= _P.approvals %></span><% } %></a>
+  <a href="/admin/manage-members"><i class="fa-solid fa-users"></i>Members</a>
+  <a href="/admin/manage-loan"><i class="fa-solid fa-hand-holding-dollar"></i>Loans</a>
+  <a class="on" href="#" data-sb-toggle onclick="toggleSidebar();return false"><i class="fa-solid fa-ellipsis"></i>More</a>
+</nav>
 
 <script>
+(function(){
+  try{ const saved = localStorage.getItem('cds-theme'); if(saved) document.documentElement.setAttribute('data-theme', saved); }catch(e){}
+})();
+function toggleTheme(){
+  const r = document.documentElement;
+  const cur = r.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  r.setAttribute('data-theme', next);
+  try{ localStorage.setItem('cds-theme', next); }catch(e){}
+}
+function toggleSidebar(){
+  const open = document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sbOverlay').classList.toggle('show', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sbOverlay').classList.remove('show');
+  document.body.style.overflow = '';
+}
+document.addEventListener('click', function(e){
+  const sb = document.getElementById('sidebar');
+  if(window.innerWidth<=900 && sb.classList.contains('open') && !sb.contains(e.target) && !e.target.closest('.hamburger,[data-sb-toggle]')) closeSidebar();
+});
+(async function(){
+  try{
+    const data = await (await fetch('/admin/pending-approvals-count')).json();
+    const b = document.getElementById('sbApprovalBadge');
+    if(b && data.count > 0){ b.hidden = false; b.textContent = data.count; }
+  }catch(_){}
+})();
+
+/* ═══════════ MODALS ═══════════ */
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function lockScroll(){ document.body.style.overflow = document.querySelector('.modal.show') ? 'hidden' : ''; }
+function openModal(id){ document.getElementById(id).classList.add('show'); lockScroll(); }
+function closeModal(id){ document.getElementById(id).classList.remove('show'); lockScroll(); }
+document.addEventListener('keydown', e => {
+  if(e.key !== 'Escape') return;
+  ['viewPollModal','createPollModal'].forEach(id => { if(document.getElementById(id).classList.contains('show')) closeModal(id); });
+});
+
+let _notifyResolve = null;
+function showNotify({ type='info', title='', message='', confirmLabel='OK', cancelLabel=null } = {}){
+  return new Promise(resolve => {
+    _notifyResolve = resolve;
+    const map = {
+      success:{icon:'fa-circle-check', cls:'c-green', btn:'btn-p', label:'Success'},
+      error:  {icon:'fa-circle-xmark', cls:'c-red',   btn:'btn-d', label:'Error'},
+      warning:{icon:'fa-triangle-exclamation', cls:'c-amber', btn:'btn-w', label:'Warning'},
+      info:   {icon:'fa-circle-info',  cls:'c-blue',  btn:'btn-p', label:'Info'}
+    };
+    const cfg = map[type] || map.info;
+    document.getElementById('notifyIcon').className = 'nicon ' + cfg.cls;
+    document.getElementById('notifyIconClass').className = 'fa-solid ' + cfg.icon;
+    document.getElementById('notifyTitle').textContent = title || cfg.label;
+    document.getElementById('notifyMessage').textContent = message;
+    const foot = document.getElementById('notifyFooter');
+    foot.innerHTML = '';
+    if(cancelLabel){
+      const cb = document.createElement('button');
+      cb.className = 'btn btn-o'; cb.textContent = cancelLabel; cb.onclick = notifyCancel;
+      foot.appendChild(cb);
+    }
+    const ok = document.createElement('button');
+    ok.className = 'btn ' + cfg.btn; ok.id = 'notifyOkBtn'; ok.textContent = confirmLabel; ok.onclick = notifyClose;
+    foot.appendChild(ok);
+    openModal('notifyModal');
+  });
+}
+function notifyClose(){ closeModal('notifyModal'); if(_notifyResolve){ _notifyResolve(true); _notifyResolve = null; } }
+function notifyCancel(){ closeModal('notifyModal'); if(_notifyResolve){ _notifyResolve(false); _notifyResolve = null; } }
+
+async function permFetch(url, options = {}){
+  const res = await fetch(url, {
+    ...options,
+    headers: { 'X-Requested-With':'XMLHttpRequest', 'Content-Type':'application/json', ...(options.headers || {}) }
+  });
+  if(res.status === 401){ await showNotify({type:'error', title:'Session Expired', message:'Please login again.'}); window.location.href = '/login'; return {ok:false}; }
+  if(res.status === 403){ let d = {}; try{ d = await res.json(); }catch(_){} await showNotify({type:'error', title:'Unauthorized', message:d.message || 'You do not have permission to perform this action.'}); return {ok:false}; }
+  let data = {}; try{ data = await res.json(); }catch(_){}
+  return { ok:true, data, status:res.status };
+}
+
+/* ═══════════ POLLS ═══════════ */
+let polls = <%- JSON.stringify(polls || []).replace(/</g,'\\u003c') %>;
+let _filtered = polls;
+
+const fmtDate = d => d ? new Date(d).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}) : '—';
+const statusTag = closed => closed
+  ? '<span class="tag mut"><i class="fa-solid fa-lock"></i>Closed</span>'
+  : '<span class="tag grn"><i class="fa-solid fa-circle-check"></i>Active</span>';
+const split = p => {
+  const s = p.supportCount || 0, a = p.againstCount || 0, t = s + a;
+  const sp = t > 0 ? Math.round((s / t) * 100) : 0;
+  return { s, a, t, sp, ap: t > 0 ? 100 - sp : 0 };
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('headerDate').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  renderPolls();
+  ['searchInput','statusFilter'].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener('input', applyFilters);
+    el.addEventListener('change', applyFilters);
+  });
+});
+
+function updateStats(){
+  const active = polls.filter(p => p.status === 'active').length;
+  document.getElementById('statTotal').textContent  = polls.length;
+  document.getElementById('statActive').textContent = active;
+  document.getElementById('statClosed').textContent = polls.filter(p => p.status === 'closed').length;
+  document.getElementById('statVotes').textContent  = polls.reduce((s,p) => s + (p.totalVotes || ((p.supportCount||0) + (p.againstCount||0))), 0).toLocaleString();
+  document.getElementById('gainText').textContent   = active + ' active poll' + (active === 1 ? '' : 's');
+}
+
+function renderPolls(list = polls){
+  _filtered = list;
+  updateStats();
+  const tbody = document.getElementById('pollsTableBody');
+  if(!list.length){
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center"><div class="empty"><i class="fa-solid fa-square-poll-vertical"></i>No polls found</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map(p => {
+    const v = split(p), closed = p.status === 'closed';
+    const closesDesk = p.closesAt ? fmtDate(p.closesAt) : '—';
+    const closesMob  = p.closesAt ? 'Closes ' + fmtDate(p.closesAt) : 'No closing date';
+    const id = esc(p.id);
+    return `
+    <tr>
+      <td class="m"><div>
+        <b class="pt">${esc(p.title)}</b>
+        <small class="pd">${esc(p.description)}</small>
+        <div class="mo mx">${statusTag(closed)}<span class="d">${closesMob}</span></div>
+      </div></td>
+      <td class="dk">${statusTag(closed)}</td>
+      <td class="c-v">
+        <div class="vbar"><div class="s" style="width:${v.sp}%"></div><div class="a" style="width:${v.ap}%"></div></div>
+        <div class="vcount"><span><strong class="s">${v.s}</strong> Support</span><span><strong class="a">${v.a}</strong> Against</span></div>
+      </td>
+      <td class="rd dk">${closesDesk}</td>
+      <td class="rd dk">${fmtDate(p.createdAt)}</td>
+      <td class="c-x"><div class="acts">
+        <button class="ibtn c-blue" data-act="view" data-id="${id}" title="View results" aria-label="View results"><i class="fa-solid fa-chart-column"></i></button>
+        ${closed ? '' : `<button class="ibtn c-amber" data-act="close" data-id="${id}" title="Close poll" aria-label="Close poll"><i class="fa-solid fa-lock"></i></button>`}
+        <button class="ibtn c-red" data-act="delete" data-id="${id}" title="Delete" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+document.getElementById('pollsTableBody').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if(!b) return;
+  const id = b.dataset.id;
+  if(b.dataset.act === 'view') viewPoll(id);
+  else if(b.dataset.act === 'close') closePoll(id);
+  else if(b.dataset.act === 'delete') deletePoll(id);
+});
+
+function applyFilters(){
+  let f = [...polls];
+  const s = document.getElementById('searchInput').value.trim().toLowerCase();
+  if(s) f = f.filter(p => ((p.title||'') + ' ' + (p.description||'')).toLowerCase().includes(s));
+  const st = document.getElementById('statusFilter').value;
+  if(st) f = f.filter(p => p.status === st);
+  renderPolls(f);
+}
+function resetFilters(){
+  document.getElementById('searchInput').value = '';
+  document.getElementById('statusFilter').value = '';
+  renderPolls(polls);
+}
+
+function openCreatePollModal(){
+  document.getElementById('createPollForm').reset();
+  openModal('createPollModal');
+}
+
+async function submitCreatePoll(){
+  const form = document.getElementById('createPollForm');
+  if(!form.checkValidity()){ form.reportValidity(); return; }
+  const btn = document.getElementById('publishBtn');
+  btn.disabled = true;
+  try{
+    const body = {
+      title: document.getElementById('poll_title').value.trim(),
+      description: document.getElementById('poll_description').value.trim(),
+      closesAt: document.getElementById('poll_closesAt').value || null
+    };
+    const result = await permFetch('/admin/polls/create', { method:'POST', body: JSON.stringify(body) });
+    if(!result.ok) return;
+    if(result.data.status){
+      closeModal('createPollModal');
+      await showNotify({type:'success', title:'Poll Published', message:'The poll is now live for members to vote on.'});
+      location.reload();
+    } else {
+      await showNotify({type:'error', title:'Failed to Create Poll', message:result.data.message || 'An error occurred.'});
+    }
+  } finally { btn.disabled = false; }
+}
+
+function viewPoll(id){
+  const poll = polls.find(p => String(p.id) === String(id)); if(!poll) return;
+  const v = split(poll), closed = poll.status === 'closed';
+  document.getElementById('view_poll_title').textContent = poll.title;
+  document.getElementById('view_poll_description').textContent = poll.description;
+  document.getElementById('view_poll_status_badge').innerHTML = statusTag(closed);
+  document.getElementById('view_poll_support_bar').style.width = v.sp + '%';
+  document.getElementById('view_poll_against_bar').style.width = v.ap + '%';
+  document.getElementById('view_poll_support_count').textContent = v.s;
+  document.getElementById('view_poll_against_count').textContent = v.a;
+  document.getElementById('view_poll_support_pct').textContent = v.sp;
+  document.getElementById('view_poll_against_pct').textContent = v.ap;
+  document.getElementById('view_poll_total').textContent = v.t;
+  document.getElementById('view_poll_closes').textContent = poll.closesAt ? fmtDate(poll.closesAt) : 'No closing date';
+  document.getElementById('view_poll_created').textContent = fmtDate(poll.createdAt);
+  openModal('viewPollModal');
+}
+
+async function closePoll(id){
+  const ok = await showNotify({type:'warning', title:'Close Poll', message:'Close this poll to further voting?\nMembers will no longer be able to vote once it is closed. This cannot be undone.', confirmLabel:'Close Poll', cancelLabel:'Cancel'});
+  if(!ok) return;
+  const result = await permFetch(`/admin/polls/${encodeURIComponent(id)}/close`, { method:'POST' });
+  if(!result.ok) return;
+  if(result.data.status){
+    const p = polls.find(p => String(p.id) === String(id)); if(p) p.status = 'closed';
+    renderPolls(_filtered);
+    await showNotify({type:'success', title:'Poll Closed', message:'The poll has been closed to further voting.'});
+  } else {
+    await showNotify({type:'error', title:'Failed to Close Poll', message:result.data.message || 'An error occurred.'});
+  }
+}
+
+async function deletePoll(id){
+  const ok = await showNotify({type:'error', title:'Delete Poll', message:'Are you sure you want to delete this poll?\nAll votes recorded on it will be permanently deleted.', confirmLabel:'Delete Poll', cancelLabel:'Cancel'});
+  if(!ok) return;
+  const result = await permFetch(`/admin/polls/${encodeURIComponent(id)}/delete`, { method:'POST' });
+  if(!result.ok) return;
+  if(result.data.status){
+    polls = polls.filter(p => String(p.id) !== String(id));
+    applyFilters();
+    await showNotify({type:'success', title:'Poll Deleted', message:'The poll has been permanently deleted.'});
+  } else {
+    await showNotify({type:'error', title:'Failed to Delete Poll', message:result.data.message || 'An error occurred.'});
+  }
+}
+</script>
+
+<script>
+/* Inactivity auto-logout */
 (function () {
-    const TIMEOUT_MS  = 60 * 60 * 1000;
-    const WARNING_MS  = 20 * 1000;
-    const LOGOUT_URL  = '/logout';
-    const PING_URL    = '/api/ping';
-    let logoutTimer, warningTimer, warningEl;
-    function resetTimers() {
-        clearTimeout(logoutTimer); clearTimeout(warningTimer); hideWarning();
-        warningTimer = setTimeout(showWarning, TIMEOUT_MS - WARNING_MS);
-        logoutTimer  = setTimeout(() => { window.location.href = LOGOUT_URL; }, TIMEOUT_MS);
-    }
-    function showWarning() {
-        if (warningEl) return;
-        warningEl = document.createElement('div');
-        warningEl.id = 'inactivity-warning';
-        warningEl.innerHTML = `
-            <div style="position:fixed;bottom:24px;right:24px;z-index:99999;background:#1e3a8a;color:#fff;border-radius:14px;padding:16px 20px;max-width:300px;box-shadow:0 8px 32px rgba(0,0,0,.3);font-size:13px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
-                <strong style="display:block;margin-bottom:6px;">⏱ Session expiring</strong>
-                You'll be logged out in 1 minute due to inactivity.
-                <button onclick="stayLoggedIn()" style="display:block;margin-top:12px;width:100%;padding:8px;border:none;border-radius:8px;background:#fff;color:#1e3a8a;font-weight:700;cursor:pointer;font-size:13px;">Stay logged in</button>
-            </div>`;
-        document.body.appendChild(warningEl);
-    }
-    function hideWarning() { if (warningEl) { warningEl.remove(); warningEl = null; } }
-    window.stayLoggedIn = function () { fetch(PING_URL, { credentials: 'same-origin' }); resetTimers(); };
-    ['mousemove','keydown','mousedown','touchstart','scroll'].forEach(evt => { document.addEventListener(evt, resetTimers, { passive: true }); });
-    resetTimers();
+  const TIMEOUT_MS = 60 * 60 * 1000;
+  const WARNING_MS = 20 * 1000;
+  const LOGOUT_URL = '/logout';
+  const PING_URL   = '/api/ping';
+  let logoutTimer, warningTimer, warningEl;
+  function resetTimers(){
+    clearTimeout(logoutTimer); clearTimeout(warningTimer); hideWarning();
+    warningTimer = setTimeout(showWarning, TIMEOUT_MS - WARNING_MS);
+    logoutTimer  = setTimeout(() => { window.location.href = LOGOUT_URL; }, TIMEOUT_MS);
+  }
+  function showWarning(){
+    if(warningEl) return;
+    warningEl = document.createElement('div');
+    warningEl.innerHTML = `
+      <div style="position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));margin-left:auto;z-index:99999;background:#1d3a7a;color:#fff;border-radius:16px;padding:16px 18px;max-width:320px;box-shadow:0 12px 36px rgba(0,0,0,.35);font-size:13px;font-family:inherit;">
+        <strong style="display:block;margin-bottom:6px;">⏱ Session expiring</strong>
+        You'll be logged out in 20 seconds due to inactivity.
+        <button onclick="stayLoggedIn()" style="display:block;margin-top:12px;width:100%;padding:10px;border:none;border-radius:10px;background:#fff;color:#1d3a7a;font-weight:700;cursor:pointer;font-size:13px;">Stay logged in</button>
+      </div>`;
+    document.body.appendChild(warningEl);
+  }
+  function hideWarning(){ if(warningEl){ warningEl.remove(); warningEl = null; } }
+  window.stayLoggedIn = function(){ fetch(PING_URL, { credentials:'same-origin' }); resetTimers(); };
+  ['mousemove','keydown','mousedown','touchstart','scroll'].forEach(evt => document.addEventListener(evt, resetTimers, { passive:true }));
+  resetTimers();
 })();
 </script>
 </body>

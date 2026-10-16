@@ -80,6 +80,7 @@ const adminPaymentSchema = new mongoose.Schema(
       enum: ["cash", "bank-transfer", "pos", "online", "cheque"],
       required: true,
     },
+    fundingSource: { type: String, enum: ["account", "deposit", null], default: null },
 
     // Optional transaction reference
     reference: {

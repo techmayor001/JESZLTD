@@ -1,907 +1,862 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-    <title>Approval Requests | Club De Stars Admin</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
-    <style>
-        :root {
-            --primary: #1e3a8a;
-            --primary-dark: #1e40af;
-            --primary-light: #3b82f6;
-            --secondary: #64748b;
-            --success: #10b981;
-            --danger: #ef4444;
-            --warning: #f59e0b;
-            --info: #06b6d4;
-            --sidebar-width: 280px;
-        }
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        html, body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
-            background: linear-gradient(135deg, #f8fafc 0%, #e0e7ff 100%);
-            min-height: 100vh;
-            overflow-x: hidden;
-            max-width: 100%;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Approval Requests | Club De Stars Admin</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f7;--card:#fff;--card2:#f5f7fb;--line:rgba(15,23,42,.08);--text:#0f172a;--text2:#334155;--mut:#64748b;
+  --brand:#2f6bff;--brand2:#6d4aff;--gold:#c8902a;--green:#0e9f6e;--red:#e04545;--amber:#d98a0b;--pink:#db2777;--cyan:#0891b2;
+  --hero:linear-gradient(135deg,#12264f 0%,#1d3a7a 55%,#3a2f9e 100%);--shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);
+  --sb:240px;--r:18px;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#080d1a;--card:#101830;--card2:#17213d;--line:rgba(255,255,255,.07);--text:#eef2ff;--text2:#c5cfe8;--mut:#8593b3;
+  --brand:#5b8dff;--brand2:#8b6bff;--gold:#e8b657;--green:#2dd4a0;--red:#ff6b6b;--amber:#f5b041;--pink:#f472b6;--cyan:#22d3ee;
+  --hero:linear-gradient(135deg,#14285a 0%,#1b3478 55%,#35298f 100%);--shadow:0 8px 28px rgba(0,0,0,.35);}}
+:root[data-theme="dark"]{
+  --bg:#080d1a;--card:#101830;--card2:#17213d;--line:rgba(255,255,255,.07);--text:#eef2ff;--text2:#c5cfe8;--mut:#8593b3;
+  --brand:#5b8dff;--brand2:#8b6bff;--gold:#e8b657;--green:#2dd4a0;--red:#ff6b6b;--amber:#f5b041;--pink:#f472b6;--cyan:#22d3ee;
+  --hero:linear-gradient(135deg,#14285a 0%,#1b3478 55%,#35298f 100%);--shadow:0 8px 28px rgba(0,0,0,.35);}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%;overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
+html,body{width:100%;max-width:100%;position:relative}
+main,.stack,.stack>*{min-width:0}
+@media (pointer:coarse){input,select,textarea{font-size:16px!important}}
+@supports (overflow:clip){html,body{overflow-x:clip}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;min-height:100vh;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
+a{text-decoration:none;color:inherit}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+img,svg{max-width:100%}
 
-        /* ══════════ SIDEBAR ══════════ */
-        .sidebar {
-            position: fixed; left: 0; top: 0; bottom: 0;
-            width: var(--sidebar-width);
-            background: linear-gradient(180deg, #0f2357 0%, #1e3a8a 40%, #1e40af 100%);
-            z-index: 1040; overflow-y: auto;
-            transition: transform .3s ease;
-            box-shadow: 4px 0 24px rgba(30,58,138,.25);
-            scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.15) transparent;
-        }
-        .sidebar::-webkit-scrollbar { width: 4px; }
-        .sidebar::-webkit-scrollbar-track { background: transparent; }
-        .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 4px; }
-        .sidebar-header {
-            padding: 1.4rem 1.25rem 1.1rem;
-            border-bottom: 1px solid rgba(255,255,255,.08);
-            background: rgba(0,0,0,.18); position: sticky; top: 0; z-index: 2;
-        }
-        .logo-row { display: flex; align-items: center; gap: 11px; margin-bottom: 10px; }
-        .logo-box {
-            width: 42px; height: 42px; background: white; border-radius: 10px;
-            display: flex; align-items: center; justify-content: center;
-            font-weight: 800; color: var(--primary); font-size: 1.3rem;
-            box-shadow: 0 4px 12px rgba(0,0,0,.25); flex-shrink: 0;
-        }
-        .sidebar-brand { font-size: .95rem; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: .05em; line-height: 1.2; }
-        .sidebar-brand small { font-size: .65rem; font-weight: 500; opacity: .55; display: block; letter-spacing: .08em; }
-        .role-pill {
-            display: inline-flex; align-items: center; gap: 7px;
-            padding: 4px 10px; background: rgba(239,68,68,.2);
-            border-radius: 20px; border: 1px solid rgba(239,68,68,.3);
-            font-weight: 700; font-size: .7rem; color: #fca5a5;
-        }
-        .nav-group { padding: .5rem 0; border-bottom: 1px solid rgba(255,255,255,.06); }
-        .nav-group:last-child { border-bottom: none; }
-        .nav-category {
-            display: flex; align-items: center; gap: 7px;
-            padding: .55rem 1.25rem .3rem; font-size: .62rem; font-weight: 800;
-            color: rgba(255,255,255,.38); text-transform: uppercase; letter-spacing: .1em; user-select: none;
-        }
-        .nav-category::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,.08); margin-left: 4px; }
-        .sidebar-nav a {
-            display: flex; align-items: center; gap: 11px;
-            padding: .62rem 1.25rem; color: rgba(255,255,255,.72);
-            text-decoration: none; font-weight: 500; font-size: .84rem;
-            border-left: 3px solid transparent; transition: all .18s;
-        }
-        .sidebar-nav a:hover  { background: rgba(255,255,255,.09); color: white; border-left-color: rgba(255,255,255,.4); }
-        .sidebar-nav a.active { background: rgba(255,255,255,.15); color: white; border-left-color: white; }
-        .sidebar-nav a i { width: 18px; font-size: .9rem; flex-shrink: 0; opacity: .8; text-align: center; }
-        .sidebar-nav a.active i { opacity: 1; }
-        .nav-badge {
-            margin-left: auto; font-size: .63rem; font-weight: 800;
-            padding: 2px 7px; border-radius: 10px;
-            background: rgba(239,68,68,.9); color: white; flex-shrink: 0; line-height: 1.4;
-        }
-        .nav-back {
-            display: flex; align-items: center; gap: 10px;
-            padding: .7rem 1.25rem .9rem; font-size: .8rem; font-weight: 600;
-            color: rgba(255,255,255,.42); text-decoration: none; transition: color .18s;
-            border-top: 1px solid rgba(255,255,255,.07); margin-top: .25rem;
-        }
-        .nav-back:hover { color: rgba(255,255,255,.7); }
-        .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 1035; }
-        .sidebar-overlay.active { display: block; }
+/* ═══ LOADER ═══ */
+#loader{position:fixed;inset:0;background:#05101e;z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;overflow:hidden;transition:opacity .5s}
+.ld-particles{position:absolute;inset:0;pointer-events:none}
+.ldp{position:absolute;width:2px;height:2px;border-radius:50%;background:#5cc8ff;opacity:0;animation:ldpDrift var(--dur) ease-in-out var(--delay) infinite}
+@keyframes ldpDrift{0%{transform:translate(0,0) scale(1);opacity:0}20%{opacity:.5}100%{transform:translate(var(--tx),var(--ty)) scale(0);opacity:0}}
+.ld-glow{position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(92,200,255,.06) 0%,transparent 70%);animation:ldGlowP 3s ease-in-out infinite;pointer-events:none}
+@keyframes ldGlowP{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.12);opacity:1}}
+.ld-center{display:flex;flex-direction:column;align-items:center;gap:16px;position:relative;z-index:2}
+.ld-ring-wrap{width:58px;height:58px;position:relative;opacity:0;animation:ldRingIn .55s cubic-bezier(.16,1,.3,1) .15s forwards}
+@keyframes ldRingIn{from{opacity:0;transform:scale(.45) rotate(-120deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+.ld-ring-svg{width:100%;height:100%}
+.ld-ring-bg{fill:none;stroke:#0c2236;stroke-width:3}
+.ld-ring-arc{fill:none;stroke:#5cc8ff;stroke-width:3;stroke-linecap:round;stroke-dasharray:127;stroke-dashoffset:127;animation:ldArcDraw .9s cubic-bezier(.4,0,.2,1) .65s forwards}
+@keyframes ldArcDraw{to{stroke-dashoffset:32}}
+.ld-ring-dot{fill:#5cc8ff;r:0;opacity:0;animation:ldDotPop .3s cubic-bezier(.34,1.56,.64,1) 1.5s forwards}
+@keyframes ldDotPop{to{r:3.5;opacity:1}}
+.ld-ring-orbit{fill:none;stroke:#0d2d45;stroke-width:1;stroke-dasharray:4 6;animation:ldOrbit 12s linear infinite;transform-origin:29px 29px}
+@keyframes ldOrbit{to{transform:rotate(360deg)}}
+.ld-ring-letter{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#5cc8ff;opacity:0;animation:ldLetterPop .35s cubic-bezier(.34,1.56,.64,1) 1.2s forwards}
+@keyframes ldLetterPop{from{opacity:0;transform:scale(1.6)}to{opacity:1;transform:scale(1)}}
+.ld-brand{display:flex;align-items:baseline;overflow:hidden;height:40px}
+.ld-word{display:flex}
+.ldl{font-size:28px;font-weight:700;letter-spacing:-.5px;display:inline-block;opacity:0;transform:translateY(36px);animation:ldlRise .45s cubic-bezier(.16,1,.3,1) var(--ld) forwards}
+.ldl.w{color:#fff}.ldl.a{color:#5cc8ff}
+@keyframes ldlRise{to{opacity:1;transform:translateY(0)}}
+.ld-word-gap{width:3px}
 
-        /* ══════════ TOPBAR ══════════ */
-        .top-navbar {
-            position: fixed; top: 0; left: var(--sidebar-width); right: 0; height: 70px;
-            background: rgba(255,255,255,.95); backdrop-filter: blur(10px);
-            box-shadow: 0 4px 15px rgba(30,58,138,.08); z-index: 1030;
-            display: flex; align-items: center; padding: 0 1.5rem;
-            border-bottom: 1px solid rgba(30,58,138,.1); transition: all .3s;
-        }
-        .main-content {
-            margin-left: var(--sidebar-width); margin-top: 70px;
-            padding: 1.5rem; min-height: calc(100vh - 70px);
-            transition: all .3s; overflow-x: hidden; min-width: 0;
-        }
+/* ═══ SIDEBAR ═══ */
+.sb{position:fixed;inset:0 auto 0 0;width:var(--sb);background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:20px 14px 14px;z-index:30;padding-top:calc(20px + env(safe-area-inset-top,0px))}
+.brand{display:flex;gap:11px;align-items:center;padding:0 8px 14px}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--gold),#f5d58a);display:grid;place-items:center;color:#2a1c00;font-size:16px;overflow:hidden;flex:none}
+.logo img{width:100%;height:100%;object-fit:cover}
+.brand b{display:block;font-size:14px;font-weight:700}.brand small{font-size:10px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase}
+.who{display:flex;gap:10px;align-items:center;background:var(--card2);border:1px solid var(--line);padding:10px;border-radius:14px;margin-bottom:6px}
+.av{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.who>div:last-child{min-width:0}
+.who b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{font-size:10px;font-weight:700;color:var(--red);letter-spacing:.06em;text-transform:uppercase}
+.nav{flex:1;overflow-y:auto;scrollbar-width:thin}
+.nav h6{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);padding:14px 10px 6px;font-weight:600}
+.nav a{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:11px;color:var(--mut);font-weight:500;font-size:13px;margin-bottom:2px}
+.nav a i{width:16px;text-align:center}
+.nav a:hover{background:var(--card2);color:var(--text)}
+.nav a.on{background:linear-gradient(90deg,rgba(47,107,255,.14),rgba(47,107,255,.03));color:var(--brand);font-weight:600}
+.pill{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;border-radius:20px;padding:1px 7px}
+.pill[hidden]{display:none}
+.sb-foot{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+.sb-powered{font-size:10.5px;color:var(--mut);padding:6px 12px 0}
+.sb-powered strong{color:var(--brand)}
 
-        /* ══════════ WELCOME CARD ══════════ */
-        .welcome-card {
-            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #3b82f6 100%);
-            color: white; border-radius: 20px; padding: 2rem; margin-bottom: 1.5rem;
-            box-shadow: 0 15px 40px rgba(30,58,138,.25);
-            position: relative;
-        }
-        .welcome-card::before {
-            content: ''; position: absolute; top: -50%; right: -20%;
-            width: 400px; height: 400px; background: rgba(255,255,255,.05); border-radius: 50%;
-            pointer-events: none;
-        }
-        .welcome-card h2 { font-size: clamp(1.1rem, 4vw, 1.6rem); word-break: break-word; }
+/* ═══ TOP BAR ═══ */
+.top{position:sticky;top:0;z-index:20;margin-left:var(--sb);display:flex;align-items:center;gap:12px;padding:14px 28px;padding-top:calc(14px + env(safe-area-inset-top,0px));background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top h1{font-size:18px;font-weight:700;letter-spacing:-.3px}.top p{font-size:12px;color:var(--mut)}
+.grow{flex:1;min-width:0}
+.top h1,.top p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:30px;font-size:12px;font-weight:600;background:rgba(14,159,110,.12);color:var(--green)}
+.ib{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--mut);position:relative;flex:none}
+.ib:hover{color:var(--text)}
+.menu-btn{display:none}
+.scrim{display:none}
 
-        /* ══════════ STAT CARDS ══════════ */
-        .stat-card {
-            background: white; border-radius: 16px; padding: 1.5rem;
-            box-shadow: 0 8px 20px rgba(30,58,138,.08); transition: transform .3s, box-shadow .3s;
-            height: 100%; border: 1px solid rgba(30,58,138,.05); min-width: 0;
-        }
-        .stat-card:hover { transform: translateY(-5px); box-shadow: 0 15px 35px rgba(30,58,138,.15); }
-        .stat-icon { width: 60px; height: 60px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; margin-bottom: 1rem; }
-        .stat-sub { font-size: .78rem; font-weight: 700; margin-top: .3rem; word-break: break-word; overflow-wrap: break-word; }
-        .stat-card h3 { font-size: clamp(1.05rem, 3.6vw, 1.5rem); word-break: break-word; overflow-wrap: break-word; line-height: 1.25; }
+/* ═══ MAIN ═══ */
+main{margin-left:var(--sb);padding:24px 28px 40px;max-width:1400px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;box-shadow:var(--shadow)}
+.stack{display:flex;flex-direction:column;gap:24px;max-width:1100px}
+.empty{text-align:center;padding:40px 14px;color:var(--mut);font-size:13px}
+.empty i{display:block;font-size:30px;opacity:.35;margin-bottom:12px}
 
-        /* ══════════ CARDS ══════════ */
-        .card { border: none; border-radius: 16px; box-shadow: 0 8px 20px rgba(30,58,138,.08); background: white; border: 1px solid rgba(30,58,138,.05); max-width: 100%; }
-        .card-header { background: linear-gradient(135deg, rgba(30,58,138,.03) 0%, rgba(59,130,246,.03) 100%); border-bottom: 2px solid rgba(30,58,138,.1); padding: 1.25rem; border-radius: 16px 16px 0 0 !important; }
+/* hero */
+.hero{background:var(--hero);color:#fff;border-radius:24px;padding:26px;position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(30,50,130,.35)}
+.hero:before{content:"";position:absolute;right:-70px;top:-70px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 70%)}
+.hero:after{content:"";position:absolute;left:-40px;bottom:-90px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(232,182,87,.18),transparent 70%)}
+.hero>*{position:relative;z-index:1;min-width:0}
+.hl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;display:flex;align-items:center;gap:8px}
+.hero h2{font-size:clamp(22px,5vw,28px);font-weight:800;letter-spacing:-.8px;margin:6px 0 6px}
+.hero p{font-size:13px;opacity:.78;max-width:56ch}
+.hero .dt-chip{display:inline-flex;align-items:center;gap:7px;margin-top:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16);padding:5px 12px;border-radius:30px;font-size:12px;font-weight:600}
 
-        /* ══════════ FILTER TABS ══════════ */
-        .filter-tabs { display: flex; gap: .5rem; margin-bottom: 1rem; flex-wrap: wrap; }
-        .filter-tab {
-            padding: .5rem 1rem; border-radius: 10px; border: 2px solid rgba(30,58,138,.1);
-            background: white; color: var(--primary); font-weight: 600; cursor: pointer;
-            transition: all .3s; font-size: .85rem; white-space: nowrap;
-        }
-        .filter-tab:hover { background: rgba(30,58,138,.05); }
-        .filter-tab.active { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); color: white; border-color: transparent; }
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border-radius:12px;font-weight:600;font-size:13px;transition:.2s;line-height:1.25;white-space:nowrap}
+.btn:hover{opacity:.9}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.btn-p{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
+.btn-o{background:var(--card2);border:1px solid var(--line);color:var(--text)}
+.btn-g{background:var(--green);color:#fff}
+.btn-d{background:var(--red);color:#fff}
+.btn-sm{padding:8px 14px;font-size:12px}
 
-        /* ══════════ TABLE ══════════ */
-        .table-responsive { -webkit-overflow-scrolling: touch; max-width: 100%; }
-        .table { font-size: .9rem; }
-        .table th { font-weight: 600; color: var(--primary); border-bottom: 2px solid rgba(30,58,138,.1); white-space: nowrap; }
-        .badge { padding: .4rem .8rem; border-radius: 8px; font-weight: 600; font-size: .75rem; }
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:4px;min-width:0}
+.kpi .ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:16px;margin-bottom:10px}
+.kpi small{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--mut)}
+.kpi b{font-size:clamp(19px,2.2vw,22px);font-weight:800;letter-spacing:-.6px;overflow-wrap:anywhere;line-height:1.2}
+.kpi .note{font-size:11px;color:var(--mut);margin-top:2px}
+.c-amber{background:rgba(217,138,11,.14);color:var(--amber)}.c-red{background:rgba(224,69,69,.13);color:var(--red)}
+.c-blue{background:rgba(47,107,255,.14);color:var(--brand)}.c-purple{background:rgba(109,74,255,.14);color:var(--brand2)}
+.c-green{background:rgba(14,159,110,.14);color:var(--green)}
 
-        /* ══════════ MODALS ══════════ */
-        .modal-content { border-radius: 16px; border: none; }
-        .modal-header { border-radius: 16px 16px 0 0; }
-        .approval-details-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
-        .detail-item { padding: 1rem; background: linear-gradient(135deg, rgba(30,58,138,.03) 0%, rgba(59,130,246,.03) 100%); border-radius: 10px; border: 1px solid rgba(30,58,138,.1); min-width: 0; }
-        .detail-label { font-size: .75rem; color: #6b7280; margin-bottom: .25rem; }
-        .detail-value { font-size: 1.05rem; font-weight: 700; color: var(--primary); word-break: break-word; overflow-wrap: break-word; }
-        .alert-info-custom    { background: linear-gradient(135deg,#dbeafe 0%,#bfdbfe 100%); border: 2px solid #3b82f6; border-radius: 12px; padding: 1rem; color: #1e40af; }
-        .alert-success-custom { background: linear-gradient(135deg,#d1fae5 0%,#a7f3d0 100%); border: 2px solid #10b981; border-radius: 12px; padding: 1rem; color: #065f46; }
-        .alert-danger-custom  { background: linear-gradient(135deg,#fee2e2 0%,#fecaca 100%); border: 2px solid #ef4444; border-radius: 12px; padding: 1rem; color: #991b1b; }
+/* toolbar */
+.bar{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
+.filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pb{padding:7px 14px;border-radius:30px;font-size:12px;font-weight:600;background:var(--card2);border:1px solid var(--line);color:var(--mut);white-space:nowrap;transition:.2s;display:inline-flex;align-items:center;gap:6px}
+.pb:hover{color:var(--brand);border-color:var(--brand)}
+.pb.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}
+.pb em{font-style:normal;font-size:11px;opacity:.8}
+.tools{display:flex;gap:10px;flex-wrap:wrap}
+.srch{position:relative;flex:1 1 220px;min-width:0}
+.srch i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:13px;pointer-events:none}
+.srch input{width:100%;padding:11px 14px 11px 38px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:13px;min-width:0}
+.srch input:focus,select.sel:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(47,107,255,.15)}
+select.sel{flex:0 1 190px;min-width:0;max-width:100%;padding:11px 14px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:13px;font-weight:600;cursor:pointer}
 
-        /* ══════════ STATUS ══════════ */
-        .g-pending  { background: rgba(245,158,11,.12); color: #b45309; border: 1px solid rgba(245,158,11,.3); }
-        .g-approved { background: rgba(16,185,129,.12); color: #059669; border: 1px solid rgba(16,185,129,.3); }
-        .g-rejected { background: rgba(239,68,68,.12);  color: #dc2626; border: 1px solid rgba(239,68,68,.3); }
+/* request cards */
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
+.rq{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0;transition:.2s}
+.rq:hover{border-color:var(--brand)}
+.rq.act{border-color:color-mix(in srgb,var(--amber) 55%,transparent)}
+.rq-top{display:flex;gap:12px;align-items:flex-start}
+.rq-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:15px;flex:none;background:rgba(47,107,255,.14);color:var(--brand)}
+.rq-top>div:nth-child(2){min-width:0;flex:1}
+.rq-type{font-weight:700;font-size:14px;overflow-wrap:anywhere}
+.rq-id{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;color:var(--mut);overflow-wrap:anywhere;margin-top:1px}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;white-space:nowrap;background:var(--card);color:var(--mut)}
+.tag.pending{background:rgba(217,138,11,.14);color:var(--amber)}
+.tag.approved{background:rgba(14,159,110,.13);color:var(--green)}
+.tag.rejected{background:rgba(224,69,69,.14);color:var(--red)}
+.rq-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rq-meta b{font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.rq-meta small{font-size:11.5px;color:var(--mut);overflow-wrap:anywhere}
+.apv{display:flex;gap:6px;flex-wrap:wrap}
+.apv .tag{font-size:10.5px;padding:3px 9px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.rq-foot{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:12px;flex-wrap:wrap}
+.rq-foot .when{font-size:11.5px;color:var(--mut);margin-right:auto;min-width:0}
+.rq-foot .btn{padding:8px 12px}
+.info-line{font-size:12px;color:var(--mut);text-align:center;padding-top:16px}
 
-        .approver-chip {
-            display: inline-flex; align-items: center; gap: 4px; font-size: .68rem; font-weight: 700;
-            padding: 2px 8px; border-radius: 8px; margin: 2px 3px 2px 0;
-        }
-        .needs-action-badge {
-            display: inline-flex; align-items: center; gap: 4px; font-size: .63rem; font-weight: 800;
-            padding: 2px 8px; border-radius: 8px; background: rgba(245,158,11,.15); color: #b45309;
-            text-transform: uppercase; letter-spacing: .04em; margin-left: 6px; vertical-align: middle;
-        }
+/* modals */
+.ov{position:fixed;inset:0;background:rgba(5,10,25,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:500;display:none;align-items:center;justify-content:center;padding:16px}
+.ov.show{display:flex}
+.ov.top-z{z-index:600}
+.md{background:var(--card);border:1px solid var(--line);border-radius:22px;width:100%;max-width:480px;max-height:calc(100dvh - 32px);overflow-y:auto;box-shadow:0 30px 80px rgba(0,0,0,.4);animation:mdIn .22s ease}
+.md.wide{max-width:640px}
+@keyframes mdIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.md-h{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:2}
+.md-h h3{font-size:16px;font-weight:700;flex:1;min-width:0;display:flex;align-items:center;gap:9px}
+.md-x{width:34px;height:34px;border-radius:10px;background:var(--card2);color:var(--mut);display:grid;place-items:center;flex:none}
+.md-b{padding:22px}
+.md-f{display:flex;gap:10px;justify-content:flex-end;padding:16px 22px;border-top:1px solid var(--line);background:var(--card);position:sticky;bottom:0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.md.msg{text-align:center;max-width:400px}
+.md.msg .md-b{padding:30px 24px 10px}
+.md.msg .md-f{justify-content:center;border:0;position:static;padding-top:14px}
+.mi{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-size:26px;margin:0 auto 16px}
+.mi.success{background:rgba(14,159,110,.14);color:var(--green)}
+.mi.danger{background:rgba(224,69,69,.13);color:var(--red)}
+.mi.info{background:rgba(47,107,255,.14);color:var(--brand)}
+.md.msg h4{font-size:17px;font-weight:700;margin-bottom:6px}
+.md.msg p{color:var(--mut);font-size:13.5px;overflow-wrap:anywhere}
+.res-box{margin-top:16px;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:left}
+.res-box small{display:block;font-size:11px;color:var(--mut);margin-bottom:2px}
+.res-box b{font-size:13.5px;overflow-wrap:anywhere}
 
-        .powered-by { position: fixed; bottom: 15px; right: 15px; background: white; padding: 10px 16px; border-radius: 25px; box-shadow: 0 4px 15px rgba(30,58,138,.15); font-size: .8rem; font-weight: 600; color: var(--primary); z-index: 1000; }
+.dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin-bottom:14px}
+.dg>div{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 13px;min-width:0}
+.dg small{display:block;font-size:11px;color:var(--mut);margin-bottom:2px}
+.dg b{font-size:13.5px;font-weight:700;overflow-wrap:anywhere}
+.dg b.neg{color:var(--red)}.dg b.warn{color:var(--amber)}
+.sub-h{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);font-weight:700;margin:18px 0 10px}
+.ap-row{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 13px;margin-bottom:8px}
+.ap-row b{font-size:13px;overflow-wrap:anywhere;min-width:0}
+.ap-row .r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ap-row small{color:var(--mut);font-size:11.5px}
+.note-box{background:rgba(47,107,255,.1);border:1px solid rgba(47,107,255,.25);color:var(--brand);border-radius:12px;padding:11px 14px;font-size:12.5px;margin-bottom:12px;overflow-wrap:anywhere}
+.note-box.grn{background:rgba(14,159,110,.1);border-color:rgba(14,159,110,.28);color:var(--green)}
+.note-box.red{background:rgba(224,69,69,.1);border-color:rgba(224,69,69,.28);color:var(--red)}
+.pv-head{display:flex;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;align-items:center}
 
-        /* ══════════ RESPONSIVE ══════════ */
-        @media (max-width: 992px) {
-            .sidebar { transform: translateX(-100%); }
-            .sidebar.active { transform: translateX(0); }
-            .top-navbar { left: 0; }
-            .main-content { margin-left: 0; padding: 1rem; }
-        }
+/* toast */
+.toast{position:fixed;right:20px;bottom:24px;z-index:99999;width:max-content;max-width:min(360px,calc(100vw - 32px));padding:12px 16px;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.25);display:flex;align-items:center;gap:11px;font-size:13px;font-weight:600;color:#fff;transform:translateY(20px);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+.toast.success{background:linear-gradient(135deg,#10b981,#059669)}
+.toast.danger{background:linear-gradient(135deg,#ef4444,#dc2626)}
+.toast.warning{background:linear-gradient(135deg,#f59e0b,#d97706)}
+.toast i{font-size:17px;flex:none}
+.toast span{overflow-wrap:anywhere}
 
-        @media (max-width: 768px) {
-            .approval-details-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; }
-            .detail-item { padding: .8rem; }
-            .detail-value { font-size: .95rem; }
-            .modal-header h5 { font-size: 1rem; }
-        }
+.powered-by{text-align:center;font-size:11.5px;color:var(--mut);padding:28px 0 4px}
+.powered-by strong{color:var(--brand);letter-spacing:.04em}
+.tabs{display:none}
 
-        @media (max-width: 576px) {
-            .top-navbar { height: 60px; padding: 0 1rem; left: 0; }
-            .main-content { margin-left: 0; margin-top: 60px; padding: .65rem; }
-
-            .welcome-card { padding: 1rem; border-radius: 14px; }
-            .welcome-card h2 { font-size: 1.05rem; }
-            .welcome-card p  { font-size: .8rem; }
-
-            .row.g-3.mb-4 > [class*="col-"] {
-                flex: 0 0 50% !important;
-                max-width: 50% !important;
-                padding: .3rem !important;
-            }
-            .stat-card { padding: .875rem .75rem; }
-            .stat-icon { width: 40px; height: 40px; font-size: 1.1rem; margin-bottom: .5rem; }
-            .stat-card h3 { font-size: 1.05rem; }
-            .stat-card p  { font-size: .7rem; }
-            .stat-sub     { font-size: .65rem; }
-
-            .filter-tabs {
-                flex-wrap: nowrap;
-                overflow-x: auto;
-                gap: .35rem;
-                padding-bottom: .35rem;
-                -webkit-overflow-scrolling: touch;
-                scrollbar-width: none;
-            }
-            .filter-tabs::-webkit-scrollbar { display: none; }
-            .filter-tab { flex-shrink: 0; font-size: .72rem; padding: .38rem .7rem; }
-
-            .table-responsive { overflow-x: auto; }
-            .table { font-size: .75rem; min-width: 600px; }
-
-            .card-header .d-flex { flex-wrap: wrap; }
-            .card-header input[type="search"] { max-width: 100% !important; width: 100%; }
-            .card-header select { max-width: 100% !important; width: 100%; }
-
-            .approval-details-grid { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .6rem; }
-            .detail-item { padding: .7rem; }
-            .detail-value { font-size: .9rem; }
-            .modal-dialog { margin: .5rem; }
-
-            .powered-by { display: none; }
-        }
-    </style>
+@media(max-width:900px){
+  .sb{transform:translateX(-105%);visibility:hidden;transition:transform .3s,visibility 0s .3s;box-shadow:none;z-index:200;width:min(var(--sb),82vw)}
+  .sb.open{transform:none;visibility:visible;transition:transform .3s,visibility 0s;box-shadow:8px 0 40px rgba(0,0,0,.4)}
+  .top,main{margin-left:0}
+  .top{padding:12px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));padding-top:calc(12px + env(safe-area-inset-top,0px))}
+  main{padding:16px max(16px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left))}
+  .menu-btn{display:grid}.chip span{display:none}.chip{padding:9px}
+  .stack{gap:16px}
+  .toast{bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+  .tabs{display:flex;position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:8px;z-index:150;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;border-radius:15px;color:var(--mut);font-size:10.5px;font-weight:600;position:relative}
+  .tabs a.on{background:rgba(47,107,255,.14);color:var(--brand)}.tabs a i{font-size:16px}
+  .tabs .tab-badge{position:absolute;top:3px;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:9px;font-weight:700;border-radius:20px;padding:0 5px;line-height:15px}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:190}.scrim.show{display:block}
+}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.chip{display:none}.card{padding:16px}}
+@media(max-width:600px){
+  .top{gap:10px}.top h1{font-size:16px}.top p{display:none}
+  .hero{padding:22px 20px;border-radius:22px}
+  .kpis{gap:10px}
+  .kpi{padding:14px}
+  .kpi .ic{width:36px;height:36px;font-size:14px;margin-bottom:6px}
+  .kpi b{font-size:20px}
+  .kpi small{font-size:10px}
+  .pb{padding:6px 11px;font-size:11.5px}
+  .tools{flex-direction:column}
+  .srch,select.sel{flex:1 1 auto;width:100%;max-width:none}
+  .list{gap:12px}
+  .rq-foot .btn-sm span{display:none}
+  .rq-foot .btn{flex:1}
+  .rq-foot .when{flex:1 1 100%}
+  /* modals become bottom sheets */
+  .ov{align-items:flex-end;padding:0}
+  .md,.md.msg{max-width:none;border-radius:24px 24px 0 0;max-height:92dvh;animation:sheetIn .26s ease}
+  .md.msg .md-f{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+  .md-f .btn{flex:1}
+  .md-b{padding:18px}
+  .md-h{padding:16px 18px}
+  .md-f{padding:14px 18px calc(14px + env(safe-area-inset-bottom,0px))}
+}
+@keyframes sheetIn{from{transform:translateY(100%)}to{transform:none}}
+@media(max-width:380px){.kpi small{font-size:9.5px}}
+@media(max-width:340px){.tabs{left:8px;right:8px}.tabs a{font-size:9.5px}.tabs a i{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.md{animation:none}*{transition:none!important}}
+@media print{.sb,.top,.tabs,.toast{display:none!important}main{margin:0;padding:0}}
+</style>
 </head>
 <body>
-
-<!-- ════════════════════════ SIDEBAR ════════════════════════ -->
-<div class="sidebar" id="sidebar">
-    <div class="sidebar-header">
-        <div class="logo-row">
-            <div class="logo-box">C</div>
-            <div><div class="sidebar-brand">Club De Stars<small>Admin Panel</small></div></div>
-        </div>
-        <div class="role-pill">
-            <i class="fas fa-shield-alt" style="font-size:.65rem;"></i>&nbsp;<%= admin.role?.name?.toUpperCase() || 'SUPER ADMIN' %>
-        </div>
+<!-- ═══ LOADER ═══ -->
+<div id="loader">
+  <div class="ld-particles" id="ldParticles"></div>
+  <div class="ld-glow"></div>
+  <div class="ld-center">
+    <div class="ld-ring-wrap">
+      <svg class="ld-ring-svg" viewBox="0 0 58 58" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle class="ld-ring-orbit" cx="29" cy="29" r="26"/>
+        <circle class="ld-ring-bg"    cx="29" cy="29" r="20"/>
+        <circle class="ld-ring-arc"   cx="29" cy="29" r="20" transform="rotate(-90 29 29)"/>
+        <circle class="ld-ring-dot"   cx="29" cy="9"/>
+      </svg>
+      <div class="ld-ring-letter">C</div>
     </div>
-    <div class="sidebar-nav">
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-home" style="font-size:.6rem;"></i>Main</div>
-            <a href="/admin/dashboard"><i class="fas fa-chart-pie"></i>Overview</a>
-        </div>
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-users" style="font-size:.6rem;"></i>Members</div>
-            <a href="/admin/manage-members"><i class="fas fa-users"></i>Manage Members</a>
-            <a href="/admin/kiddies-accounts"><i class="fas fa-baby"></i>Kiddies Accounts</a>
-            <a href="/admin/manage/memberType"><i class="fas fa-id-card"></i>Membership Types</a>
-        </div>
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-exchange-alt" style="font-size:.6rem;"></i>Transactions</div>
-            <a href="/admin/manage-payment"><i class="fas fa-credit-card"></i>Payments</a>
-            <a href="/admin/transaction-approvals"><i class="fas fa-tasks"></i>Transaction Approvals</a>
-            <a href="/admin/manage-deposit"><i class="fas fa-coins"></i>Deposits</a>
-            <a href="/admin/kiddies-deposits"><i class="fas fa-piggy-bank"></i>Kiddies Deposits</a>
-            <a href="/admin/manage-withdrawals"><i class="fas fa-money-check-alt"></i>Withdrawals</a>
-        </div>
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-hand-holding-usd" style="font-size:.6rem;"></i>Loans</div>
-            <a href="/admin/manage-loan"><i class="fas fa-hand-holding-usd"></i>Loan Management</a>
-            <a href="/admin/loan-payments"><i class="fas fa-file-invoice-dollar"></i>Loan Payments</a>
-            <a href="/admin/loan/settings"><i class="fas fa-cogs"></i>Loan Settings</a>
-            <a href="/admin/external-loans"><i class="fas fa-building"></i>External Loans</a>
-        </div>
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-landmark" style="font-size:.6rem;"></i>Finance</div>
-            <a href="/admin/finance"><i class="fas fa-landmark"></i>Company Finance</a>
-            <a href="/admin/operating-earnings"><i class="fas fa-chart-line"></i>Operating Earnings</a>
-            <a href="/admin/manage-extra-charges"><i class="fas fa-chart-bar"></i>Company Revenue</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-bullhorn" style="font-size:.6rem;"></i>Engagement</div>
-            <a href="/admin/manage-polls"><i class="fas fa-poll"></i>Manage Polls</a>
-        </div>
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-cog" style="font-size:.6rem;"></i>System</div>
-            <a href="/admin/approvals" class='active'><i class="fas fa-user-check"></i>Approval Requests<span id="sidebarPendingBadge" class="nav-badge" style="display:none;">0</span></a>
-            <a href="/manage-subscriptions"><i class="fas fa-cube"></i>Manage Subscriptions</a>
-            <a href="/manage-roles"><i class="fas fa-user-shield"></i>Roles &amp; Permissions</a>
-            <a href="/admin/settings"><i class="fas fa-cog"></i>Settings</a>
-        </div>
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-file-alt" style="font-size:.6rem;"></i>Reporting</div>
-            <a href="/admin/reports"><i class="fas fa-file-alt"></i>Reports</a>
-            <a href="/admin/logs"><i class="fas fa-history"></i>Admin Logs</a>
-        </div>
+    <div class="ld-brand">
+      <div class="ld-word">
+        <span class="ldl w" style="--ld:1.05s">C</span><span class="ldl w" style="--ld:1.13s">l</span><span class="ldl w" style="--ld:1.21s">o</span><span class="ldl w" style="--ld:1.29s">u</span><span class="ldl w" style="--ld:1.37s">d</span>
+      </div>
+      <div class="ld-word-gap"></div>
+      <div class="ld-word">
+        <span class="ldl a" style="--ld:1.48s">B</span><span class="ldl a" style="--ld:1.56s">A</span><span class="ldl a" style="--ld:1.64s">A</span><span class="ldl a" style="--ld:1.72s">M</span>
+      </div>
     </div>
-    <a href="/cds-cooperative/dashboard" class="nav-back"><i class="fas fa-arrow-left"></i>Back to Dashboard</a>
+  </div>
 </div>
 
-<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+<%
+  const adm  = (typeof admin !== 'undefined' && admin) ? admin : {};
+  const P    = (typeof stats !== 'undefined' && stats && stats.pending) ? stats.pending : {};
+  const initials = ((adm.firstName || 'A').charAt(0) + (adm.lastName || '').charAt(0)).toUpperCase();
+  const roleName = (adm.role && adm.role.name) ? adm.role.name : 'Super Admin';
+  const fullName = ((adm.firstName || 'Admin') + ' ' + (adm.lastName || '')).trim();
+%>
 
-<!-- Top Navbar -->
-<div class="top-navbar">
-    <i class="fas fa-bars d-lg-none me-3" style="cursor:pointer;color:var(--primary);font-size:1.5rem;" onclick="toggleSidebar(event)"></i>
-    <div class="flex-grow-1 d-none d-lg-block">
-        <h5 class="mb-0 fw-bold" style="color:var(--primary)">Approval Requests</h5>
-        <small class="text-muted">General sign-off queue — initiator plus two assigned admins</small>
+<div class="scrim" id="sbOverlay" onclick="closeSidebar()"></div>
+
+<!-- ════ SIDEBAR ════ -->
+<aside class="sb" id="sidebar">
+  <div class="brand">
+    <div class="logo">
+      <img src="/media/assets/logo/log.png" alt="Logo"
+           onerror="this.style.display='none';this.parentNode.innerHTML='<i class=&quot;fa-solid fa-star&quot;></i>'">
     </div>
-    <div class="d-lg-none fw-bold" style="color:var(--primary);font-size:.95rem;">Approval Requests</div>
+    <div><b>Club De Stars</b><small>Admin Panel</small></div>
+  </div>
+  <div class="who">
+    <div class="av"><%= initials %></div>
+    <div><b><%= fullName %></b><small><i class="fa-solid fa-shield-halved"></i> <%= roleName %></small></div>
+  </div>
+  <nav class="nav">
+    <h6>Main</h6>
+    <a href="/admin/dashboard"><i class="fa-solid fa-chart-pie"></i>Overview</a>
+    <a href="/admin/transaction-approvals"><i class="fa-solid fa-list-check"></i>Approvals<% if (P.approvals > 0) { %><span class="pill"><%= P.approvals %></span><% } %></a>
+
+    <h6>Members</h6>
+    <a href="/admin/manage-members"><i class="fa-solid fa-users"></i>Manage Members</a>
+    <a href="/admin/kiddies-accounts"><i class="fa-solid fa-baby"></i>Kiddies Accounts</a>
+    <a href="/admin/manage/memberType"><i class="fa-solid fa-id-card"></i>Membership Types</a>
+    <a class="on" href="/admin/approvals"><i class="fa-solid fa-user-check"></i>Approval Requests<span class="pill" id="sbApprovalBadge" hidden>0</span></a>
+
+    <h6>Money In &amp; Out</h6>
+    <a href="/admin/manage-payment"><i class="fa-solid fa-credit-card"></i>Payments</a>
+    <a href="/admin/manage-deposit"><i class="fa-solid fa-coins"></i>Deposits<% if (P.deposits > 0) { %><span class="pill"><%= P.deposits %></span><% } %></a>
+    <a href="/admin/kiddies-deposits"><i class="fa-solid fa-piggy-bank"></i>Kiddies Deposits</a>
+    <a href="/admin/manage-withdrawals"><i class="fa-solid fa-money-check-dollar"></i>Withdrawals<% if (P.withdrawals > 0) { %><span class="pill"><%= P.withdrawals %></span><% } %></a>
+
+    <h6>Loans</h6>
+    <a href="/admin/manage-loan"><i class="fa-solid fa-hand-holding-dollar"></i>Loan Management</a>
+    <a href="/admin/loan-payments"><i class="fa-solid fa-file-invoice-dollar"></i>Loan Payments<% if (P.loanPayments > 0) { %><span class="pill"><%= P.loanPayments %></span><% } %></a>
+    <a href="/admin/external-loans"><i class="fa-solid fa-building"></i>External Loans</a>
+    <a href="/admin/loan/settings"><i class="fa-solid fa-sliders"></i>Loan Settings</a>
+
+    <h6>Finance</h6>
+    <a href="/admin/finance"><i class="fa-solid fa-landmark"></i>Company Finance</a>
+    <a href="/admin/operating-earnings"><i class="fa-solid fa-chart-line"></i>Operating Earnings</a>
+    <a href="/admin/manage-extra-charges"><i class="fa-solid fa-chart-column"></i>Company Revenue</a>
+
+    <h6>Engagement</h6>
+    <a href="/admin/manage-polls"><i class="fa-solid fa-square-poll-vertical"></i>Manage Polls</a>
+
+    <h6>System</h6>
+    <a href="/manage-subscriptions"><i class="fa-solid fa-cube"></i>Subscriptions</a>
+    <a href="/manage-roles"><i class="fa-solid fa-user-shield"></i>Roles &amp; Permissions</a>
+    <a href="/admin/settings"><i class="fa-solid fa-gear"></i>Settings</a>
+
+    <h6>Reporting</h6>
+    <a href="/admin/reports"><i class="fa-solid fa-file-lines"></i>Reports</a>
+    <a href="/admin/logs"><i class="fa-solid fa-clock-rotate-left"></i>Admin Logs</a>
+  </nav>
+  <div class="sb-foot nav" style="flex:none">
+    <a href="/cds-cooperative/dashboard"><i class="fa-solid fa-arrow-left"></i>Member Dashboard</a>
+    <a href="/logout" style="color:var(--red)"><i class="fa-solid fa-arrow-right-from-bracket"></i>Sign Out</a>
+  </div>
+  <div class="sb-powered">Powered by <strong>JESZ LIMITED</strong></div>
+</aside>
+
+<!-- ════ TOP BAR ════ -->
+<header class="top">
+  <button class="ib menu-btn hamburger" onclick="toggleSidebar()" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+  <div class="grow">
+    <h1>Approval Requests</h1>
+    <p>Sign-off queue · initiator plus two assigned admins</p>
+  </div>
+  <span class="chip"><i class="fa-solid fa-shield-halved"></i><span><%= roleName %></span></span>
+  <button class="ib" onclick="location.reload()" aria-label="Refresh"><i class="fa-solid fa-rotate"></i></button>
+  <button class="ib" onclick="toggleTheme()" aria-label="Theme"><i class="fa-solid fa-circle-half-stroke"></i></button>
+</header>
+
+<!-- ════ MAIN ════ -->
+<main>
+  <div class="stack">
+
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hl"><i class="fa-solid fa-user-check"></i>Sign-off queue</div>
+      <h2>Approval Requests</h2>
+      <p>Any part of the system can raise a request here. Each one needs sign-off from its two assigned admins before it is marked approved.</p>
+      <span class="dt-chip"><i class="fa-regular fa-calendar"></i><span id="currentDate"></span></span>
+    </section>
+
+    <!-- Stats -->
+    <div class="kpis">
+      <div class="kpi"><div class="ic c-amber"><i class="fa-solid fa-hourglass-half"></i></div><small>Awaiting you</small><b id="stat-needs-action">0</b><span class="note">Needs review</span></div>
+      <div class="kpi"><div class="ic c-green"><i class="fa-solid fa-circle-check"></i></div><small>Approved by you</small><b id="stat-approved-by-you">0</b><span class="note">Your approvals</span></div>
+      <div class="kpi"><div class="ic c-red"><i class="fa-solid fa-circle-xmark"></i></div><small>Rejected by you</small><b id="stat-rejected-by-you">0</b><span class="note">Your rejections</span></div>
+      <div class="kpi"><div class="ic c-blue"><i class="fa-solid fa-layer-group"></i></div><small>Total requests</small><b id="stat-total">0</b><span class="note">Visible to you</span></div>
+    </div>
+
+    <!-- Requests -->
+    <section class="card">
+      <div class="bar">
+        <div class="filter" id="filters">
+          <button class="pb on" data-filter="all"><i class="fa-solid fa-table-cells-large"></i>All <em id="count-all">0</em></button>
+          <button class="pb" data-filter="needs_action"><i class="fa-solid fa-hourglass-half"></i>Needs action <em id="count-needs_action">0</em></button>
+          <button class="pb" data-filter="pending"><i class="fa-solid fa-clock"></i>Pending <em id="count-pending">0</em></button>
+          <button class="pb" data-filter="approved"><i class="fa-solid fa-check"></i>Approved <em id="count-approved">0</em></button>
+          <button class="pb" data-filter="rejected"><i class="fa-solid fa-xmark"></i>Rejected <em id="count-rejected">0</em></button>
+        </div>
+        <div class="tools">
+          <div class="srch"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="searchInput" placeholder="Search requests" aria-label="Search requests" autocomplete="off"></div>
+          <select class="sel" id="sortSel" aria-label="Sort requests">
+            <option value="date">Newest first</option>
+            <option value="resource">Resource</option>
+            <option value="status">Status</option>
+          </select>
+        </div>
+      </div>
+      <div class="list" id="approvalsList"></div>
+      <div class="info-line" id="tableInfo">Showing all records</div>
+    </section>
+
+  </div>
+
+  <div class="powered-by" style="max-width:1100px"><i class="fa-solid fa-bolt" style="color:var(--gold);margin-right:5px"></i>Powered by <strong>JESZ LIMITED</strong></div>
+</main>
+
+<!-- ════ MOBILE TAB BAR ════ -->
+<nav class="tabs" aria-label="Quick navigation">
+  <a href="/admin/dashboard"><i class="fa-solid fa-chart-pie"></i>Overview</a>
+  <a href="/admin/transaction-approvals"><i class="fa-solid fa-list-check"></i>Approvals<% if (P.approvals > 0) { %><span class="tab-badge"><%= P.approvals %></span><% } %></a>
+  <a href="/admin/manage-members"><i class="fa-solid fa-users"></i>Members</a>
+  <a href="/admin/manage-loan"><i class="fa-solid fa-hand-holding-dollar"></i>Loans</a>
+  <a href="#" data-sb-toggle onclick="toggleSidebar();return false"><i class="fa-solid fa-ellipsis"></i>More</a>
+</nav>
+
+<!-- ════ VIEW MODAL ════ -->
+<div class="ov" id="viewOv" role="dialog" aria-modal="true" aria-labelledby="viewTitle">
+  <div class="md wide">
+    <div class="md-h">
+      <h3 id="viewTitle"><i class="fa-solid fa-user-check" style="color:var(--brand)"></i><span>Request details</span></h3>
+      <button class="md-x" type="button" onclick="closeOv('viewOv')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="md-b">
+      <div class="dg">
+        <div><small>Resource type</small><b id="apprResourceType"></b></div>
+        <div><small>Resource ID</small><b id="apprResourceId" style="font-size:12px;font-family:'JetBrains Mono',ui-monospace,monospace"></b></div>
+        <div><small>Initiated by</small><b id="apprInitiator"></b></div>
+        <div><small>Date submitted</small><b id="apprCreatedAt"></b></div>
+        <div><small>Overall status</small><span id="apprStatusBadge" class="tag" style="margin-top:2px"></span></div>
+      </div>
+      <div id="apprResourcePreview" style="display:none"></div>
+      <div class="sub-h">Assigned approvers</div>
+      <div id="apprApproversList"></div>
+    </div>
+    <div class="md-f">
+      <button type="button" class="btn btn-o" onclick="closeOv('viewOv')">Close</button>
+      <button type="button" class="btn btn-d" id="rejectBtnModal" onclick="rejectFromModal()" style="display:none"><i class="fa-solid fa-xmark"></i>Reject</button>
+      <button type="button" class="btn btn-g" id="approveBtnModal" onclick="approveFromModal()" style="display:none"><i class="fa-solid fa-check"></i>Approve</button>
+    </div>
+  </div>
 </div>
 
-<!-- Main Content -->
-<div class="main-content">
-
-    <!-- WELCOME CARD -->
-    <div class="welcome-card position-relative">
-        <div class="row align-items-center position-relative" style="z-index:1;">
-            <div class="col-12">
-                <h2 class="mb-2 fw-bold"><i class="fas fa-user-check me-3"></i>Approval Requests</h2>
-                <p class="mb-3 opacity-90">Any part of the system can raise a request here. Each one needs sign-off from its two assigned admins before it's marked approved.</p>
-                <div class="badge bg-light text-dark">
-                    <i class="fas fa-calendar me-1"></i><span id="currentDate"></span>
-                </div>
-            </div>
-        </div>
+<!-- ════ APPROVE MODAL ════ -->
+<div class="ov top-z" id="approveOv" role="alertdialog" aria-modal="true">
+  <div class="md msg">
+    <div class="md-b">
+      <div class="mi success"><i class="fa-solid fa-circle-check"></i></div>
+      <h4>Approve this request?</h4>
+      <p>Once every assigned approver has signed off, the request is marked approved.</p>
+      <div class="res-box"><small>Resource</small><b id="apprvResource"></b></div>
     </div>
-
-    <!-- STATS CARDS -->
-    <div class="row g-3 mb-4">
-        <div class="col-lg-3 col-md-6 col-6">
-            <div class="stat-card">
-                <div class="stat-icon" style="background:linear-gradient(135deg,#f59e0b 0%,#d97706 100%);color:white;"><i class="fas fa-hourglass-half"></i></div>
-                <p class="text-muted mb-1 fw-semibold small">Awaiting Your Action</p>
-                <h3 class="mb-0 fw-bold" id="stat-needs-action">0</h3>
-                <div class="stat-sub text-warning"><i class="fas fa-clock me-1"></i>Needs Review</div>
-            </div>
-        </div>
-        <div class="col-lg-3 col-md-6 col-6">
-            <div class="stat-card">
-                <div class="stat-icon" style="background:linear-gradient(135deg,#10b981 0%,#059669 100%);color:white;"><i class="fas fa-check-circle"></i></div>
-                <p class="text-muted mb-1 fw-semibold small">Approved by You</p>
-                <h3 class="mb-0 fw-bold" id="stat-approved-by-you">0</h3>
-                <div class="stat-sub text-success"><i class="fas fa-thumbs-up me-1"></i>Your approvals</div>
-            </div>
-        </div>
-        <div class="col-lg-3 col-md-6 col-6">
-            <div class="stat-card">
-                <div class="stat-icon" style="background:linear-gradient(135deg,#ef4444 0%,#dc2626 100%);color:white;"><i class="fas fa-times-circle"></i></div>
-                <p class="text-muted mb-1 fw-semibold small">Rejected by You</p>
-                <h3 class="mb-0 fw-bold" id="stat-rejected-by-you">0</h3>
-                <div class="stat-sub text-danger"><i class="fas fa-thumbs-down me-1"></i>Your rejections</div>
-            </div>
-        </div>
-        <div class="col-lg-3 col-md-6 col-6">
-            <div class="stat-card">
-                <div class="stat-icon" style="background:linear-gradient(135deg,#3b82f6 0%,#1e40af 100%);color:white;"><i class="fas fa-layer-group"></i></div>
-                <p class="text-muted mb-1 fw-semibold small">Total Requests</p>
-                <h3 class="mb-0 fw-bold" id="stat-total">0</h3>
-                <div class="stat-sub" style="color:#1e40af;">Visible to you</div>
-            </div>
-        </div>
+    <div class="md-f">
+      <button type="button" class="btn btn-o" onclick="closeOv('approveOv')">Cancel</button>
+      <button type="button" class="btn btn-g" id="confirmApproveBtn" onclick="confirmApprove()"><i class="fa-solid fa-check"></i>Approve</button>
     </div>
-
-    <!-- FILTER TABS -->
-    <div class="filter-tabs">
-        <button class="filter-tab active" data-filter="all"          onclick="filterApprovals('all',event)">          <i class="fas fa-th-large me-1"></i>All          <span class="ms-1">(<span id="count-all">0</span>)</span></button>
-        <button class="filter-tab"        data-filter="needs_action" onclick="filterApprovals('needs_action',event)"> <i class="fas fa-hourglass-half me-1"></i>Needs Action <span class="ms-1">(<span id="count-needs_action">0</span>)</span></button>
-        <button class="filter-tab"        data-filter="pending"      onclick="filterApprovals('pending',event)">      <i class="fas fa-clock me-1"></i>Pending      <span class="ms-1">(<span id="count-pending">0</span>)</span></button>
-        <button class="filter-tab"        data-filter="approved"     onclick="filterApprovals('approved',event)">     <i class="fas fa-check me-1"></i>Approved     <span class="ms-1">(<span id="count-approved">0</span>)</span></button>
-        <button class="filter-tab"        data-filter="rejected"     onclick="filterApprovals('rejected',event)">     <i class="fas fa-times me-1"></i>Rejected     <span class="ms-1">(<span id="count-rejected">0</span>)</span></button>
-    </div>
-
-    <!-- APPROVALS TABLE -->
-    <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <h5 class="mb-0 fw-bold" style="color:var(--primary);"><i class="fas fa-user-check me-2"></i>Requests</h5>
-            <div class="d-flex gap-2 flex-wrap">
-                <input type="search" class="form-control form-control-sm" placeholder="Search requests..." style="max-width:200px;" id="searchInput" oninput="searchApprovals()">
-                <select class="form-select form-select-sm" style="max-width:150px;" onchange="sortApprovals(this.value)">
-                    <option value="date">Sort by Date</option>
-                    <option value="resource">Sort by Resource</option>
-                    <option value="status">Sort by Status</option>
-                </select>
-            </div>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0" id="approvalsTable">
-                    <thead>
-                        <tr>
-                            <th>Date</th>
-                            <th>Resource</th>
-                            <th>Initiated By</th>
-                            <th>Approvers</th>
-                            <th>Status</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="approvalsTableBody"></tbody>
-                </table>
-            </div>
-        </div>
-        <div class="card-footer">
-            <small class="text-muted" id="tableInfo">Showing all records</small>
-        </div>
-    </div>
-
-</div><!-- /main-content -->
-
-<div class="powered-by">Powered by <strong style="color:var(--primary);">JESZ LIMITED</strong></div>
-
-<!-- ══ VIEW MODAL ══ -->
-<div class="modal fade" id="viewApprovalModal" tabindex="-1">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header" style="background:linear-gradient(135deg,#1e3a8a 0%,#3b82f6 100%);color:white;">
-                <h5 class="modal-title fw-bold"><i class="fas fa-user-check me-2"></i>Approval Request Details</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="approval-details-grid">
-                    <div class="detail-item"><div class="detail-label">Resource Type</div><div class="detail-value" id="apprResourceType"></div></div>
-                    <div class="detail-item"><div class="detail-label">Resource ID</div><div class="detail-value" id="apprResourceId" style="font-size:.85rem;"></div></div>
-                    <div class="detail-item"><div class="detail-label">Initiated By</div><div class="detail-value" id="apprInitiator" style="font-size:.95rem;"></div></div>
-                    <div class="detail-item"><div class="detail-label">Date Submitted</div><div class="detail-value" id="apprCreatedAt" style="font-size:.9rem;"></div></div>
-                    <div class="detail-item"><div class="detail-label">Overall Status</div><div class="detail-value"><span id="apprStatusBadge" class="badge fs-6"></span></div></div>
-                </div>
-
-                <div id="apprResourcePreview" style="display:none;margin-bottom:1rem;"></div>
-
-                <h6 class="fw-bold mb-2 mt-3" style="color:var(--primary);">Assigned Approvers</h6>
-                <div id="apprApproversList"></div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                <button type="button" class="btn btn-danger" id="rejectBtnModal" onclick="rejectFromModal()" style="display:none;"><i class="fas fa-times me-2"></i>Reject</button>
-                <button type="button" class="btn btn-success" id="approveBtnModal" onclick="approveFromModal()" style="display:none;"><i class="fas fa-check me-2"></i>Approve</button>
-            </div>
-        </div>
-    </div>
+  </div>
 </div>
 
-<!-- ══ APPROVE MODAL ══ -->
-<div class="modal fade" id="approveModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold"><i class="fas fa-check-circle me-2 text-success"></i>Approve Request</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="alert-success-custom mb-3">
-                    <small><i class="fas fa-info-circle me-2"></i><strong>Once every assigned approver has signed off, this request is marked approved.</strong></small>
-                </div>
-                <div class="card mb-3" style="background:linear-gradient(135deg,rgba(16,185,129,.05),rgba(5,150,105,.05));">
-                    <div class="card-body">
-                        <small class="text-muted">Resource:</small><br><strong id="apprvResource"></strong>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-success" id="confirmApproveBtn" onclick="confirmApprove()"><i class="fas fa-check me-2"></i>Confirm Approval</button>
-            </div>
-        </div>
+<!-- ════ REJECT MODAL ════ -->
+<div class="ov top-z" id="rejectOv" role="alertdialog" aria-modal="true">
+  <div class="md msg">
+    <div class="md-b">
+      <div class="mi danger"><i class="fa-solid fa-circle-xmark"></i></div>
+      <h4>Reject this request?</h4>
+      <p>Any single rejection marks the whole request rejected.</p>
+      <div class="res-box"><small>Resource</small><b id="rejResource"></b></div>
     </div>
-</div>
-
-<!-- ══ REJECT MODAL ══ -->
-<div class="modal fade" id="rejectModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold"><i class="fas fa-times-circle me-2 text-danger"></i>Reject Request</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="alert-danger-custom mb-3">
-                    <small><i class="fas fa-exclamation-triangle me-2"></i><strong>Any single rejection marks the whole request rejected.</strong></small>
-                </div>
-                <div class="card mb-3" style="background:linear-gradient(135deg,rgba(239,68,68,.05),rgba(220,38,38,.05));">
-                    <div class="card-body">
-                        <small class="text-muted">Resource:</small><br><strong id="rejResource"></strong>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-danger" id="confirmRejectBtn" onclick="confirmReject()"><i class="fas fa-times me-2"></i>Confirm Rejection</button>
-            </div>
-        </div>
+    <div class="md-f">
+      <button type="button" class="btn btn-o" onclick="closeOv('rejectOv')">Cancel</button>
+      <button type="button" class="btn btn-d" id="confirmRejectBtn" onclick="confirmReject()"><i class="fa-solid fa-xmark"></i>Reject</button>
     </div>
+  </div>
 </div>
 
-<!-- ══ INLINE TOAST ══ -->
-<div id="appToast" style="
-    position:fixed; bottom:80px; right:20px; z-index:99999;
-    min-width:280px; max-width:360px; padding:.85rem 1.1rem;
-    border-radius:14px; box-shadow:0 8px 28px rgba(30,58,138,.18);
-    display:flex; align-items:center; gap:.75rem;
-    font-size:.85rem; font-weight:600; color:white;
-    transform:translateY(20px); opacity:0;
-    transition:opacity .25s, transform .25s; pointer-events:none;
-">
-    <i id="appToastIcon" class="fas" style="font-size:1.1rem;flex-shrink:0;"></i>
-    <span id="appToastMsg"></span>
-</div>
+<!-- ════ TOAST ════ -->
+<div class="toast" id="appToast" role="status" aria-live="polite"><i id="appToastIcon" class="fa-solid"></i><span id="appToastMsg"></span></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+<!-- ════ SCRIPTS ════ -->
 <script>
+(function(){
+  try{ const saved = localStorage.getItem('cds-theme'); if(saved) document.documentElement.setAttribute('data-theme', saved); }catch(e){}
+})();
+function toggleTheme(){
+  const r = document.documentElement;
+  const cur = r.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  r.setAttribute('data-theme', next);
+  try{ localStorage.setItem('cds-theme', next); }catch(e){}
+}
+function toggleSidebar(){
+  const open = document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sbOverlay').classList.toggle('show', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sbOverlay').classList.remove('show');
+  document.body.style.overflow = '';
+}
+document.addEventListener('click', function(e){
+  const sb = document.getElementById('sidebar');
+  if(window.innerWidth<=900 && sb.classList.contains('open') && !sb.contains(e.target) && !e.target.closest('.hamburger,[data-sb-toggle]')) closeSidebar();
+});
+
+const $ = id => document.getElementById(id);
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ── Overlays ── */
+function openOv(id){ $(id).classList.add('show'); document.body.style.overflow = 'hidden'; }
+function closeOv(id){
+  $(id).classList.remove('show');
+  if(!document.querySelector('.ov.show') && !$('sidebar').classList.contains('open')) document.body.style.overflow = '';
+}
+document.querySelectorAll('.ov').forEach(function(o){
+  o.addEventListener('click', function(e){ if(e.target === o) closeOv(o.id); });
+});
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape'){ const open = document.querySelectorAll('.ov.show'); if(open.length) closeOv(open[open.length-1].id); }
+});
+
+/* ── Toast ── */
+let _toastTimer = null;
+function showToast(msg, type){
+  type = type || 'success';
+  const icons = { success:'fa-circle-check', danger:'fa-circle-xmark', warning:'fa-triangle-exclamation' };
+  const t = $('appToast');
+  t.className = 'toast ' + type;
+  $('appToastIcon').className = 'fa-solid ' + (icons[type] || icons.success);
+  $('appToastMsg').textContent = msg;
+  void t.offsetWidth;
+  t.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 3500);
+}
+
 /* ══════════════════════════════════════
    DATA FROM SERVER (generic Approval model)
 ══════════════════════════════════════ */
-const currentAdminId = "<%= admin._id %>";
+const currentAdminId = "<%= adm._id %>";
 
-function shapeApproval(a, needsAction) {
-    const yourEntry = (a.approvers || []).find(ap => ap.user && String(ap.user._id || ap.user) === String(currentAdminId));
-    return {
-        _id: String(a._id),
-        createdAt: a.createdAt,
-        resourceType: a.resourceType,
-        resourceId: String(a.resourceId),
-        initiatedBy: a.initiatedBy ? { name: `${a.initiatedBy.firstName} ${a.initiatedBy.lastName}`, email: a.initiatedBy.email } : null,
-        status: a.status,
-        approvers: (a.approvers || []).map(ap => ({
-            name: ap.user && ap.user.firstName ? `${ap.user.firstName} ${ap.user.lastName}` : 'Approver',
-            status: ap.status,
-            respondedAt: ap.respondedAt || null,
-        })),
-        yourStatus: yourEntry ? yourEntry.status : null,
-        needsAction: !!needsAction,
-    };
+function shapeApproval(a, needsAction){
+  const yourEntry = (a.approvers || []).find(ap => ap.user && String(ap.user._id || ap.user) === String(currentAdminId));
+  return {
+    _id: String(a._id),
+    createdAt: a.createdAt,
+    resourceType: a.resourceType || '',
+    resourceId: String(a.resourceId),
+    initiatedBy: a.initiatedBy ? { name: (a.initiatedBy.firstName || '') + ' ' + (a.initiatedBy.lastName || ''), email: a.initiatedBy.email || '' } : null,
+    status: a.status,
+    approvers: (a.approvers || []).map(ap => ({
+      name: ap.user && ap.user.firstName ? (ap.user.firstName + ' ' + (ap.user.lastName || '')) : 'Approver',
+      status: ap.status,
+      respondedAt: ap.respondedAt || null
+    })),
+    yourStatus: yourEntry ? yourEntry.status : null,
+    needsAction: !!needsAction
+  };
 }
 
-const pendingRaw = <%- JSON.stringify(pendingApprovals) %>;
-const actedRaw   = <%- JSON.stringify(actedApprovals) %>;
+const pendingRaw = <%- JSON.stringify(typeof pendingApprovals !== 'undefined' && pendingApprovals ? pendingApprovals : []).replace(/</g,'\\u003c') %>;
+const actedRaw   = <%- JSON.stringify(typeof actedApprovals !== 'undefined' && actedApprovals ? actedApprovals : []).replace(/</g,'\\u003c') %>;
 
 const approvalsData = [
-    ...pendingRaw.map(a => shapeApproval(a, true)),
-    ...actedRaw.map(a => shapeApproval(a, false)),
+  ...pendingRaw.map(a => shapeApproval(a, true)),
+  ...actedRaw.map(a => shapeApproval(a, false))
 ];
 
 let currentFilter = 'all';
 let currentSearch = '';
+let currentSort   = 'date';
 let selectedApproval = null;
 
-document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-US', {
-    weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'
-});
+$('currentDate').textContent = new Date().toLocaleDateString('en-US', { weekday:'short', year:'numeric', month:'short', day:'numeric' });
 
 /* ── Helpers ── */
-function fmtD(d)  { return d ? new Date(d).toDateString() : '—'; }
-function capSt(s) { return (s || '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()); }
-
-/* ── Toast ── */
-let _toastTimer = null;
-function showToast(msg, type = 'success') {
-    const toast = document.getElementById('appToast');
-    const icon  = document.getElementById('appToastIcon');
-    const text  = document.getElementById('appToastMsg');
-    const colors = {
-        success: { bg: 'linear-gradient(135deg,#10b981,#059669)', icon: 'fa-check-circle' },
-        danger:  { bg: 'linear-gradient(135deg,#ef4444,#dc2626)', icon: 'fa-times-circle' },
-        warning: { bg: 'linear-gradient(135deg,#f59e0b,#d97706)', icon: 'fa-exclamation-circle' },
-    };
-    const c = colors[type] || colors.success;
-    toast.style.background = c.bg;
-    icon.className  = `fas ${c.icon}`;
-    text.textContent = msg;
-    toast.style.opacity   = '1';
-    toast.style.transform = 'translateY(0)';
-    clearTimeout(_toastTimer);
-    _toastTimer = setTimeout(() => {
-        toast.style.opacity   = '0';
-        toast.style.transform = 'translateY(20px)';
-    }, 3500);
-}
+function fmtD(d){ return d ? new Date(d).toDateString() : '—'; }
+function capSt(s){ return (s || '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()); }
+function stClass(s){ return ({ pending:'pending', approved:'approved', rejected:'rejected' })[s] || 'pending'; }
+function findById(id){ return approvalsData.find(a => a._id === id); }
 
 /* ══════════════════════════════════════
    STATS
 ══════════════════════════════════════ */
-function computeStats() {
-    let needsAction = 0, approvedByYou = 0, rejectedByYou = 0;
-    approvalsData.forEach(a => {
-        if (a.needsAction) needsAction++;
-        if (a.yourStatus === 'approved') approvedByYou++;
-        if (a.yourStatus === 'rejected') rejectedByYou++;
-    });
-    document.getElementById('stat-needs-action').textContent    = needsAction;
-    document.getElementById('stat-approved-by-you').textContent = approvedByYou;
-    document.getElementById('stat-rejected-by-you').textContent = rejectedByYou;
-    document.getElementById('stat-total').textContent           = approvalsData.length;
+function computeStats(){
+  let needs = 0, appr = 0, rej = 0;
+  approvalsData.forEach(a => {
+    if(a.needsAction) needs++;
+    if(a.yourStatus === 'approved') appr++;
+    if(a.yourStatus === 'rejected') rej++;
+  });
+  $('stat-needs-action').textContent    = needs;
+  $('stat-approved-by-you').textContent = appr;
+  $('stat-rejected-by-you').textContent = rej;
+  $('stat-total').textContent           = approvalsData.length;
+
+  const badge = $('sbApprovalBadge');
+  if(badge && needs > 0){ badge.hidden = false; badge.textContent = needs; }
 }
 
-function computeFilterCounts() {
-    const c = { all: approvalsData.length, needs_action: 0, pending: 0, approved: 0, rejected: 0 };
-    approvalsData.forEach(a => {
-        if (a.needsAction) c.needs_action++;
-        if (c.hasOwnProperty(a.status)) c[a.status]++;
-    });
-    Object.keys(c).forEach(k => { const el = document.getElementById(`count-${k}`); if (el) el.textContent = c[k]; });
-}
-
-/* ══════════════════════════════════════
-   RENDER TABLE
-══════════════════════════════════════ */
-function statusBadgeClass(status) {
-    return { pending: 'g-pending', approved: 'g-approved', rejected: 'g-rejected' }[status] || 'g-pending';
-}
-
-function renderRow(a) {
-    const approverChips = a.approvers.map(ap =>
-        `<span class="approver-chip ${statusBadgeClass(ap.status)}"><i class="fas fa-user"></i> ${ap.name} · ${capSt(ap.status)}</span>`
-    ).join('');
-
-    return `
-        <tr class="approval-row" data-status="${a.status}" data-needs-action="${a.needsAction}" data-resource="${a.resourceType.toLowerCase()}">
-            <td><small class="fw-semibold">${new Date(a.createdAt).toDateString()}</small></td>
-            <td>
-                <span class="badge bg-info-subtle text-info">${a.resourceType}</span><br>
-                <small class="text-muted">${a.resourceId}</small>
-            </td>
-            <td>
-                <div class="fw-semibold">${a.initiatedBy ? a.initiatedBy.name : 'Unknown'}</div>
-                <small class="text-muted">${a.initiatedBy ? a.initiatedBy.email : ''}</small>
-            </td>
-            <td>${approverChips || '<span class="text-muted small">None</span>'}</td>
-            <td>
-                <span class="badge ${statusBadgeClass(a.status)}">${capSt(a.status)}</span>
-                ${a.needsAction ? '<span class="needs-action-badge"><i class="fas fa-exclamation"></i>Action</span>' : ''}
-            </td>
-            <td>
-                <div class="btn-group btn-group-sm">
-                    <button class="btn btn-info viewApprovalBtn" data-id="${a._id}" title="View Details"><i class="fas fa-eye"></i></button>
-                    ${a.needsAction ? `
-                        <button class="btn btn-success quickApproveBtn" data-id="${a._id}" title="Approve"><i class="fas fa-check"></i></button>
-                        <button class="btn btn-danger quickRejectBtn" data-id="${a._id}" title="Reject"><i class="fas fa-times"></i></button>
-                    ` : ''}
-                </div>
-            </td>
-        </tr>`;
-}
-
-function renderTable() {
-    const tbody = document.getElementById('approvalsTableBody');
-    tbody.innerHTML = approvalsData.map(renderRow).join('') ||
-        `<tr><td colspan="6" class="text-center text-muted py-4">No approval requests to show.</td></tr>`;
-
-    document.querySelectorAll('.viewApprovalBtn').forEach(btn => {
-        btn.addEventListener('click', () => viewApproval(approvalsData.find(a => a._id === btn.dataset.id)));
-    });
-    document.querySelectorAll('.quickApproveBtn').forEach(btn => {
-        btn.addEventListener('click', () => openApproveModal(approvalsData.find(a => a._id === btn.dataset.id)));
-    });
-    document.querySelectorAll('.quickRejectBtn').forEach(btn => {
-        btn.addEventListener('click', () => openRejectModal(approvalsData.find(a => a._id === btn.dataset.id)));
-    });
-
-    applyVisibility();
+function computeFilterCounts(){
+  const c = { all: approvalsData.length, needs_action: 0, pending: 0, approved: 0, rejected: 0 };
+  approvalsData.forEach(a => {
+    if(a.needsAction) c.needs_action++;
+    if(Object.prototype.hasOwnProperty.call(c, a.status)) c[a.status]++;
+  });
+  Object.keys(c).forEach(k => { const el = $('count-' + k); if(el) el.textContent = c[k]; });
 }
 
 /* ══════════════════════════════════════
-   FILTER / SEARCH / SORT
+   RENDER LIST
 ══════════════════════════════════════ */
-function filterApprovals(status, event) {
-    currentFilter = status;
-    document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
-    event.currentTarget.classList.add('active');
-    applyVisibility();
+function matches(a){
+  const okFilter = currentFilter === 'all' || (currentFilter === 'needs_action' ? a.needsAction : a.status === currentFilter);
+  if(!okFilter) return false;
+  if(!currentSearch) return true;
+  const hay = [a.resourceType, a.resourceId, a.status, a.initiatedBy ? a.initiatedBy.name : '', a.initiatedBy ? a.initiatedBy.email : '']
+    .concat(a.approvers.map(p => p.name + ' ' + p.status)).join(' ').toLowerCase();
+  return hay.indexOf(currentSearch) !== -1;
 }
 
-function searchApprovals() {
-    currentSearch = document.getElementById('searchInput').value.toLowerCase();
-    applyVisibility();
+function sorted(list){
+  const out = list.slice();
+  if(currentSort === 'resource') out.sort((a,b) => a.resourceType.toLowerCase().localeCompare(b.resourceType.toLowerCase()));
+  else if(currentSort === 'status') out.sort((a,b) => (a.status || '').localeCompare(b.status || ''));
+  else out.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+  return out;
 }
 
-function applyVisibility() {
-    let visible = 0;
-    document.querySelectorAll('.approval-row').forEach(row => {
-        const matchFilter = currentFilter === 'all'
-            || (currentFilter === 'needs_action' && row.dataset.needsAction === 'true')
-            || row.dataset.status === currentFilter;
-        const matchSearch = !currentSearch || row.textContent.toLowerCase().includes(currentSearch);
-        const show = matchFilter && matchSearch;
-        row.style.display = show ? '' : 'none';
-        if (show) visible++;
-    });
-    const total = document.querySelectorAll('.approval-row').length;
-    document.getElementById('tableInfo').textContent =
-        currentFilter === 'all' && !currentSearch
-            ? `Showing all ${total} records`
-            : `Showing ${visible} of ${total} records`;
+function renderCard(a){
+  const chips = a.approvers.map(ap =>
+    '<span class="tag ' + stClass(ap.status) + '"><i class="fa-solid fa-user"></i>' + esc(ap.name) + ' · ' + esc(capSt(ap.status)) + '</span>'
+  ).join('');
+  return '<article class="rq' + (a.needsAction ? ' act' : '') + '">' +
+    '<div class="rq-top">' +
+      '<div class="rq-ic"><i class="fa-solid fa-file-circle-check"></i></div>' +
+      '<div><div class="rq-type">' + esc(a.resourceType) + '</div><div class="rq-id">' + esc(a.resourceId) + '</div></div>' +
+      '<span class="tag ' + stClass(a.status) + '">' + esc(capSt(a.status)) + '</span>' +
+    '</div>' +
+    '<div class="rq-meta"><b>' + esc(a.initiatedBy ? a.initiatedBy.name : 'Unknown') + '</b>' +
+      (a.initiatedBy && a.initiatedBy.email ? '<small>' + esc(a.initiatedBy.email) + '</small>' : '') + '</div>' +
+    '<div class="apv">' + (chips || '<small style="color:var(--mut)">No approvers</small>') + '</div>' +
+    '<div class="rq-foot">' +
+      '<span class="when"><i class="fa-regular fa-calendar" style="margin-right:5px"></i>' + esc(fmtD(a.createdAt)) + '</span>' +
+      '<button class="btn btn-o btn-sm" data-act="view" data-id="' + esc(a._id) + '" aria-label="View details"><i class="fa-solid fa-eye"></i><span>View</span></button>' +
+      (a.needsAction ?
+        '<button class="btn btn-g btn-sm" data-act="approve" data-id="' + esc(a._id) + '" aria-label="Approve"><i class="fa-solid fa-check"></i><span>Approve</span></button>' +
+        '<button class="btn btn-d btn-sm" data-act="reject" data-id="' + esc(a._id) + '" aria-label="Reject"><i class="fa-solid fa-xmark"></i><span>Reject</span></button>' : '') +
+    '</div>' +
+  '</article>';
 }
 
-function sortApprovals(by) {
-    const tbody = document.getElementById('approvalsTableBody');
-    const rows  = [...tbody.querySelectorAll('tr')];
-    rows.sort((a, b) => {
-        if (by === 'resource') return (a.dataset.resource || '').localeCompare(b.dataset.resource || '');
-        if (by === 'status')   return (a.dataset.status   || '').localeCompare(b.dataset.status   || '');
-        return 0;
-    });
-    rows.forEach(r => tbody.appendChild(r));
+function renderList(){
+  const total = approvalsData.length;
+  const rows  = sorted(approvalsData.filter(matches));
+  const box   = $('approvalsList');
+  if(!rows.length){
+    box.innerHTML = '<div class="empty" style="grid-column:1/-1"><i class="fa-solid fa-inbox"></i>' +
+      (total ? 'No requests match your filters.' : 'No approval requests to show.') + '</div>';
+  } else {
+    box.innerHTML = rows.map(renderCard).join('');
+  }
+  $('tableInfo').textContent = (currentFilter === 'all' && !currentSearch)
+    ? 'Showing all ' + total + ' record' + (total === 1 ? '' : 's')
+    : 'Showing ' + rows.length + ' of ' + total + ' records';
 }
+
+$('approvalsList').addEventListener('click', function(e){
+  const b = e.target.closest('[data-act]'); if(!b) return;
+  const a = findById(b.getAttribute('data-id')); if(!a) return;
+  const act = b.getAttribute('data-act');
+  if(act === 'view') viewApproval(a);
+  else if(act === 'approve') openApproveModal(a);
+  else if(act === 'reject') openRejectModal(a);
+});
+
+$('filters').addEventListener('click', function(e){
+  const b = e.target.closest('.pb'); if(!b) return;
+  currentFilter = b.getAttribute('data-filter');
+  this.querySelectorAll('.pb').forEach(x => x.classList.toggle('on', x === b));
+  renderList();
+});
+$('searchInput').addEventListener('input', function(){ currentSearch = this.value.trim().toLowerCase(); renderList(); });
+$('sortSel').addEventListener('change', function(){ currentSort = this.value; renderList(); });
 
 /* ══════════════════════════════════════
    VIEW MODAL
 ══════════════════════════════════════ */
-async function viewApproval(a) {
-    if (!a) return;
-    selectedApproval = a;
+async function viewApproval(a){
+  selectedApproval = a;
 
-    document.getElementById('apprResourceType').textContent = a.resourceType;
-    document.getElementById('apprResourceId').textContent   = a.resourceId;
-    document.getElementById('apprInitiator').textContent    = a.initiatedBy ? `${a.initiatedBy.name} (${a.initiatedBy.email})` : 'Unknown';
-    document.getElementById('apprCreatedAt').textContent    = fmtD(a.createdAt);
+  $('apprResourceType').textContent = a.resourceType;
+  $('apprResourceId').textContent   = a.resourceId;
+  $('apprInitiator').textContent    = a.initiatedBy ? (a.initiatedBy.name + (a.initiatedBy.email ? ' (' + a.initiatedBy.email + ')' : '')) : 'Unknown';
+  $('apprCreatedAt').textContent    = fmtD(a.createdAt);
 
-    const stBadge = document.getElementById('apprStatusBadge');
-    stBadge.className   = 'badge fs-6 ' + statusBadgeClass(a.status);
-    stBadge.textContent = capSt(a.status);
+  const sb = $('apprStatusBadge');
+  sb.className = 'tag ' + stClass(a.status);
+  sb.textContent = capSt(a.status);
 
-    const approversList = document.getElementById('apprApproversList');
-    approversList.innerHTML = a.approvers.length
-        ? a.approvers.map(ap => `
-            <div class="card mb-2">
-                <div class="card-body py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <strong>${ap.name}</strong>
-                    <span>
-                        <span class="badge ${statusBadgeClass(ap.status)}">${capSt(ap.status)}</span>
-                        ${ap.respondedAt ? `<small class="text-muted ms-2">${new Date(ap.respondedAt).toDateString()}</small>` : ''}
-                    </span>
-                </div>
-            </div>`).join('')
-        : '<p class="text-muted mb-0">No approvers recorded.</p>';
+  $('apprApproversList').innerHTML = a.approvers.length
+    ? a.approvers.map(ap =>
+        '<div class="ap-row"><b>' + esc(ap.name) + '</b><div class="r">' +
+        '<span class="tag ' + stClass(ap.status) + '">' + esc(capSt(ap.status)) + '</span>' +
+        (ap.respondedAt ? '<small>' + esc(new Date(ap.respondedAt).toDateString()) + '</small>' : '') +
+        '</div></div>').join('')
+    : '<p style="color:var(--mut);font-size:13px">No approvers recorded.</p>';
 
-    const approveBtn = document.getElementById('approveBtnModal');
-    const rejectBtn  = document.getElementById('rejectBtnModal');
-    if (a.needsAction) {
-        approveBtn.style.display = 'inline-block';
-        rejectBtn.style.display  = 'inline-block';
-    } else {
-        approveBtn.style.display = 'none';
-        rejectBtn.style.display  = 'none';
-    }
+  $('approveBtnModal').style.display = a.needsAction ? '' : 'none';
+  $('rejectBtnModal').style.display  = a.needsAction ? '' : 'none';
 
-    // ── NEW: resource-specific preview ──
-    const previewBox = document.getElementById('apprResourcePreview');
-    previewBox.innerHTML = '<small class="text-muted"><i class="fas fa-spinner fa-spin me-1"></i>Loading details...</small>';
-    previewBox.style.display = '';
+  const pv = $('apprResourcePreview');
+  pv.innerHTML = '<div style="color:var(--mut);font-size:12.5px"><i class="fa-solid fa-spinner fa-spin" style="margin-right:6px"></i>Loading details…</div>';
+  pv.style.display = '';
+  openOv('viewOv');
 
-    new bootstrap.Modal(document.getElementById('viewApprovalModal')).show();
-
-    try {
-        const res  = await fetch(`/admin/approvals/${a._id}/resource-preview`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message || 'Failed to load preview.');
-        renderResourcePreview(data);
-    } catch (err) {
-        previewBox.innerHTML = `<small class="text-danger"><i class="fas fa-exclamation-circle me-1"></i>Could not load resource details.</small>`;
-    }
+  try{
+    const res  = await fetch('/admin/approvals/' + encodeURIComponent(a._id) + '/resource-preview');
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.message || 'Failed to load preview.');
+    if(selectedApproval && selectedApproval._id === a._id) renderResourcePreview(data);
+  }catch(err){
+    pv.innerHTML = '<div style="color:var(--red);font-size:12.5px"><i class="fa-solid fa-circle-exclamation" style="margin-right:6px"></i>Could not load resource details.</div>';
+  }
 }
 
-function renderResourcePreview(data) {
-    const box = document.getElementById('apprResourcePreview');
-    if (data.resourceType !== 'Loan') {
-        box.innerHTML = `<small class="text-muted">${data.note || ''}</small>`;
-        return;
-    }
-
-    const fmt = n => '₦' + Number(n || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 });
-
-    box.innerHTML = `
-        <div class="alert-info-custom mb-2">
-            <div class="d-flex justify-content-between flex-wrap gap-2">
-                <div>
-                    <strong>${data.borrowerName}</strong>${data.borrowerId ? ` <small>(${data.borrowerId})</small>` : ''}
-                    ${data.rolloverBlocked ? '<span class="badge bg-danger ms-2">Rollover Blocked</span>' : ''}
-                </div>
-                <div><small>Rollover #${data.rolloverCount + 1}</small></div>
-            </div>
-        </div>
-        <div class="loan-details-grid">
-            <div class="detail-item"><div class="detail-label">Current Balance</div><div class="detail-value">${fmt(data.currentBalance)}</div></div>
-            <div class="detail-item"><div class="detail-label">Rollover Fee (est.)</div><div class="detail-value text-danger">${fmt(data.estimatedFee)}</div></div>
-            <div class="detail-item"><div class="detail-label">New Balance (est.)</div><div class="detail-value text-warning">${fmt(data.estimatedNewBalance)}</div></div>
-            <div class="detail-item"><div class="detail-label">New Due Date (est.)</div><div class="detail-value">${fmtD(data.estimatedNewDueDate)}</div></div>
-        </div>
-        <small class="text-muted d-block mt-1"><i class="fas fa-info-circle me-1"></i>${data.note}</small>
-    `;
-}
-/* ══════════════════════════════════════
-   APPROVE FLOW
-   NOTE: wire these to your own POST routes, e.g.
-   POST /admin/approvals/:id/approve and /reject,
-   calling approval.recordDecision(req.user._id, "approved"/"rejected", ...)
-══════════════════════════════════════ */
-function openApproveModal(a) {
-    if (!a) return;
-    selectedApproval = a;
-    document.getElementById('apprvResource').textContent = `${a.resourceType} — ${a.resourceId}`;
-    new bootstrap.Modal(document.getElementById('approveModal')).show();
-}
-
-function approveFromModal() {
-    if (!selectedApproval) return;
-    bootstrap.Modal.getInstance(document.getElementById('viewApprovalModal')).hide();
-    openApproveModal(selectedApproval);
-}
-
-async function confirmApprove() {
-    if (!selectedApproval) return;
-    const btn = document.getElementById('confirmApproveBtn');
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Processing...';
-    try {
-        const res  = await fetch(`/admin/approvals/${selectedApproval._id}/approve`, { method: 'POST' });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message || 'Failed to approve request.');
-        showToast(data.message || 'Approval recorded.', 'success');
-        bootstrap.Modal.getInstance(document.getElementById('approveModal')).hide();
-        setTimeout(() => location.reload(), 1000);
-    } catch (err) {
-        showToast(`Error: ${err.message}`, 'danger');
-    } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-check me-2"></i>Confirm Approval';
-    }
-}
-
-function openRejectModal(a) {
-    if (!a) return;
-    selectedApproval = a;
-    document.getElementById('rejResource').textContent = `${a.resourceType} — ${a.resourceId}`;
-    new bootstrap.Modal(document.getElementById('rejectModal')).show();
-}
-
-function rejectFromModal() {
-    if (!selectedApproval) return;
-    bootstrap.Modal.getInstance(document.getElementById('viewApprovalModal')).hide();
-    openRejectModal(selectedApproval);
-}
-
-async function confirmReject() {
-    if (!selectedApproval) return;
-    const btn = document.getElementById('confirmRejectBtn');
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Processing...';
-    try {
-        const res  = await fetch(`/admin/approvals/${selectedApproval._id}/reject`, { method: 'POST' });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message || 'Failed to reject request.');
-        showToast(data.message || 'Request rejected.', 'success');
-        bootstrap.Modal.getInstance(document.getElementById('rejectModal')).hide();
-        setTimeout(() => location.reload(), 1000);
-    } catch (err) {
-        showToast(`Error: ${err.message}`, 'danger');
-    } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-times me-2"></i>Confirm Rejection';
-    }
+function renderResourcePreview(data){
+  const box = $('apprResourcePreview');
+  if(data.resourceType !== 'Loan'){
+    box.innerHTML = data.note ? '<div style="color:var(--mut);font-size:12.5px">' + esc(data.note) + '</div>' : '';
+    return;
+  }
+  const fmt = n => '₦' + Number(n || 0).toLocaleString('en-NG', { minimumFractionDigits:2 });
+  box.innerHTML =
+    '<div class="note-box"><div class="pv-head"><div><strong>' + esc(data.borrowerName) + '</strong>' +
+      (data.borrowerId ? ' <small>(' + esc(data.borrowerId) + ')</small>' : '') +
+      (data.rolloverBlocked ? ' <span class="tag rejected" style="margin-left:6px">Rollover blocked</span>' : '') +
+      '</div><small>Rollover #' + (Number(data.rolloverCount || 0) + 1) + '</small></div></div>' +
+    '<div class="dg">' +
+      '<div><small>Current balance</small><b>' + fmt(data.currentBalance) + '</b></div>' +
+      '<div><small>Rollover fee (est.)</small><b class="neg">' + fmt(data.estimatedFee) + '</b></div>' +
+      '<div><small>New balance (est.)</small><b class="warn">' + fmt(data.estimatedNewBalance) + '</b></div>' +
+      '<div><small>New due date (est.)</small><b>' + esc(fmtD(data.estimatedNewDueDate)) + '</b></div>' +
+    '</div>' +
+    (data.note ? '<div style="color:var(--mut);font-size:12px"><i class="fa-solid fa-circle-info" style="margin-right:6px"></i>' + esc(data.note) + '</div>' : '');
 }
 
 /* ══════════════════════════════════════
-   SIDEBAR
+   APPROVE / REJECT
+   Routes: POST /admin/approvals/:id/approve and /reject
 ══════════════════════════════════════ */
-function toggleSidebar(e) {
-    e.stopPropagation();
-    document.getElementById('sidebar').classList.toggle('active');
-    document.getElementById('sidebarOverlay').classList.toggle('active');
+function openApproveModal(a){
+  if(!a) return;
+  selectedApproval = a;
+  $('apprvResource').textContent = a.resourceType + ' — ' + a.resourceId;
+  openOv('approveOv');
 }
-function closeSidebar() {
-    document.getElementById('sidebar').classList.remove('active');
-    document.getElementById('sidebarOverlay').classList.remove('active');
+function approveFromModal(){
+  if(!selectedApproval) return;
+  closeOv('viewOv');
+  openApproveModal(selectedApproval);
 }
-document.addEventListener('click', e => {
-    const sb = document.getElementById('sidebar');
-    if (window.innerWidth <= 992 && !sb.contains(e.target) && !e.target.closest('.fa-bars') && sb.classList.contains('active'))
-        closeSidebar();
-});
+async function confirmApprove(){
+  if(!selectedApproval) return;
+  const btn = $('confirmApproveBtn'); const label = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>Processing…';
+  try{
+    const res  = await fetch('/admin/approvals/' + encodeURIComponent(selectedApproval._id) + '/approve', { method:'POST' });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.message || 'Failed to approve request.');
+    showToast(data.message || 'Approval recorded.', 'success');
+    closeOv('approveOv');
+    setTimeout(() => location.reload(), 1000);
+  }catch(err){
+    showToast('Error: ' + err.message, 'danger');
+    btn.disabled = false; btn.innerHTML = label;
+  }
+}
 
-/* ══════════════════════════════════════
-   INIT
-══════════════════════════════════════ */
-document.addEventListener('DOMContentLoaded', () => {
-    computeStats();
-    renderTable();
-    computeFilterCounts();
+function openRejectModal(a){
+  if(!a) return;
+  selectedApproval = a;
+  $('rejResource').textContent = a.resourceType + ' — ' + a.resourceId;
+  openOv('rejectOv');
+}
+function rejectFromModal(){
+  if(!selectedApproval) return;
+  closeOv('viewOv');
+  openRejectModal(selectedApproval);
+}
+async function confirmReject(){
+  if(!selectedApproval) return;
+  const btn = $('confirmRejectBtn'); const label = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>Processing…';
+  try{
+    const res  = await fetch('/admin/approvals/' + encodeURIComponent(selectedApproval._id) + '/reject', { method:'POST' });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.message || 'Failed to reject request.');
+    showToast(data.message || 'Request rejected.', 'success');
+    closeOv('rejectOv');
+    setTimeout(() => location.reload(), 1000);
+  }catch(err){
+    showToast('Error: ' + err.message, 'danger');
+    btn.disabled = false; btn.innerHTML = label;
+  }
+}
 
-    const badge = document.getElementById('sidebarPendingBadge');
-    const needsActionCount = approvalsData.filter(a => a.needsAction).length;
-    if (badge && needsActionCount > 0) {
-        badge.style.display = 'inline-block';
-        badge.textContent = needsActionCount;
-    }
+/* Init */
+computeStats();
+computeFilterCounts();
+renderList();
+
+/* Loader */
+(function(){
+  const c = $('ldParticles');
+  for(let i = 0; i < 20; i++){
+    const p = document.createElement('div');
+    p.className = 'ldp';
+    p.style.cssText =
+      'left:' + (Math.random()*100).toFixed(1) + '%;' +
+      'top:'  + (Math.random()*100).toFixed(1) + '%;' +
+      '--tx:' + ((Math.random()-.5)*120).toFixed(0) + 'px;' +
+      '--ty:' + ((Math.random()-.5)*120).toFixed(0) + 'px;' +
+      '--dur:' + (2.5 + Math.random()*3).toFixed(1) + 's;' +
+      '--delay:' + (Math.random()*4).toFixed(1) + 's;';
+    c.appendChild(p);
+  }
+})();
+window.addEventListener('load', function(){
+  const loader = $('loader');
+  setTimeout(function(){
+    loader.style.opacity = '0';
+    setTimeout(function(){ loader.style.display = 'none'; }, 500);
+  }, 2800);
 });
 </script>
 </body>

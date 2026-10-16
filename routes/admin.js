@@ -14,6 +14,8 @@ const Transaction = require("../models/Transaction");
 const CompanyROI = require("../models/companyRoiSchema");
 const Approval = require("../models/Approval");
 const Poll = require("../models/Poll");
+const { sendDepositSuccessEmail } = require("../utils/depositEmail");
+const { sendWithdrawalSuccessEmail } = require("../utils/withdrawalEmail");
 
 
 const KiddiesTransaction = require("../models/Kiddies/kiddiesTransaction");
@@ -46,6 +48,34 @@ const CompanyLedger = require("../models/CompanyLedger");
 
 
 const OperatingLedger = require("../models/OperatingLedger");
+
+const Notification = require("../models/Notification");
+
+async function notifyDepositReview({ userId, adminId, approved, amount, reference, transactionId, reason }) {
+  try {
+    const naira = `₦${Number(amount).toLocaleString("en-NG")}`;
+
+    const title   = approved ? "Deposit approved" : "Deposit rejected";
+    const message = approved
+      ? `Your deposit of ${naira} has been confirmed and added to your savings. Ref: ${reference}`
+      : `Your deposit of ${naira} was rejected. Reason: ${String(reason || "Not specified").slice(0, 300)}. No money was added to your savings. Please contact support if you believe this is a mistake. Ref: ${reference}`;
+
+    await Notification.create({
+      recipient:    userId,
+      sender:       adminId || null,
+      title,
+      message,
+      type:         "deposit",
+      priority:     approved ? "normal" : "high",
+      relatedModel: transactionId ? "Transaction" : null,
+      relatedId:    transactionId || null,
+      actionUrl:    "/cds-cooperative/transaction",
+      metadata:     { amount, reference, status: approved ? "approved" : "rejected" },
+    });
+  } catch (err) {
+    console.error("Deposit review notification failed:", err);
+  }
+}
 
 
 // HANDLING APPROVAL OF ACCESS TO ADMIN DASHBOARD - MIDDLEWARE ------------- TECHMAYOR COMPANY LIMITED 
@@ -2987,6 +3017,7 @@ router.get("/admin/manage-deposit", ensureAdmin("view_deposits"), async (req, re
     res.status(500).send("Internal Server Error");
   }
 });
+
 router.post(
   "/admin/deposits/:id/approve",
   ensureAdmin("process_deposits"),
@@ -2995,14 +3026,9 @@ router.post(
       const { id } = req.params;
       const { notes } = req.body;
 
-      // ═══════════════════════════════════════════════════════════════════════
       // 1. ATOMIC PAYMENT APPROVAL
-      // ═══════════════════════════════════════════════════════════════════════
       const payment = await Payment.findOneAndUpdate(
-        {
-          _id:    id,
-          status: { $nin: ["success", "paid"] },
-        },
+        { _id: id, status: { $nin: ["success", "paid"] } },
         {
           $set: {
             status: "success",
@@ -3011,16 +3037,12 @@ router.post(
           },
         },
         { new: true }
-      ).populate({
-        path:     "user",
-        populate: { path: "account" },
-      });
+      ).populate({ path: "user", populate: { path: "account" } });
 
       if (!payment) {
         return res.status(400).json({ message: "Payment already approved or not found" });
       }
 
-      // Guard: loan payments must go through the dedicated loan route
       if (payment.loanId) {
         return res.status(400).json({
           message: "This is a loan payment. Use POST /admin/loans/:id/approve-payment instead.",
@@ -3030,9 +3052,7 @@ router.post(
       const amount = Number(payment.amount);
       const isRegistrationFee = payment.paymentType === "registration_fee";
 
-      // ═══════════════════════════════════════════════════════════════════════
       // 2. HANDLE NORMAL DEPOSIT
-      // ═══════════════════════════════════════════════════════════════════════
       if (payment.user) {
         if (!isRegistrationFee) {
           const account = await Account.findOneAndUpdate(
@@ -3071,10 +3091,7 @@ router.post(
             relatedUser: payment.user._id,
             description: `Deposit received (${payment.reference})`,
             recordedBy:  req.user._id,
-            meta: {
-              reference: payment.reference,
-              notes:     notes || "Approved by admin",
-            },
+            meta: { reference: payment.reference, notes: notes || "Approved by admin" },
           });
 
           const transaction = await Transaction.findOne({
@@ -3090,8 +3107,33 @@ router.post(
               || `Deposit approved by admin (${payment.reference})`;
             await transaction.save();
           }
+
+          // ── In-app notification (never blocks approval) ──
+          await notifyDepositReview({
+            userId:        payment.user._id,
+            adminId:       req.user._id,
+            approved:      true,
+            amount,
+            reference:     payment.reference,
+            transactionId: transaction?._id,
+          });
+
+          // ── Success email to member (never blocks approval) ──
+          try {
+            await sendDepositSuccessEmail({
+              email:        payment.user.email,
+              firstName:    payment.user.firstName,
+              amount,
+              newBalance:   account.balance,
+              reference:    payment.reference,
+              method:       "Bank Transfer",
+              dashboardUrl: process.env.DASHBOARD_URL || "https://jesltd.com/login",
+            });
+          } catch (mailErr) {
+            console.error("Deposit approval email failed:", mailErr);
+          }
+
         } else {
-          // Registration fee — log to company ledger only, no balance credit
           await CompanyLedger.create({
             type:        "registration_fee",
             direction:   "in",
@@ -3099,17 +3141,12 @@ router.post(
             relatedUser: payment.user._id,
             description: `Registration fee received (${payment.reference})`,
             recordedBy:  req.user._id,
-            meta: {
-              reference: payment.reference,
-              notes:     notes || "Approved by admin",
-            },
+            meta: { reference: payment.reference, notes: notes || "Approved by admin" },
           });
         }
       }
 
-      // ═══════════════════════════════════════════════════════════════════════
       // 3. ADMIN ACTION LOG
-      // ═══════════════════════════════════════════════════════════════════════
       await AdminActionLog.create({
         admin:       req.user._id,
         adminRole:   req.user.role?.name || "admin",
@@ -3124,8 +3161,8 @@ router.post(
       });
 
       return res.json({
-        success:    true,
-        message:    isRegistrationFee
+        success: true,
+        message: isRegistrationFee
           ? "Registration fee approved successfully"
           : "Deposit approved successfully",
         newBalance: isRegistrationFee ? null : (payment.user?.account?.balance || 0),
@@ -3147,9 +3184,7 @@ router.post(
       const { reason } = req.body;
 
       if (!reason || !reason.trim()) {
-        return res.status(400).json({
-          message: "Rejection reason is required",
-        });
+        return res.status(400).json({ message: "Rejection reason is required" });
       }
 
       const payment = await Payment.findById(id).populate({
@@ -3161,20 +3196,14 @@ router.post(
         return res.status(404).json({ message: "Deposit not found" });
       }
 
-      // Prevent rejecting an already processed deposit
       if (payment.status === "success" || payment.status === "paid") {
-        return res.status(400).json({
-          message: "Approved deposits cannot be rejected",
-        });
+        return res.status(400).json({ message: "Approved deposits cannot be rejected" });
       }
 
       if (payment.status === "failed") {
-        return res.status(400).json({
-          message: "This deposit has already been rejected",
-        });
+        return res.status(400).json({ message: "This deposit has already been rejected" });
       }
 
-      // Update payment status
       payment.status = "failed";
       payment.paystackResponse = {
         ...(payment.paystackResponse || {}),
@@ -3184,7 +3213,6 @@ router.post(
       };
       await payment.save();
 
-      // Update linked transaction if exists
       const transaction = await Transaction.findOne({
         user:      payment.user?._id,
         reference: payment.reference,
@@ -3199,7 +3227,19 @@ router.post(
         await transaction.save();
       }
 
-      // Admin action log
+      // ── In-app notification (never blocks rejection) ──
+      if (payment.user) {
+        await notifyDepositReview({
+          userId:        payment.user._id,
+          adminId:       req.user._id,
+          approved:      false,
+          amount:        payment.amount,
+          reference:     payment.reference,
+          transactionId: transaction?._id,
+          reason,
+        });
+      }
+
       await AdminActionLog.create({
         admin:       req.user._id,
         adminRole:   req.user.role?.name || "admin",
@@ -3213,10 +3253,7 @@ router.post(
         status:      "success",
       });
 
-      return res.json({
-        success: true,
-        message: "Deposit rejected successfully",
-      });
+      return res.json({ success: true, message: "Deposit rejected successfully" });
 
     } catch (error) {
       console.error("Reject deposit error:", error);
@@ -3685,13 +3722,6 @@ router.post(
     try {
       const { notes = "" } = req.body;
       const adminUser = req.user;
-
-      /* ── 1. ATOMIC STATUS TRANSITION ────────────────────────────────────
-         findOneAndUpdate with a status filter as the condition.
-         If two admins click Approve simultaneously only one will match
-         { status: $in ["pending","processing"] } — the second gets null
-         and is rejected before any side-effects run.
-      ──────────────────────────────────────────────────────────────────── */
       const withdrawal = await Withdrawal.findOneAndUpdate(
         {
           _id:    req.params.id,
@@ -3706,7 +3736,7 @@ router.post(
       ).populate({
         path: "user",
         select: "firstName lastName membershipID email account status",
-        populate: { path: "account", select: "balance" },
+        populate: { path: "account", select: "balance accumulativeROI" },
       });
 
       if (!withdrawal) {
@@ -3729,10 +3759,6 @@ router.post(
         ? `${withdrawal.user.firstName} ${withdrawal.user.lastName}`
         : "Unknown";
       const currentBalance = Number(withdrawal.user?.account?.balance || 0);
-      /* The gross amount was already deducted from the member's account at request time.
-         currentBalance = balance AFTER deduction.
-         balanceBefore  = what the member had BEFORE the withdrawal request.
-         balanceAfter   = currentBalance (unchanged by this approval — money left at request). */
       const balanceBefore = currentBalance + grossAmount;
       const balanceAfter  = currentBalance;
 
@@ -3741,11 +3767,6 @@ router.post(
         { reference: withdrawal.reference, status: { $ne: "success" } },
         { status: "success" }
       );
-
-      /* ── 3. DEACTIVATE MEMBER ACCOUNT IF FLAGGED ────────────────────────
-         Deactivation is deferred to here — account stays active while
-         pending so the member can still log in. Locked on admin approval.
-      ──────────────────────────────────────────────────────────────────── */
       if (withdrawal.triggeredDeactivation) {
         await User.findByIdAndUpdate(withdrawal.user._id, { status: "deactivated" });
         console.log(
@@ -3753,18 +3774,7 @@ router.post(
           `ref=${withdrawal.reference} | approvedBy=${adminUser.firstName} ${adminUser.lastName}`
         );
       }
-
-      /* ── 4. CACHE TRANSACTION (single DB hit for both ledger entries) ───
-         Both CompanyLedger entries need the transaction _id.
-         Fetching once here avoids two extra round-trips to MongoDB.
-      ──────────────────────────────────────────────────────────────────── */
       const relatedTxn = await Transaction.findOne({ reference: withdrawal.reference });
-
-      /* ── 5. COMPANY LEDGER ENTRIES ──────────────────────────────────────
-         5a — outgoing net payout (money leaving cooperative to member)
-         5b — fee income (on-demand only, money earned by cooperative)
-         Recorded at APPROVAL time. Balance was already debited at request.
-      ──────────────────────────────────────────────────────────────────── */
 
       // 5a — outgoing payout
       await CompanyLedger.create({
@@ -3885,6 +3895,28 @@ router.post(
         userAgent: req.headers["user-agent"],
         status: "success",
       });
+
+            /* ── 8. EMAIL MEMBER (never blocks approval) ── */
+      try {
+        await sendWithdrawalSuccessEmail({
+          email:         withdrawal.user.email,
+          firstName:     withdrawal.user.firstName,
+          amount:        grossAmount,
+          netAmount,
+          penaltyAmount,
+          penaltyRate,
+          balanceAfter,
+          roiAfter:      Number(withdrawal.user.account?.accumulativeROI || 0),
+          bankName:      withdrawal.bankName,
+          accountName:   withdrawal.accountName,
+          accountNumber: withdrawal.accountNumber,
+          reference:     withdrawal.reference,
+          deactivated:   withdrawal.triggeredDeactivation || false,
+          dashboardUrl:  process.env.DASHBOARD_URL || "https://jesltd.com/login",
+        });
+      } catch (mailErr) {
+        console.error("Withdrawal success email failed:", mailErr);
+      }
 
       console.log(
         `[Admin] Withdrawal approved: ref=${withdrawal.reference} | ` +
@@ -4604,10 +4636,55 @@ router.post("/admin/settings/clear-database", ensureAdmin("manage_settings"), as
  
 
 
+const {
+  computeRolloverWindow,
+  rolloverClosedMessage,
+} = require("../utils/rolloverWindow");
+ 
+ 
+
+router.post(
+  "/admin/settings/rollover-window",
+  ensureAdmin("manage_settings"),
+  async (req, res) => {
+    try {
+      const enabled = req.body.enabled === true || req.body.enabled === "true";
+      const before  = Number(req.body.opensDaysBeforeDue);
+      const after   = Number(req.body.closesDaysAfterDue);
+ 
+      const valid = (n) => Number.isInteger(n) && n >= 0 && n <= 90;
+      if (!valid(before) || !valid(after)) {
+        return res.status(400).json({
+          success: false,
+          message: "Days must be whole numbers between 0 and 90.",
+        });
+      }
+ 
+      const settings = await Settings.getSettings();
+ 
+      settings.rolloverWindow = {
+        enabled,
+        opensDaysBeforeDue: before,
+        closesDaysAfterDue: after,
+        updatedAt: new Date(),
+        updatedBy: req.user?._id || null,
+      };
+ 
+      await settings.save();
+ 
+      res.json({ success: true, message: "Rollover window updated successfully!" });
+    } catch (err) {
+      console.error("Error updating rollover window:", err);
+      res.status(500).json({ success: false, message: "Failed to update rollover window" });
+    }
+  }
+);
+ 
+
 
 
 // Exchange rate constant
-const EXCHANGE_RATE = 1500;
+const EXCHANGE_RATE = 1400;
 
 /* ============================================================
    CANONICAL SUBSCRIPTION DATA

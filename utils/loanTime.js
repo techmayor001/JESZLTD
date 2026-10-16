@@ -1,18 +1,26 @@
 // utils/loanTime.js
 
-function computeDueDate(baseDate, value, unit) {
-  const base = new Date(baseDate).getTime();
+const MINUTE = 60 * 1000;
+const HOUR   = 60 * MINUTE;
+const DAY    = 24 * HOUR;
 
-  const multipliers = {
-    minutes: 60 * 1000,
-    hours:   60 * 60 * 1000,
-    days:    24 * 60 * 60 * 1000,
-    months:  30 * 24 * 60 * 60 * 1000 // financial month
-  };
+const MULTIPLIERS = {
+  minutes: MINUTE,
+  hours:   HOUR,
+  daily:   DAY,
+  days:    DAY,
+  weeks:   7 * DAY,
+  months:  30 * DAY, // financial month
+};
 
-  const durationMs = (multipliers[unit] || multipliers.days) * Number(value);
+function computeDueDate(baseDate, value, unit = "months") {
+  const base = new Date(baseDate || Date.now()).getTime();
+  const n = Number(value);
 
-  return new Date(base + durationMs);
+  if (Number.isNaN(base) || !Number.isFinite(n) || n <= 0) return null;
+
+  const mult = MULTIPLIERS[String(unit).toLowerCase()] || MULTIPLIERS.months;
+  return new Date(base + mult * n);
 }
 
 module.exports = { computeDueDate };

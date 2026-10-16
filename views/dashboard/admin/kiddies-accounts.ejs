@@ -1,659 +1,679 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kiddies Accounts | Club De Stars Admin</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
-    <style>
-        :root {
-            --primary:       #1e3a8a;
-            --primary-mid:   #1e40af;
-            --primary-light: #3b82f6;
-            --success:       #10b981;
-            --danger:        #ef4444;
-            --warning:       #f59e0b;
-            --sidebar-width: 280px;
-            --navbar-h:      70px;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kiddies Accounts | Club De Stars Admin</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f7;--card:#fff;--card2:#f5f7fb;--line:rgba(15,23,42,.08);--text:#0f172a;--text2:#334155;--mut:#64748b;
+  --brand:#2f6bff;--brand2:#6d4aff;--gold:#c8902a;--green:#0e9f6e;--red:#e04545;--amber:#d98a0b;--pink:#db2777;--cyan:#0891b2;
+  --hero:linear-gradient(135deg,#12264f 0%,#1d3a7a 55%,#3a2f9e 100%);--shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);
+  --sb:240px;--r:18px;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#080d1a;--card:#101830;--card2:#17213d;--line:rgba(255,255,255,.07);--text:#eef2ff;--text2:#c5cfe8;--mut:#8593b3;
+  --brand:#5b8dff;--brand2:#8b6bff;--gold:#e8b657;--green:#2dd4a0;--red:#ff6b6b;--amber:#f5b041;--pink:#f472b6;--cyan:#22d3ee;
+  --hero:linear-gradient(135deg,#14285a 0%,#1b3478 55%,#35298f 100%);--shadow:0 8px 28px rgba(0,0,0,.35);}}
+:root[data-theme="dark"]{
+  --bg:#080d1a;--card:#101830;--card2:#17213d;--line:rgba(255,255,255,.07);--text:#eef2ff;--text2:#c5cfe8;--mut:#8593b3;
+  --brand:#5b8dff;--brand2:#8b6bff;--gold:#e8b657;--green:#2dd4a0;--red:#ff6b6b;--amber:#f5b041;--pink:#f472b6;--cyan:#22d3ee;
+  --hero:linear-gradient(135deg,#14285a 0%,#1b3478 55%,#35298f 100%);--shadow:0 8px 28px rgba(0,0,0,.35);}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%;overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
+html,body{width:100%;max-width:100%;position:relative}
+main,.stack,.stack>*{min-width:0}
+@media (pointer:coarse){input,select,textarea{font-size:16px!important}}
+@supports (overflow:clip){html,body{overflow-x:clip}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;min-height:100vh;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s;overflow-wrap:anywhere}
+body.lock{overflow:hidden}
+a{text-decoration:none;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+img,svg{max-width:100%}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
-            background: linear-gradient(135deg, #f8fafc 0%, #e0e7ff 100%);
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
+/* ═══ LOADER ═══ */
+#loader{position:fixed;inset:0;background:#05101e;z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;overflow:hidden;transition:opacity .5s}
+.ld-particles{position:absolute;inset:0;pointer-events:none}
+.ldp{position:absolute;width:2px;height:2px;border-radius:50%;background:#5cc8ff;opacity:0;animation:ldpDrift var(--dur) ease-in-out var(--delay) infinite}
+@keyframes ldpDrift{0%{transform:translate(0,0) scale(1);opacity:0}20%{opacity:.5}100%{transform:translate(var(--tx),var(--ty)) scale(0);opacity:0}}
+.ld-glow{position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(92,200,255,.06) 0%,transparent 70%);animation:ldGlowP 3s ease-in-out infinite;pointer-events:none}
+@keyframes ldGlowP{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.12);opacity:1}}
+.ld-center{display:flex;flex-direction:column;align-items:center;gap:16px;position:relative;z-index:2}
+.ld-ring-wrap{width:58px;height:58px;position:relative;opacity:0;animation:ldRingIn .55s cubic-bezier(.16,1,.3,1) .15s forwards}
+@keyframes ldRingIn{from{opacity:0;transform:scale(.45) rotate(-120deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+.ld-ring-svg{width:100%;height:100%}
+.ld-ring-bg{fill:none;stroke:#0c2236;stroke-width:3}
+.ld-ring-arc{fill:none;stroke:#5cc8ff;stroke-width:3;stroke-linecap:round;stroke-dasharray:127;stroke-dashoffset:127;animation:ldArcDraw .9s cubic-bezier(.4,0,.2,1) .65s forwards}
+@keyframes ldArcDraw{to{stroke-dashoffset:32}}
+.ld-ring-dot{fill:#5cc8ff;r:0;opacity:0;animation:ldDotPop .3s cubic-bezier(.34,1.56,.64,1) 1.5s forwards}
+@keyframes ldDotPop{to{r:3.5;opacity:1}}
+.ld-ring-orbit{fill:none;stroke:#0d2d45;stroke-width:1;stroke-dasharray:4 6;animation:ldOrbit 12s linear infinite;transform-origin:29px 29px}
+@keyframes ldOrbit{to{transform:rotate(360deg)}}
+.ld-ring-letter{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#5cc8ff;opacity:0;animation:ldLetterPop .35s cubic-bezier(.34,1.56,.64,1) 1.2s forwards}
+@keyframes ldLetterPop{from{opacity:0;transform:scale(1.6)}to{opacity:1;transform:scale(1)}}
+.ld-brand{display:flex;align-items:baseline;overflow:hidden;height:40px}
+.ld-word{display:flex}
+.ldl{font-size:28px;font-weight:700;letter-spacing:-.5px;display:inline-block;opacity:0;transform:translateY(36px);animation:ldlRise .45s cubic-bezier(.16,1,.3,1) var(--ld) forwards}
+.ldl.w{color:#fff}.ldl.a{color:#5cc8ff}
+@keyframes ldlRise{to{opacity:1;transform:translateY(0)}}
+.ld-word-gap{width:3px}
 
-        /* ══════════ SIDEBAR ══════════ */
-        .sidebar {
-            position: fixed; left: 0; top: 0; bottom: 0;
-            width: var(--sidebar-width);
-            background: linear-gradient(180deg, #0f2357 0%, #1e3a8a 40%, #1e40af 100%);
-            z-index: 1040; overflow-y: auto;
-            transition: transform .3s ease;
-            box-shadow: 4px 0 24px rgba(30,58,138,.25);
-            scrollbar-width: thin;
-            scrollbar-color: rgba(255,255,255,.15) transparent;
-        }
-        .sidebar::-webkit-scrollbar { width: 4px; }
-        .sidebar::-webkit-scrollbar-track { background: transparent; }
-        .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 4px; }
+/* ═══ SIDEBAR ═══ */
+.sb{position:fixed;inset:0 auto 0 0;width:var(--sb);background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:20px 14px 14px;z-index:30;padding-top:calc(20px + env(safe-area-inset-top,0px))}
+.brand{display:flex;gap:11px;align-items:center;padding:0 8px 14px}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--gold),#f5d58a);display:grid;place-items:center;color:#2a1c00;font-size:16px;overflow:hidden;flex:none}
+.logo img{width:100%;height:100%;object-fit:cover}
+.brand b{display:block;font-size:14px;font-weight:700}.brand small{font-size:10px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase}
+.who{display:flex;gap:10px;align-items:center;background:var(--card2);border:1px solid var(--line);padding:10px;border-radius:14px;margin-bottom:6px}
+.av{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.who>div:last-child{min-width:0}
+.who b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{font-size:10px;font-weight:700;color:var(--red);letter-spacing:.06em;text-transform:uppercase}
+.nav{flex:1;overflow-y:auto;scrollbar-width:thin}
+.nav h6{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);padding:14px 10px 6px;font-weight:600}
+.nav a{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:11px;color:var(--mut);font-weight:500;font-size:13px;margin-bottom:2px}
+.nav a i{width:16px;text-align:center}
+.nav a:hover{background:var(--card2);color:var(--text)}
+.nav a.on{background:linear-gradient(90deg,rgba(47,107,255,.14),rgba(47,107,255,.03));color:var(--brand);font-weight:600}
+.pill{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;border-radius:20px;padding:1px 7px}
+.pill[hidden]{display:none}
+.sb-foot{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+.sb-powered{font-size:10.5px;color:var(--mut);padding:6px 12px 0}
+.sb-powered strong{color:var(--brand)}
 
-        .sidebar-header {
-            padding: 1.4rem 1.25rem 1.1rem;
-            border-bottom: 1px solid rgba(255,255,255,.08);
-            background: rgba(0,0,0,.18);
-            position: sticky; top: 0; z-index: 2;
-        }
-        .logo-row { display: flex; align-items: center; gap: 11px; margin-bottom: 10px; }
-        .logo-box {
-            width: 42px; height: 42px; background: white; border-radius: 10px;
-            display: flex; align-items: center; justify-content: center;
-            font-weight: 800; color: var(--primary); font-size: 1.3rem;
-            box-shadow: 0 4px 12px rgba(0,0,0,.25); flex-shrink: 0;
-        }
-        .sidebar-brand { font-size: .95rem; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: .05em; line-height: 1.2; }
-        .sidebar-brand small { font-size: .65rem; font-weight: 500; opacity: .55; display: block; letter-spacing: .08em; }
-        .role-pill {
-            display: inline-flex; align-items: center; gap: 7px;
-            padding: 4px 10px; background: rgba(239,68,68,.2);
-            border-radius: 20px; border: 1px solid rgba(239,68,68,.3);
-            font-weight: 700; font-size: .7rem; color: #fca5a5;
-        }
+/* ═══ TOP BAR ═══ */
+.top{position:sticky;top:0;z-index:20;margin-left:var(--sb);display:flex;align-items:center;gap:12px;padding:14px 28px;padding-top:calc(14px + env(safe-area-inset-top,0px));background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top h1{font-size:18px;font-weight:700;letter-spacing:-.3px}.top p{font-size:12px;color:var(--mut)}
+.grow{flex:1;min-width:0}
+.top h1,.top p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:30px;font-size:12px;font-weight:600;background:rgba(47,107,255,.12);color:var(--brand);white-space:nowrap}
+.ib{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--mut);position:relative;flex:none}
+.ib:hover{color:var(--text)}
+.menu-btn{display:none}
+.scrim{display:none}
 
-        .nav-group { padding: .5rem 0; border-bottom: 1px solid rgba(255,255,255,.06); }
-        .nav-group:last-child { border-bottom: none; }
-        .nav-category {
-            display: flex; align-items: center; gap: 7px;
-            padding: .55rem 1.25rem .3rem;
-            font-size: .62rem; font-weight: 800;
-            color: rgba(255,255,255,.38);
-            text-transform: uppercase; letter-spacing: .1em;
-            user-select: none;
-        }
-        .nav-category::after {
-            content: ''; flex: 1; height: 1px;
-            background: rgba(255,255,255,.08); margin-left: 4px;
-        }
+/* ═══ MAIN ═══ */
+main{margin-left:var(--sb);padding:24px 28px 40px;max-width:1400px}
+.stack{display:flex;flex-direction:column;gap:24px;max-width:1100px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;box-shadow:var(--shadow)}
+.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px 16px;flex-wrap:wrap}
+.ch h3{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);font-weight:700;display:flex;align-items:center;gap:7px}
+.empty{text-align:center;padding:34px 10px;color:var(--mut);font-size:12.5px}
+.empty i{display:block;font-size:28px;opacity:.35;margin-bottom:10px}
+.up{color:var(--green)}.dn{color:var(--red)}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.mut{color:var(--mut)}
 
-        .sidebar-nav a {
-            display: flex; align-items: center; gap: 11px;
-            padding: .62rem 1.25rem; color: rgba(255,255,255,.72);
-            text-decoration: none; font-weight: 500; font-size: .84rem;
-            border-left: 3px solid transparent; transition: all .18s;
-        }
-        .sidebar-nav a:hover  { background: rgba(255,255,255,.09); color: white; border-left-color: rgba(255,255,255,.4); }
-        .sidebar-nav a.active { background: rgba(255,255,255,.15); color: white; border-left-color: white; }
-        .sidebar-nav a i { width: 18px; font-size: .9rem; flex-shrink: 0; opacity: .8; text-align: center; }
-        .sidebar-nav a.active i { opacity: 1; }
-        .nav-badge {
-            margin-left: auto; font-size: .63rem; font-weight: 800;
-            padding: 2px 7px; border-radius: 10px;
-            background: rgba(239,68,68,.9); color: white; flex-shrink: 0; line-height: 1.4;
-        }
-        .nav-back {
-            display: flex; align-items: center; gap: 10px;
-            padding: .7rem 1.25rem .9rem; font-size: .8rem; font-weight: 600;
-            color: rgba(255,255,255,.42); text-decoration: none;
-            transition: color .18s; border-top: 1px solid rgba(255,255,255,.07); margin-top: .25rem;
-        }
-        .nav-back:hover { color: rgba(255,255,255,.7); }
+/* hero */
+.hero{background:var(--hero);color:#fff;border-radius:24px;padding:26px;position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(30,50,130,.35)}
+.hero:before{content:"";position:absolute;right:-70px;top:-70px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 70%)}
+.hero:after{content:"";position:absolute;left:-40px;bottom:-90px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(232,182,87,.18),transparent 70%)}
+.hero>*{position:relative;z-index:1}
+.hl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;display:flex;align-items:center;gap:8px}
+.amt{font-size:clamp(32px,8vw,48px);font-weight:800;letter-spacing:-1.5px;margin:6px 0 10px}
+.amt sup{font-size:.45em;font-weight:600;opacity:.7;margin-right:3px;vertical-align:super}
+.gain{display:inline-flex;align-items:center;gap:7px;background:rgba(45,212,160,.18);color:#6ff0c4;padding:5px 12px;border-radius:30px;font-size:12px;font-weight:600}
+.hs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:24px}
+.hero .greet{font-size:14px;font-weight:600;opacity:.85;margin-bottom:14px}
+.hs>div{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px;min-width:0}
+.hs small{display:block;font-size:11px;opacity:.7;margin-bottom:3px}.hs b{font-size:16px;font-weight:700;overflow-wrap:anywhere}
 
-        .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 1035; }
-        .sidebar-overlay.active { display: block; }
+/* kpis (tap to filter) */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:4px;min-width:0;transition:.2s;text-align:left;width:100%;align-items:flex-start}
+.kpi:hover,.kpi.sel{transform:translateY(-3px);border-color:var(--brand)}
+.kpi.sel{background:linear-gradient(180deg,color-mix(in srgb,var(--brand) 7%,var(--card)),var(--card))}
+.kpi .ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:16px;margin-bottom:10px}
+.kpi small{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--mut)}
+.kpi b{font-size:clamp(19px,2.2vw,24px);font-weight:800;letter-spacing:-.6px;line-height:1.2}
+.kpi .sub{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;width:fit-content;margin-top:5px;background:var(--card2);color:var(--mut)}
+.c-amber{background:rgba(217,138,11,.14);color:var(--amber)}.c-red{background:rgba(224,69,69,.13);color:var(--red)}
+.c-blue{background:rgba(47,107,255,.14);color:var(--brand)}.c-pink{background:rgba(219,39,119,.13);color:var(--pink)}
+.c-purple{background:rgba(109,74,255,.14);color:var(--brand2)}.c-green{background:rgba(14,159,110,.14);color:var(--green)}
 
-        /* ══════════ NAVBAR ══════════ */
-        .top-navbar {
-            position: fixed; top: 0;
-            left: var(--sidebar-width); right: 0;
-            height: var(--navbar-h);
-            background: rgba(255,255,255,.97);
-            backdrop-filter: blur(10px);
-            box-shadow: 0 4px 15px rgba(30,58,138,.08);
-            z-index: 1030;
-            display: flex; align-items: center;
-            padding: 0 1.5rem; gap: 1rem;
-            border-bottom: 1px solid rgba(30,58,138,.1);
-        }
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:12px;font-weight:600;font-size:13px;transition:.2s;line-height:1.25;white-space:nowrap}
+.btn:hover{opacity:.9}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-p{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
+.btn-o{background:var(--card2);border:1px solid var(--line);color:var(--text)}
+.btn-g{background:var(--green);color:#fff}
+.btn-r{background:var(--red);color:#fff}
+.btn-sm{padding:8px 12px;font-size:12px;border-radius:10px}
+.ab{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:13px;flex:none;transition:.2s}
+.ab:hover{transform:translateY(-2px)}
+.ab.v{background:rgba(47,107,255,.14);color:var(--brand)}
+.ab.g{background:rgba(14,159,110,.14);color:var(--green)}
+.ab.r{background:rgba(224,69,69,.13);color:var(--red)}
 
-        /* ══════════ MAIN ══════════ */
-        .main-content { margin-left: var(--sidebar-width); margin-top: var(--navbar-h); padding: 1.5rem; min-height: calc(100vh - var(--navbar-h)); }
+/* badges */
+.bd{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap}
+.bd.g{background:rgba(14,159,110,.13);color:var(--green)}
+.bd.a{background:rgba(217,138,11,.14);color:var(--amber)}
+.bd.b{background:rgba(47,107,255,.13);color:var(--brand)}
+.bd.r{background:rgba(224,69,69,.13);color:var(--red)}
+.bd.p{background:rgba(109,74,255,.14);color:var(--brand2)}
+.bd.n{background:var(--card2);color:var(--mut);border:1px solid var(--line)}
 
-        /* ══════════ PAGE HEADER ══════════ */
-        .page-header {
-            background: linear-gradient(130deg, #1e3a8a 0%, #1e40af 45%, #3b82f6 100%);
-            border-radius: 20px; padding: 2rem; margin-bottom: 1.5rem;
-            box-shadow: 0 10px 36px rgba(30,58,138,.28);
-            color: white; position: relative; overflow: hidden;
-        }
-        .page-header::before {
-            content: ''; position: absolute; top: -50%; right: -10%;
-            width: 300px; height: 300px;
-            background: rgba(255,255,255,.06); border-radius: 50%; pointer-events: none;
-        }
-        .page-header::after {
-            content: ''; position: absolute; bottom: -60%; right: 15%;
-            width: 200px; height: 200px;
-            background: rgba(255,255,255,.04); border-radius: 50%; pointer-events: none;
-        }
+/* filters */
+.pbs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.pb{padding:7px 14px;border-radius:30px;font-size:12px;font-weight:600;background:var(--card2);border:1px solid var(--line);color:var(--mut);white-space:nowrap;transition:.2s}
+.pb:hover{color:var(--brand);border-color:var(--brand)}
+.pb.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}
+.fgrid{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:12px;align-items:end}
+.fld{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fld>label{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.07em}
+.inp{width:100%;padding:11px 13px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:13px;min-width:0;color-scheme:light dark}
+.inp:focus{outline:none;border-color:var(--brand)}
+textarea.inp{resize:vertical;min-height:70px}
+.sbox{position:relative}
+.sbox i{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:13px;pointer-events:none}
+.sbox .inp{padding-left:36px}
 
-        /* ══════════ STAT CARDS ══════════ */
-        .stat-card { background: white; border-radius: 16px; padding: 1.5rem; box-shadow: 0 8px 20px rgba(30,58,138,.08); transition: transform .3s, box-shadow .3s; height: 100%; border: 1px solid rgba(30,58,138,.05); }
-        .stat-card:hover { transform: translateY(-5px); box-shadow: 0 15px 35px rgba(30,58,138,.15); }
-        .stat-icon { width: 60px; height: 60px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; margin-bottom: 1rem; }
+/* list: table (desktop) / cards (mobile+tablet) */
+.tbl{width:100%;border-collapse:collapse;table-layout:fixed}
+.tbl th{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-weight:700;text-align:left;padding:0 10px 12px}
+.tbl td{padding:14px 10px;border-top:1px solid var(--line);vertical-align:middle;font-size:12.5px}
+.tbl tr:hover td{background:color-mix(in srgb,var(--brand) 3%,transparent)}
+.tbl .col-c{width:23%}.tbl .col-p{width:17%}.tbl .col-b{width:15%}.tbl .col-s{width:17%}.tbl .col-m{width:13%}.tbl .col-a{width:15%}
+.who-row{display:flex;align-items:center;gap:10px;min-width:0}
+.who-row>div:last-child{min-width:0}
+.who-row b{display:block;font-size:13px;font-weight:600}
+.who-row small{display:block;color:var(--mut);font-size:11px}
+.ca{width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.ca.lg{width:64px;height:64px;border-radius:20px;font-size:22px}
+.stk{display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.acts-row{display:flex;gap:6px;flex-wrap:wrap}
+.cards{display:none}
+.acc{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.acc-h{display:flex;align-items:center;gap:12px;min-width:0}
+.acc-h .who-row{flex:1}
+.acc-nums{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acc-nums>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.acc-nums small{display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin-bottom:2px}
+.acc-nums b{font-size:15px;font-weight:800}
+.acc-meta{display:flex;flex-wrap:wrap;gap:6px}
+.acc-par{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2)}
+.acc-par i{color:var(--mut);width:14px;text-align:center}
+.acc-act{display:flex;gap:8px}
+.acc-act .btn{flex:1;min-width:0}
 
-        /* ══════════ FILTER / TABLE ══════════ */
-        .filter-section { background: white; border-radius: 16px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 4px 15px rgba(30,58,138,.06); }
-        .table-card { background: white; border-radius: 20px; overflow: hidden; box-shadow: 0 8px 20px rgba(30,58,138,.08); }
-        .scroll-hint { display: none; align-items: center; gap: 6px; padding: .3rem 1rem; background: rgba(30,58,138,.04); font-size: .78rem; color: var(--primary); font-weight: 600; }
-        .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: rgba(30,58,138,.2) transparent; }
-        .table-responsive::-webkit-scrollbar { height: 4px; }
-        .table-responsive::-webkit-scrollbar-thumb { background: rgba(30,58,138,.25); border-radius: 4px; }
-        .table { margin-bottom: 0; font-size: .9rem; min-width: 1000px; width: 100%; }
-        .table thead { background: linear-gradient(135deg, rgba(30,58,138,.05) 0%, rgba(59,130,246,.05) 100%); }
-        .table thead th { border: none; padding: 1rem; font-weight: 600; color: var(--primary); white-space: nowrap; }
-        .table tbody td { padding: 1rem; vertical-align: middle; }
-        .table tbody tr:hover { background: rgba(59,130,246,.03); }
+/* pagination */
+.pager{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.pager .cnt{font-size:12px;color:var(--mut)}
+.pgs{display:flex;gap:6px;align-items:center}
+.pg{min-width:34px;height:34px;padding:0 8px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-size:12px;font-weight:600;color:var(--mut);display:grid;place-items:center}
+.pg:hover:not(:disabled){color:var(--brand);border-color:var(--brand)}
+.pg.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}
+.pg:disabled{opacity:.4;cursor:not-allowed}
+.pg-gap{color:var(--mut);padding:0 2px}
+.pg-info{display:none;font-size:12px;font-weight:600;color:var(--text2);padding:0 6px}
 
-        /* ══════════ BADGES ══════════ */
-        .badge { padding: .45rem .85rem; border-radius: 8px; font-weight: 600; font-size: .73rem; white-space: nowrap; }
-        .badge-active  { background: linear-gradient(135deg,#d1fae5,#a7f3d0); color: #065f46; }
-        .badge-locked  { background: linear-gradient(135deg,#fef3c7,#fde68a); color: #78350f; }
-        .badge-pending { background: linear-gradient(135deg,#dbeafe,#bfdbfe); color: #1e3a8a; }
-        .badge-closed  { background: linear-gradient(135deg,#f3f4f6,#e5e7eb); color: #374151; }
-        .badge-paid    { background: linear-gradient(135deg,#d1fae5,#a7f3d0); color: #065f46; }
-        .badge-unpaid  { background: linear-gradient(135deg,#fee2e2,#fca5a5); color: #7f1d1d; }
-        .badge-lawyer  { background: linear-gradient(135deg,#ede9fe,#ddd6fe); color: #4c1d95; }
-        .badge-family  { background: linear-gradient(135deg,#dbeafe,#bfdbfe); color: #1e3a8a; }
+/* ═══ MODALS (custom — desktop dialog, mobile bottom sheet) ═══ */
+.mdl{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(5,10,25,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.mdl.show{display:flex}
+.mdl.top-most{z-index:400}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:22px;width:100%;max-width:480px;max-height:calc(100dvh - 40px);display:flex;flex-direction:column;box-shadow:0 30px 70px rgba(0,0,0,.4);animation:pop .22s ease both;overflow:hidden}
+.sheet.xl{max-width:960px}
+.sheet.sm{max-width:400px}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.mh{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--line);flex:none}
+.mh h4{font-size:15px;font-weight:700;flex:1;min-width:0;display:flex;align-items:center;gap:10px}
+.mh .ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:14px;flex:none}
+.mb{padding:20px 22px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;flex:1;min-height:0;display:flex;flex-direction:column;gap:14px}
+.mf{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;padding:14px 22px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);flex:none}
+.sec{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.sec h5{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kv .f{grid-column:1/-1}
+.kv small{display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin-bottom:2px}
+.kv div>b{font-size:13px;font-weight:600}
+.srow{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;padding:4px 0}
+.srow span:first-child{color:var(--mut)}
+.srow span:last-child{font-weight:700;text-align:right}
+.dgrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px}
+.dcol{display:flex;flex-direction:column;gap:14px;min-width:0}
+.dhead{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0 2px}
+.bar{height:8px;border-radius:10px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2));border-radius:10px}
+.note{border-radius:14px;padding:14px 16px;font-size:12.5px;display:flex;gap:10px;align-items:flex-start}
+.note.ok{background:rgba(14,159,110,.1);color:var(--green)}
+.note.warn{background:rgba(217,138,11,.12);color:var(--amber)}
+.note.bad{background:rgba(224,69,69,.1);color:var(--red)}
+.note i{margin-top:2px}
+.txl{max-height:360px;overflow-y:auto;overflow-x:hidden}
+.tx{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.tx:last-child{border:0;padding-bottom:0}
+.tx:first-child{padding-top:0}
+.tx>.tm{min-width:0;flex:1}
+.ti{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;font-size:14px}
+.tx b{font-size:13px;display:block;font-weight:600}
+.tx small{color:var(--mut);font-size:11.5px;display:block}
+.tx .v{font-weight:700;font-size:13px;flex:none;text-align:right}
+.tx .tact{display:flex;gap:6px;flex:none}
+.spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--brand);animation:sp .8s linear infinite;margin:0 auto 12px}
+@keyframes sp{to{transform:rotate(360deg)}}
 
-        /* ══════════ BUTTONS ══════════ */
-        .action-btn { padding: .35rem .7rem; border-radius: 8px; font-size: .82rem; border: none; transition: all .3s; cursor: pointer; }
-        .btn-group-tight { display: flex; flex-wrap: nowrap; gap: 3px; }
-        .btn-primary { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); border: none; border-radius: 10px; padding: .6rem 1.5rem; font-weight: 600; transition: all .3s; }
-        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(30,58,138,.3); }
-        .btn-outline-primary { border: 2px solid var(--primary); color: var(--primary); background: transparent; font-weight: 600; transition: all .3s; border-radius: 10px; }
-        .btn-outline-primary:hover { background: var(--primary); color: white; transform: translateY(-2px); }
-        .btn-sm { padding: .4rem 1rem; font-size: .85rem; border-radius: 8px; }
+/* notify */
+.nt{text-align:center;padding:30px 24px 24px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.nt .big{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:30px;margin-bottom:6px;animation:np .4s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes np{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.nt h4{font-size:17px;font-weight:800}
+.nt p{color:var(--mut);font-size:13.5px;line-height:1.55;white-space:pre-line}
+.nt .mf{border:0;justify-content:center;padding:14px 0 0;width:100%}
+.nt .mf .btn{min-width:120px}
 
-        /* ══════════ FORM CONTROLS ══════════ */
-        .form-label { font-weight: 600; color: var(--primary); margin-bottom: .5rem; }
-        .form-control, .form-select { border-radius: 10px; border: 2px solid rgba(30,58,138,.1); padding: .65rem 1rem; transition: border-color .2s; }
-        .form-control:focus, .form-select:focus { border-color: var(--primary); box-shadow: 0 0 0 .2rem rgba(30,58,138,.1); }
-        .search-box { position: relative; }
-        .search-box input { padding-left: 2.5rem; }
-        .search-box i { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--primary); }
+.powered-by{text-align:center;font-size:11.5px;color:var(--mut);padding:28px 0 4px}
+.powered-by strong{color:var(--brand);letter-spacing:.04em}
+.tabs{display:none}
 
-        /* ══════════ CARDS ══════════ */
-        .card { border: none; border-radius: 16px; box-shadow: 0 8px 20px rgba(30,58,138,.08); background: white; border: 1px solid rgba(30,58,138,.05); }
-        .card-header { background: linear-gradient(135deg, rgba(30,58,138,.03) 0%, rgba(59,130,246,.03) 100%); border-bottom: 2px solid rgba(30,58,138,.1); padding: 1.25rem; border-radius: 16px 16px 0 0 !important; }
-
-        /* ══════════ MODALS ══════════ */
-        .modal-content { border-radius: 16px; border: none; }
-        .modal-header { border-radius: 16px 16px 0 0; background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); color: white; border: none; }
-        .modal-header .btn-close { filter: invert(1); }
-        .modal-header.danger-header  { background: linear-gradient(135deg, #7f1d1d 0%, #ef4444 100%) !important; }
-        .modal-header.success-header { background: linear-gradient(135deg, #064e3b 0%, #10b981 100%) !important; }
-        .modal-header.warning-header { background: linear-gradient(135deg, #78350f 0%, #f59e0b 100%) !important; }
-
-        /* ══════════ CHILD AVATAR ══════════ */
-        .child-avatar { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, #1e3a8a, #3b82f6); display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 1rem; flex-shrink: 0; border: 2px solid rgba(30,58,138,.2); }
-        .parent-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(30,58,138,.15); flex-shrink: 0; }
-
-        /* ══════════ DETAIL MODAL ══════════ */
-        .detail-section { background: rgba(30,58,138,.03); border-radius: 12px; padding: 1.25rem; border: 1px solid rgba(30,58,138,.08); }
-        .detail-label { font-size: .78rem; color: #9ca3af; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; margin-bottom: .2rem; }
-        .detail-value { font-weight: 600; color: #1f2937; font-size: .92rem; }
-        .progress-bar-primary { background: linear-gradient(90deg, #1e3a8a, #3b82f6); border-radius: 10px; }
-        .maturity-progress { height: 8px; border-radius: 10px; background: rgba(30,58,138,.1); overflow: hidden; }
-
-        /* ══════════ TX ROW ══════════ */
-        .tx-row { display: flex; align-items: center; gap: .875rem; padding: .875rem 0; border-bottom: 1px solid rgba(30,58,138,.06); }
-        .tx-row:last-child { border-bottom: none; }
-        .tx-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
-
-        /* ══════════ PAGINATION ══════════ */
-        .page-link { color: var(--primary); border-radius: 8px; margin: 0 .25rem; border: 2px solid rgba(30,58,138,.15); }
-        .page-link:hover { background: var(--primary); color: white; border-color: var(--primary); }
-        .page-item.active .page-link { background: var(--primary); border-color: var(--primary); }
-
-        /* ══════════ NOTIFICATION MODAL ══════════ */
-        #notifyModal .modal-content { border-radius: 20px; border: none; overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,.18); }
-        #notifyModal .modal-header { background: transparent !important; border: none; display: none; }
-        #notifyModal .modal-body { padding: 2rem; text-align: center; }
-        .notify-icon-wrap { width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem; font-size: 2.2rem; animation: notifyPop .4s cubic-bezier(.34,1.56,.64,1) both; }
-        @keyframes notifyPop { from {transform:scale(.4);opacity:0;} to {transform:scale(1);opacity:1;} }
-        .notify-icon-wrap.success { background: linear-gradient(135deg,#d1fae5,#6ee7b7); color:#059669; }
-        .notify-icon-wrap.error   { background: linear-gradient(135deg,#fee2e2,#fca5a5); color:#dc2626; }
-        .notify-icon-wrap.warning { background: linear-gradient(135deg,#fef3c7,#fcd34d); color:#d97706; }
-        .notify-icon-wrap.info    { background: linear-gradient(135deg,#dbeafe,#93c5fd); color:#2563eb; }
-        .notify-title { font-size: 1.25rem; font-weight: 700; margin-bottom: .5rem; }
-        .notify-title.success{color:#065f46;} .notify-title.error{color:#7f1d1d;} .notify-title.warning{color:#78350f;} .notify-title.info{color:#1e3a8a;}
-        .notify-message { color:#475569; font-size:.95rem; line-height:1.6; margin-bottom:1.5rem; white-space:pre-line; }
-        .notify-footer { display:flex; gap:.75rem; justify-content:center; flex-wrap:wrap; }
-        .notify-btn-ok { padding:.6rem 2rem; border-radius:10px; border:none; font-weight:600; font-size:.95rem; cursor:pointer; transition:all .25s; color:white; }
-        .notify-btn-ok.success{background:linear-gradient(135deg,#10b981,#059669);}
-        .notify-btn-ok.error  {background:linear-gradient(135deg,#ef4444,#dc2626);}
-        .notify-btn-ok.warning{background:linear-gradient(135deg,#f59e0b,#d97706);}
-        .notify-btn-ok.info   {background:linear-gradient(135deg,#1e3a8a,#3b82f6);}
-        .notify-btn-ok:hover  {transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.18);}
-        .notify-btn-cancel { padding:.6rem 1.5rem; border-radius:10px; border:2px solid #e2e8f0; background:white; color:#64748b; font-weight:600; font-size:.95rem; cursor:pointer; transition:all .25s; }
-        .notify-btn-cancel:hover { background:#f1f5f9; border-color:#cbd5e1; }
-
-        /* ══════════ POWERED BY ══════════ */
-        .powered-by { position: fixed; bottom: 15px; right: 15px; background: white; padding: 10px 16px; border-radius: 25px; box-shadow: 0 4px 15px rgba(30,58,138,.14); font-size: .8rem; font-weight: 600; color: var(--primary); z-index: 1000; }
-
-        /* ══════════ ANIMATIONS ══════════ */
-        @keyframes fadeIn { from { opacity:0; transform:translateY(10px);} to {opacity:1; transform:translateY(0);} }
-        .animate-in { animation: fadeIn .4s ease both; }
-
-        /* ══════════ EMPTY STATE ══════════ */
-        .empty-state { padding: 3rem 1rem; text-align: center; }
-        .empty-state .empty-icon { width: 80px; height: 80px; border-radius: 50%; background: rgba(30,58,138,.08); display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; font-size: 2rem; color: var(--primary); }
-
-        /* ══════════ RESPONSIVE ══════════ */
-        @media (max-width: 992px) { .sidebar{transform:translateX(-100%);} .sidebar.active{transform:translateX(0);} .top-navbar{left:0!important;} .main-content{margin-left:0!important;padding:1rem;} .scroll-hint{display:flex;} }
-        @media (max-width: 768px) { .page-header{padding:1.25rem;} .stats-row>[class*="col-"]{flex:0 0 50%;max-width:50%;} .stat-card{display:flex;flex-direction:row;align-items:center;gap:1rem;padding:1rem;} .stat-icon{margin-bottom:0;width:48px;height:48px;font-size:1.25rem;} }
-        @media (max-width: 576px) { :root{--navbar-h:60px;} .main-content{padding:.75rem;} .stats-row>[class*="col-"]{flex:0 0 50%;max-width:50%;} .modal-dialog{margin:.4rem;max-width:calc(100vw - .8rem);} .notify-footer{flex-direction:column-reverse;} .notify-btn-ok,.notify-btn-cancel{width:100%;} }
-    </style>
+/* ═══ RESPONSIVE ═══ */
+@media(max-width:1180px){
+  .tbl-wrap{display:none}
+  .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){
+  .sb{transform:translateX(-105%);visibility:hidden;transition:transform .3s,visibility 0s .3s;box-shadow:none;z-index:200;width:min(var(--sb),82vw)}
+  .sb.open{transform:none;visibility:visible;transition:transform .3s,visibility 0s;box-shadow:8px 0 40px rgba(0,0,0,.4)}
+  .top,main{margin-left:0}
+  .top{padding:12px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));padding-top:calc(12px + env(safe-area-inset-top,0px))}
+  main{padding:16px max(16px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left))}
+  .menu-btn{display:grid}.chip span{display:none}.chip{padding:9px}
+  .stack{gap:16px}
+  .tabs{display:flex;position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:8px;z-index:150;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;border-radius:15px;color:var(--mut);font-size:10.5px;font-weight:600;position:relative}
+  .tabs a.on{background:rgba(47,107,255,.14);color:var(--brand)}.tabs a i{font-size:16px}
+  .tabs .tab-badge{position:absolute;top:3px;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:9px;font-weight:700;border-radius:20px;padding:0 5px;line-height:15px}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:190}.scrim.show{display:block}
+  .dgrid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:700px){
+  .chip{display:none}
+  .card{padding:18px}
+  .fgrid{grid-template-columns:1fr 1fr}
+  .fgrid .fs,.fgrid .fr{grid-column:1/-1}
+  .cards{grid-template-columns:minmax(0,1fr)}
+  .pg-num,.pg-gap{display:none}
+  .pg-info{display:block}
+  .pager{justify-content:center}
+  .pager .cnt{width:100%;text-align:center}
+}
+@media(max-width:600px){
+  .top{gap:10px}.top h1{font-size:16px}.top p{display:none}
+  .hero{padding:22px 20px;border-radius:22px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .kpi{padding:16px}
+  .kpi b{font-size:20px}
+  /* modals become bottom sheets */
+  .mdl{padding:0;align-items:flex-end}
+  .sheet,.sheet.xl,.sheet.sm{max-width:100%;border-radius:22px 22px 0 0;max-height:92dvh;animation:slide .26s cubic-bezier(.16,1,.3,1) both}
+  .mdl.center{align-items:center;padding:20px}
+  .mdl.center .sheet{border-radius:22px;max-height:calc(100dvh - 40px);animation:pop .22s ease both}
+  @keyframes slide{from{transform:translateY(100%)}to{transform:none}}
+  .mh,.mb{padding-left:18px;padding-right:18px}
+  .mf{padding-left:18px;padding-right:18px}
+  .mf .btn{flex:1 1 calc(50% - 5px)}
+  .tx{flex-wrap:wrap}
+  .tx .tact{width:100%;justify-content:flex-end}
+}
+@media(max-width:420px){
+  .hs{grid-template-columns:1fr}
+  .kv{grid-template-columns:1fr 1fr}
+}
+@media(max-width:340px){
+  .kpis{grid-template-columns:1fr}
+  .tabs{left:8px;right:8px}.tabs a{font-size:9.5px}.tabs a i{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@media print{.sb,.top,.tabs,.mdl{display:none!important}main{margin:0;padding:0}}
+</style>
 </head>
 <body>
 
-<!-- ════════════════════════ SIDEBAR ════════════════════════ -->
-<div class="sidebar" id="sidebar">
-    <div class="sidebar-header">
-        <div class="logo-row">
-            <div class="logo-box">C</div>
-            <div>
-                <div class="sidebar-brand">Club De Stars<small>Admin Panel</small></div>
-            </div>
-        </div>
-        <div class="role-pill"><i class="fas fa-shield-alt" style="font-size:.65rem;"></i>&nbsp;Super Admin</div>
+<!-- ═══ LOADER ═══ -->
+<div id="loader">
+  <div class="ld-particles" id="ldParticles"></div>
+  <div class="ld-glow"></div>
+  <div class="ld-center">
+    <div class="ld-ring-wrap">
+      <svg class="ld-ring-svg" viewBox="0 0 58 58" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle class="ld-ring-orbit" cx="29" cy="29" r="26"/>
+        <circle class="ld-ring-bg"    cx="29" cy="29" r="20"/>
+        <circle class="ld-ring-arc"   cx="29" cy="29" r="20" transform="rotate(-90 29 29)"/>
+        <circle class="ld-ring-dot"   cx="29" cy="9"/>
+      </svg>
+      <div class="ld-ring-letter">C</div>
     </div>
-
-     <div class="sidebar-nav">
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-home" style="font-size:.6rem;"></i>Main</div>
-            <a href="/admin/dashboard"><i class="fas fa-chart-pie"></i>Overview</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-users" style="font-size:.6rem;"></i>Members</div>
-            <a href="/admin/manage-members"><i class="fas fa-users"></i>Manage Members</a>
-            <a href="/admin/kiddies-accounts" class="active"><i class="fas fa-baby"></i>Kiddies Accounts</a>
-            <a href="/admin/manage/memberType"><i class="fas fa-id-card"></i>Membership Types</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-exchange-alt" style="font-size:.6rem;"></i>Transactions</div>
-            <a href="/admin/manage-payment"><i class="fas fa-credit-card"></i>Payments</a>
-            <a href="/admin/transaction-approvals"><i class="fas fa-tasks"></i>Approvals<span id="sidebarPendingBadge" class="nav-badge" style="display:none;">0</span></a>
-            <a href="/admin/manage-deposit"><i class="fas fa-coins"></i>Deposits</a>
-            <a href="/admin/kiddies-deposits"><i class="fas fa-piggy-bank"></i>Kiddies Deposits</a>
-            <a href="/admin/manage-withdrawals"><i class="fas fa-money-check-alt"></i>Withdrawals</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-hand-holding-usd" style="font-size:.6rem;"></i>Loans</div>
-            <a href="/admin/manage-loan"><i class="fas fa-hand-holding-usd"></i>Loan Management</a>
-            <a href="/admin/loan-payments"><i class="fas fa-file-invoice-dollar"></i>Loan Payments</a>
-            <a href="/admin/loan/settings"><i class="fas fa-cogs"></i>Loan Settings</a>
-            <a href="/admin/external-loans"><i class="fas fa-building"></i>External Loans</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-landmark" style="font-size:.6rem;"></i>Finance</div>
-            <a href="/admin/finance"><i class="fas fa-landmark"></i>Company Finance</a>
-            <a href="/admin/operating-earnings"><i class="fas fa-chart-line"></i>Operating Earnings</a>
-            <a href="/admin/manage-extra-charges"><i class="fas fa-chart-bar"></i>Company Revenue</a>
-        </div>
-
-                <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-bullhorn" style="font-size:.6rem;"></i>Engagement</div>
-            <a href="/admin/manage-polls"><i class="fas fa-poll"></i>Manage Polls</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-cog" style="font-size:.6rem;"></i>System</div>
-                            <a href="/admin/approvals"><i class="fas fa-user-check"></i>Approval Requests<span id="sidebarPendingBadge" class="nav-badge" style="display:none;">0</span></a>
-            <a href="/manage-subscriptions"><i class="fas fa-cube"></i>Manage Subscriptions</a>
-            <a href="/manage-roles"><i class="fas fa-user-shield"></i>Roles &amp; Permissions</a>
-            <a href="/admin/settings"><i class="fas fa-cog"></i>Settings</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-file-alt" style="font-size:.6rem;"></i>Reporting</div>
-            <a href="/admin/reports"><i class="fas fa-file-alt"></i>Reports</a>
-            <a href="/admin/logs"><i class="fas fa-history"></i>Admin Logs</a>
-        </div>
+    <div class="ld-brand">
+      <div class="ld-word">
+        <span class="ldl w" style="--ld:1.05s">C</span><span class="ldl w" style="--ld:1.13s">l</span><span class="ldl w" style="--ld:1.21s">o</span><span class="ldl w" style="--ld:1.29s">u</span><span class="ldl w" style="--ld:1.37s">d</span>
+      </div>
+      <div class="ld-word-gap"></div>
+      <div class="ld-word">
+        <span class="ldl a" style="--ld:1.48s">B</span><span class="ldl a" style="--ld:1.56s">A</span><span class="ldl a" style="--ld:1.64s">A</span><span class="ldl a" style="--ld:1.72s">M</span>
+      </div>
     </div>
-
-    <a href="/cds-cooperative/dashboard" class="nav-back"><i class="fas fa-arrow-left"></i>Back to Dashboard</a>
+  </div>
 </div>
 
-<!-- Top Navbar -->
-<div class="top-navbar">
-    <i class="fas fa-bars d-lg-none me-3" style="cursor:pointer;color:var(--primary);font-size:1.5rem;" onclick="toggleSidebar()"></i>
-    <div class="flex-grow-1 d-none d-lg-block">
-        <h5 class="mb-0 fw-bold" style="color:var(--primary)"><i class="fas fa-baby me-2"></i>Kiddies Account Management</h5>
-        <small class="text-muted">Review, approve, and manage all children's savings accounts</small>
+<%
+  /* Safe fallbacks so the page still renders if the controller doesn't pass these */
+  const _admin   = locals.admin || {};
+  const P        = locals.P || locals.pending || {};
+  const fmt      = v => Number(v || 0).toLocaleString();
+  const initials = ((_admin.firstName || 'A').charAt(0) + (_admin.lastName || '').charAt(0)).toUpperCase();
+  const roleName = (_admin.role && _admin.role.name ? _admin.role.name : 'Super Admin');
+  const _accounts = locals.kiddiesAccounts || [];
+%>
+
+<div class="scrim" id="sbOverlay" onclick="closeSidebar()"></div>
+
+<!-- ════ SIDEBAR ════ -->
+<aside class="sb" id="sidebar">
+  <div class="brand">
+    <div class="logo">
+      <img src="/media/assets/logo/log.png" alt="Logo"
+           onerror="this.style.display='none';this.parentNode.innerHTML='<i class=&quot;fa-solid fa-star&quot;></i>'">
     </div>
-    <div class="d-lg-none"><span class="fw-bold" style="color:var(--primary);font-size:.95rem;">Kiddies Accounts</span></div>
-    <div class="ms-auto d-flex gap-2 align-items-center">
-        <span class="badge" style="background:rgba(30,58,138,.1);color:var(--primary);font-size:.8rem;padding:.5rem 1rem;">
-            <i class="fas fa-baby me-1"></i><span id="totalCountBadge">0</span> Total
-        </span>
+    <div><b>Club De Stars</b><small>Admin Panel</small></div>
+  </div>
+  <div class="who">
+    <div class="av"><%= initials %></div>
+    <div><b><%= _admin.firstName || 'Admin' %> <%= _admin.lastName || '' %></b><small><i class="fa-solid fa-shield-halved"></i> <%= roleName %></small></div>
+  </div>
+  <nav class="nav">
+    <h6>Main</h6>
+    <a href="/admin/dashboard"><i class="fa-solid fa-chart-pie"></i>Overview</a>
+    <a href="/admin/transaction-approvals"><i class="fa-solid fa-list-check"></i>Approvals<span class="pill" id="sbTxBadge" <%= P.approvals > 0 ? '' : 'hidden' %>><%= P.approvals || 0 %></span></a>
+
+    <h6>Members</h6>
+    <a href="/admin/manage-members"><i class="fa-solid fa-users"></i>Manage Members</a>
+    <a class="on" href="/admin/kiddies-accounts"><i class="fa-solid fa-baby"></i>Kiddies Accounts</a>
+    <a href="/admin/manage/memberType"><i class="fa-solid fa-id-card"></i>Membership Types</a>
+    <a href="/admin/approvals"><i class="fa-solid fa-user-check"></i>Approval Requests<span class="pill" id="sbApprovalBadge" hidden>0</span></a>
+
+    <h6>Money In &amp; Out</h6>
+    <a href="/admin/manage-payment"><i class="fa-solid fa-credit-card"></i>Payments</a>
+    <a href="/admin/manage-deposit"><i class="fa-solid fa-coins"></i>Deposits<% if (P.deposits > 0) { %><span class="pill"><%= P.deposits %></span><% } %></a>
+    <a href="/admin/kiddies-deposits"><i class="fa-solid fa-piggy-bank"></i>Kiddies Deposits</a>
+    <a href="/admin/manage-withdrawals"><i class="fa-solid fa-money-check-dollar"></i>Withdrawals<% if (P.withdrawals > 0) { %><span class="pill"><%= P.withdrawals %></span><% } %></a>
+
+    <h6>Loans</h6>
+    <a href="/admin/manage-loan"><i class="fa-solid fa-hand-holding-dollar"></i>Loan Management</a>
+    <a href="/admin/loan-payments"><i class="fa-solid fa-file-invoice-dollar"></i>Loan Payments<% if (P.loanPayments > 0) { %><span class="pill"><%= P.loanPayments %></span><% } %></a>
+    <a href="/admin/external-loans"><i class="fa-solid fa-building"></i>External Loans</a>
+    <a href="/admin/loan/settings"><i class="fa-solid fa-sliders"></i>Loan Settings</a>
+
+    <h6>Finance</h6>
+    <a href="/admin/finance"><i class="fa-solid fa-landmark"></i>Company Finance</a>
+    <a href="/admin/operating-earnings"><i class="fa-solid fa-chart-line"></i>Operating Earnings</a>
+    <a href="/admin/manage-extra-charges"><i class="fa-solid fa-chart-column"></i>Company Revenue</a>
+
+    <h6>Engagement</h6>
+    <a href="/admin/manage-polls"><i class="fa-solid fa-square-poll-vertical"></i>Manage Polls</a>
+
+    <h6>System</h6>
+    <a href="/manage-subscriptions"><i class="fa-solid fa-cube"></i>Subscriptions</a>
+    <a href="/manage-roles"><i class="fa-solid fa-user-shield"></i>Roles &amp; Permissions</a>
+    <a href="/admin/settings"><i class="fa-solid fa-gear"></i>Settings</a>
+
+    <h6>Reporting</h6>
+    <a href="/admin/reports"><i class="fa-solid fa-file-lines"></i>Reports</a>
+    <a href="/admin/logs"><i class="fa-solid fa-clock-rotate-left"></i>Admin Logs</a>
+  </nav>
+  <div class="sb-foot nav" style="flex:none">
+    <a href="/cds-cooperative/dashboard"><i class="fa-solid fa-arrow-left"></i>Member Dashboard</a>
+    <a href="/logout" style="color:var(--red)"><i class="fa-solid fa-arrow-right-from-bracket"></i>Sign Out</a>
+  </div>
+  <div class="sb-powered">Powered by <strong>JESZ LIMITED</strong></div>
+</aside>
+
+<!-- ════ TOP BAR ════ -->
+<header class="top">
+  <button class="ib menu-btn hamburger" onclick="toggleSidebar()" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+  <div class="grow">
+    <h1>Kiddies Accounts</h1>
+    <p>Review, approve and manage children's savings accounts</p>
+  </div>
+  <span class="chip"><i class="fa-solid fa-baby"></i><span><b id="totalCountBadge">0</b> total</span></span>
+  <button class="ib" onclick="exportData()" aria-label="Export CSV" title="Export CSV"><i class="fa-solid fa-download"></i></button>
+  <button class="ib" onclick="location.reload()" aria-label="Refresh"><i class="fa-solid fa-rotate"></i></button>
+  <button class="ib" onclick="toggleTheme()" aria-label="Theme"><i class="fa-solid fa-circle-half-stroke"></i></button>
+</header>
+
+<!-- ════ MAIN ════ -->
+<main>
+  <div class="stack">
+
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hl"><i class="fa-solid fa-piggy-bank"></i>Total Kiddies Savings</div>
+      <div class="amt"><sup>₦</sup><span id="heroBal"><%= fmt(stats.totalBalance) %></span></div>
+      <span class="gain"><i class="fa-solid fa-arrow-trend-up"></i>Interest earned ₦<span id="heroInt"><%= fmt(stats.totalInterest) %></span></span>
+      <div class="hs">
+        <div><small>Total Accounts</small><b id="hsTotal"><%= fmt(stats.total) %></b></div>
+        <div><small>Active</small><b id="hsActive"><%= fmt(stats.active) %></b></div>
+        <div><small>Awaiting Approval</small><b id="hsLocked"><%= fmt(stats.locked) %></b></div>
+      </div>
+    </section>
+
+    <!-- KPI shortcuts (tap to filter) -->
+    <div class="kpis">
+      <button class="kpi" id="kpiAll" onclick="quickFilter('all')">
+        <div class="ic c-blue"><i class="fa-solid fa-baby"></i></div>
+        <small>All Accounts</small>
+        <b id="kTotal"><%= fmt(stats.total) %></b>
+        <span class="sub">Show everything</span>
+      </button>
+      <button class="kpi" id="kpiActive" onclick="quickFilter('active')">
+        <div class="ic c-green"><i class="fa-solid fa-circle-check"></i></div>
+        <small>Active</small>
+        <b id="kActive"><%= fmt(stats.active) %></b>
+        <span class="sub">Approved &amp; saving</span>
+      </button>
+      <button class="kpi" id="kpiLocked" onclick="quickFilter('locked')">
+        <div class="ic c-amber"><i class="fa-solid fa-clock"></i></div>
+        <small>Awaiting Approval</small>
+        <b id="kLocked"><%= fmt(stats.locked) %></b>
+        <span class="sub">Needs review</span>
+      </button>
+      <button class="kpi" id="kpiUnpaid" onclick="quickFilter('unpaid')">
+        <div class="ic c-red"><i class="fa-solid fa-hourglass-half"></i></div>
+        <small>Unpaid Registration</small>
+        <b id="kPending"><%= fmt(stats.pending) %></b>
+        <span class="sub">Fee not paid</span>
+      </button>
     </div>
+
+    <!-- Accounts -->
+    <section class="card" id="listCard">
+      <div class="ch">
+        <h3><i class="fa-solid fa-list"></i>All Accounts</h3>
+        <button class="btn btn-o btn-sm" onclick="exportData()"><i class="fa-solid fa-download"></i>Export CSV</button>
+      </div>
+
+      <div class="pbs" id="statusPills">
+        <button class="pb on" data-s="" onclick="setStatus('')">All</button>
+        <button class="pb" data-s="active" onclick="setStatus('active')">Active</button>
+        <button class="pb" data-s="locked" onclick="setStatus('locked')">Awaiting</button>
+        <button class="pb" data-s="closed" onclick="setStatus('closed')">Closed</button>
+      </div>
+
+      <div class="fgrid">
+        <div class="fld fs">
+          <label for="searchInput">Search</label>
+          <div class="sbox"><i class="fa-solid fa-magnifying-glass"></i><input type="search" class="inp" id="searchInput" placeholder="Child name, account ID or parent" autocomplete="off"></div>
+        </div>
+        <div class="fld">
+          <label for="paymentFilter">Payment</label>
+          <select class="inp" id="paymentFilter"><option value="">All</option><option value="paid">Paid</option><option value="pending">Unpaid</option></select>
+        </div>
+        <div class="fld">
+          <label for="sortFilter">Sort by</label>
+          <select class="inp" id="sortFilter">
+            <option value="newest">Newest first</option><option value="oldest">Oldest first</option>
+            <option value="name">Child name (A–Z)</option><option value="balance">Balance (high–low)</option>
+          </select>
+        </div>
+        <div class="fld fr"><button class="btn btn-o" onclick="resetFilters()"><i class="fa-solid fa-rotate-left"></i>Reset</button></div>
+      </div>
+
+      <div style="height:18px"></div>
+
+      <!-- Desktop table -->
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr>
+            <th class="col-c">Child</th><th class="col-p">Parent / Guardian</th><th class="col-b">Balance</th>
+            <th class="col-s">Status</th><th class="col-m">Beneficiary</th><th class="col-a">Actions</th>
+          </tr></thead>
+          <tbody id="accountsTableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Mobile / tablet cards -->
+      <div class="cards" id="cardsEl"></div>
+
+      <div class="pager">
+        <div class="cnt">Showing <b id="showingCount">0</b> of <b id="totalCount">0</b> accounts</div>
+        <div class="pgs" id="paginationEl"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="powered-by" style="max-width:1100px"><i class="fa-solid fa-bolt" style="color:var(--gold);margin-right:5px"></i>Powered by <strong>JESZ LIMITED</strong></div>
+</main>
+
+<!-- ════ MOBILE TAB BAR ════ -->
+<nav class="tabs" aria-label="Quick navigation">
+  <a href="/admin/dashboard"><i class="fa-solid fa-chart-pie"></i>Overview</a>
+  <a href="/admin/transaction-approvals"><i class="fa-solid fa-list-check"></i>Approvals<% if (P.approvals > 0) { %><span class="tab-badge"><%= P.approvals %></span><% } %></a>
+  <a class="on" href="/admin/kiddies-accounts"><i class="fa-solid fa-baby"></i>Kiddies</a>
+  <a href="/admin/manage-loan"><i class="fa-solid fa-hand-holding-dollar"></i>Loans</a>
+  <a href="#" data-sb-toggle onclick="toggleSidebar();return false"><i class="fa-solid fa-ellipsis"></i>More</a>
+</nav>
+
+<!-- ════ MODALS ════ -->
+
+<!-- Notify -->
+<div class="mdl center top-most" id="notifyModal" role="dialog" aria-modal="true">
+  <div class="sheet sm">
+    <div class="nt">
+      <div class="big" id="notifyIcon"><i id="notifyIconClass" class="fa-solid fa-circle-check"></i></div>
+      <h4 id="notifyTitle">Success</h4>
+      <p id="notifyMessage"></p>
+      <div class="mf" id="notifyFooter"><button class="btn btn-p" id="notifyOkBtn" onclick="notifyClose()">OK</button></div>
+    </div>
+  </div>
 </div>
 
-<div id="sidebarOverlay" class="sidebar-overlay" onclick="closeSidebar()"></div>
-
-<!-- MAIN CONTENT -->
-<div class="main-content">
-
-    <!-- Page Header -->
-    <div class="page-header animate-in">
-        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3" style="position:relative;z-index:1;">
-            <div>
-                <h3 class="mb-1 fw-bold text-white"><i class="fas fa-baby me-2"></i>Kiddies Accounts</h3>
-                <p class="mb-0" style="opacity:.85;">Manage children's savings accounts — approvals, transactions, beneficiaries</p>
-            </div>
-            <div class="d-flex gap-2 flex-wrap">
-                <button class="btn btn-light btn-sm fw-semibold" onclick="exportData()">
-                    <i class="fas fa-download me-1"></i>Export CSV
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Stats Cards -->
-    <div class="row g-3 mb-4 stats-row">
-        <div class="col-lg-2 col-md-4 col-6">
-            <div class="stat-card animate-in">
-                <div class="stat-icon" style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:white;"><i class="fas fa-baby"></i></div>
-                <div><p class="text-muted mb-1 fw-semibold small">Total Accounts</p><h3 class="mb-0 fw-bold"><%= stats.total %></h3></div>
-            </div>
-        </div>
-        <div class="col-lg-2 col-md-4 col-6">
-            <div class="stat-card animate-in">
-                <div class="stat-icon" style="background:linear-gradient(135deg,#10b981,#059669);color:white;"><i class="fas fa-check-circle"></i></div>
-                <div><p class="text-muted mb-1 fw-semibold small">Active</p><h3 class="mb-0 fw-bold text-success"><%= stats.active %></h3></div>
-            </div>
-        </div>
-        <div class="col-lg-2 col-md-4 col-6">
-            <div class="stat-card animate-in">
-                <div class="stat-icon" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:white;"><i class="fas fa-clock"></i></div>
-                <div><p class="text-muted mb-1 fw-semibold small">Awaiting Approval</p><h3 class="mb-0 fw-bold text-warning"><%= stats.locked %></h3></div>
-            </div>
-        </div>
-        <div class="col-lg-2 col-md-4 col-6">
-            <div class="stat-card animate-in">
-                <div class="stat-icon" style="background:linear-gradient(135deg,#3b82f6,#2563eb);color:white;"><i class="fas fa-hourglass-half"></i></div>
-                <div><p class="text-muted mb-1 fw-semibold small">Unpaid Registration</p><h3 class="mb-0 fw-bold text-primary"><%= stats.pending %></h3></div>
-            </div>
-        </div>
-        <div class="col-lg-2 col-md-4 col-6">
-            <div class="stat-card animate-in">
-                <div class="stat-icon" style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:white;"><i class="fas fa-piggy-bank"></i></div>
-                <div><p class="text-muted mb-1 fw-semibold small">Total Savings</p><h4 class="mb-0 fw-bold" style="color:var(--primary);">₦<%= stats.totalBalance.toLocaleString() %></h4></div>
-            </div>
-        </div>
-        <div class="col-lg-2 col-md-4 col-6">
-            <div class="stat-card animate-in">
-                <div class="stat-icon" style="background:linear-gradient(135deg,#8b5cf6,#7c3aed);color:white;"><i class="fas fa-chart-line"></i></div>
-                <div><p class="text-muted mb-1 fw-semibold small">Total Interest</p><h4 class="mb-0 fw-bold" style="color:#7c3aed;">₦<%= stats.totalInterest.toLocaleString() %></h4></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Filters -->
-    <div class="filter-section animate-in">
-        <div class="row g-3 align-items-end">
-            <div class="col-lg-4 col-md-6">
-                <label class="form-label">Search</label>
-                <div class="search-box">
-                    <i class="fas fa-search"></i>
-                    <input type="text" class="form-control" id="searchInput" placeholder="Search by child name, account ID, parent...">
-                </div>
-            </div>
-            <div class="col-lg-2 col-md-6">
-                <label class="form-label">Account Status</label>
-                <select class="form-select" id="statusFilter">
-                    <option value="">All Statuses</option>
-                    <option value="active">Active</option>
-                    <option value="locked">Locked (Awaiting)</option>
-                    <option value="closed">Closed</option>
-                </select>
-            </div>
-            <div class="col-lg-2 col-md-6">
-                <label class="form-label">Payment Status</label>
-                <select class="form-select" id="paymentFilter">
-                    <option value="">All</option>
-                    <option value="paid">Paid</option>
-                    <option value="pending">Unpaid</option>
-                </select>
-            </div>
-            <div class="col-lg-2 col-md-6">
-                <label class="form-label">Sort By</label>
-                <select class="form-select" id="sortFilter">
-                    <option value="newest">Newest First</option>
-                    <option value="oldest">Oldest First</option>
-                    <option value="name">Child Name (A-Z)</option>
-                    <option value="balance">Balance (High-Low)</option>
-                </select>
-            </div>
-            <div class="col-lg-2 col-md-6">
-                <button class="btn btn-outline-primary w-100" onclick="resetFilters()">
-                    <i class="fas fa-redo me-2"></i>Reset
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Accounts Table -->
-    <div class="table-card animate-in">
-        <div class="scroll-hint"><i class="fas fa-arrows-left-right"></i><span>Swipe to see all columns</span></div>
-        <div class="table-responsive">
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th>Child</th>
-                        <th>Account ID</th>
-                        <th>Parent / Guardian</th>
-                        <th>Balance</th>
-                        <th>Account Status</th>
-                        <th>Payment</th>
-                        <th>Beneficiary</th>
-                        <th>Maturity</th>
-                        <th>Pending Tx</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody id="accountsTableBody"></tbody>
-            </table>
-        </div>
-        <div class="p-3 border-top">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <div class="text-muted small">Showing <strong id="showingCount">0</strong> of <strong id="totalCount">0</strong> accounts</div>
-                <nav><ul class="pagination mb-0" id="paginationEl"></ul></nav>
-            </div>
-        </div>
-    </div>
-
-</div><!-- /main-content -->
-
-<div class="powered-by">Powered by <strong style="color:var(--primary);">JESZ LIMITED</strong></div>
-
-<!-- NOTIFICATION MODAL -->
-<div class="modal fade" id="notifyModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width:420px;">
-        <div class="modal-content border-0" style="border-radius:20px;overflow:hidden;">
-            <div class="modal-header" style="display:none;"></div>
-            <div class="modal-body p-4 text-center">
-                <div class="notify-icon-wrap" id="notifyIcon"><i id="notifyIconClass" class="fas fa-check-circle"></i></div>
-                <div class="notify-title" id="notifyTitle">Success</div>
-                <div class="notify-message" id="notifyMessage"></div>
-                <div class="notify-footer" id="notifyFooter">
-                    <button class="notify-btn-ok info" id="notifyOkBtn" onclick="notifyClose()">OK</button>
-                </div>
-            </div>
-        </div>
-    </div>
+<!-- Account detail -->
+<div class="mdl" id="detailModal" role="dialog" aria-modal="true">
+  <div class="sheet xl">
+    <div class="mh"><h4><span class="ic c-blue"><i class="fa-solid fa-baby"></i></span>Account details</h4><button class="ib" onclick="closeModal('detailModal')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="mb" id="detailModalBody"></div>
+    <div class="mf" id="detailModalFooter"></div>
+  </div>
 </div>
 
-<!-- ACCOUNT DETAIL MODAL -->
-<div class="modal fade" id="detailModal" tabindex="-1">
-    <div class="modal-dialog modal-xl modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title"><i class="fas fa-baby me-2"></i>Kiddies Account Detail</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body" id="detailModalBody">
-                <div class="text-center py-5"><div class="spinner-border" style="color:var(--primary);" role="status"></div><p class="mt-3 text-muted">Loading account details...</p></div>
-            </div>
-            <div class="modal-footer" id="detailModalFooter"></div>
-        </div>
+<!-- Approve -->
+<div class="mdl" id="approveModal" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="mh"><h4><span class="ic c-green"><i class="fa-solid fa-check"></i></span>Approve account</h4><button class="ib" onclick="closeModal('approveModal')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="mb">
+      <div class="sec">
+        <div class="srow"><span>Child</span><span id="approve_childName">—</span></div>
+        <div class="srow"><span>Account ID</span><span id="approve_accountID">—</span></div>
+        <div class="srow"><span>Parent</span><span id="approve_parentName">—</span></div>
+        <div class="srow"><span>Balance</span><span id="approve_balance">—</span></div>
+      </div>
+      <div class="fld"><label for="approve_note">Admin note (optional)</label><textarea class="inp" id="approve_note" rows="2" placeholder="Add a note for this approval"></textarea></div>
+      <div class="note ok"><i class="fa-solid fa-circle-info"></i><span>Approving sets this account to <b>Active</b> and notifies the parent.</span></div>
     </div>
+    <div class="mf"><button class="btn btn-o" onclick="closeModal('approveModal')">Cancel</button><button class="btn btn-g" id="approveBtn" onclick="confirmApprove()"><i class="fa-solid fa-check"></i>Approve account</button></div>
+  </div>
 </div>
 
-<!-- APPROVE MODAL -->
-<div class="modal fade" id="approveModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header success-header">
-                <h5 class="modal-title"><i class="fas fa-check-circle me-2"></i>Approve Kiddies Account</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="detail-section mb-3">
-                    <div class="row g-2 small">
-                        <div class="col-6 text-muted">Child's Name:</div><div class="col-6 fw-bold text-end" id="approve_childName">—</div>
-                        <div class="col-6 text-muted">Account ID:</div><div class="col-6 fw-bold text-end" id="approve_accountID">—</div>
-                        <div class="col-6 text-muted">Parent:</div><div class="col-6 fw-bold text-end" id="approve_parentName">—</div>
-                        <div class="col-6 text-muted">Balance:</div><div class="col-6 fw-bold text-end" id="approve_balance">—</div>
-                    </div>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">Admin Note <small class="text-muted fw-normal">(optional)</small></label>
-                    <textarea class="form-control" id="approve_note" rows="2" placeholder="Add a note for this approval..."></textarea>
-                </div>
-                <div class="alert alert-success py-2 small"><i class="fas fa-info-circle me-2"></i>Approving will set this account to <strong>Active</strong> and notify the parent.</div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-success px-4" onclick="confirmApprove()"><i class="fas fa-check me-2"></i>Approve Account</button>
-            </div>
-        </div>
+<!-- Decline -->
+<div class="mdl" id="declineModal" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="mh"><h4><span class="ic c-red"><i class="fa-solid fa-xmark"></i></span>Decline account</h4><button class="ib" onclick="closeModal('declineModal')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="mb">
+      <div class="sec">
+        <div class="srow"><span>Child</span><span id="decline_childName">—</span></div>
+        <div class="srow"><span>Account ID</span><span id="decline_accountID">—</span></div>
+      </div>
+      <div class="fld">
+        <label for="decline_reason_select">Reason for decline *</label>
+        <select class="inp" id="decline_reason_select" onchange="handleDeclineReasonChange()">
+          <option value="">Select a reason</option>
+          <option value="Incomplete documentation">Incomplete documentation</option>
+          <option value="Invalid next of kin details">Invalid next of kin details</option>
+          <option value="Suspicious account activity">Suspicious account activity</option>
+          <option value="Policy violation">Policy violation</option>
+          <option value="Parent account not in good standing">Parent account not in good standing</option>
+          <option value="other">Other (specify below)</option>
+        </select>
+      </div>
+      <div class="fld"><textarea class="inp" id="decline_reason" rows="2" placeholder="Additional details"></textarea></div>
+      <div class="note warn"><i class="fa-solid fa-triangle-exclamation"></i><span>Declining keeps the account <b>Locked</b> and the parent is notified.</span></div>
     </div>
+    <div class="mf"><button class="btn btn-o" onclick="closeModal('declineModal')">Cancel</button><button class="btn btn-r" id="declineBtn" onclick="confirmDecline()"><i class="fa-solid fa-xmark"></i>Decline account</button></div>
+  </div>
 </div>
 
-<!-- DECLINE MODAL -->
-<div class="modal fade" id="declineModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header danger-header">
-                <h5 class="modal-title"><i class="fas fa-times-circle me-2"></i>Decline Kiddies Account</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="detail-section mb-3">
-                    <div class="row g-2 small">
-                        <div class="col-6 text-muted">Child's Name:</div><div class="col-6 fw-bold text-end" id="decline_childName">—</div>
-                        <div class="col-6 text-muted">Account ID:</div><div class="col-6 fw-bold text-end" id="decline_accountID">—</div>
-                    </div>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">Reason for Decline <span class="text-danger">*</span></label>
-                    <select class="form-select mb-2" id="decline_reason_select" onchange="handleDeclineReasonChange()">
-                        <option value="">Select a reason...</option>
-                        <option value="Incomplete documentation">Incomplete documentation</option>
-                        <option value="Invalid next of kin details">Invalid next of kin details</option>
-                        <option value="Suspicious account activity">Suspicious account activity</option>
-                        <option value="Policy violation">Policy violation</option>
-                        <option value="Parent account not in good standing">Parent account not in good standing</option>
-                        <option value="other">Other (specify below)</option>
-                    </select>
-                    <textarea class="form-control" id="decline_reason" rows="2" placeholder="Additional details..."></textarea>
-                </div>
-                <div class="alert alert-warning py-2 small"><i class="fas fa-exclamation-triangle me-2"></i>Declining will keep the account <strong>Locked</strong> and the parent will be notified.</div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-danger px-4" onclick="confirmDecline()"><i class="fas fa-times me-2"></i>Decline Account</button>
-            </div>
-        </div>
+<!-- Transaction approve / decline -->
+<div class="mdl" id="txActionModal" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="mh"><h4><span class="ic c-amber" id="txActionIc"><i class="fa-solid fa-list-check"></i></span><span id="txActionTitle">Transaction</span></h4><button class="ib" onclick="closeModal('txActionModal')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="mb">
+      <div class="sec">
+        <div class="srow"><span>Amount</span><span id="tx_amount">—</span></div>
+        <div class="srow"><span>Child's account</span><span id="tx_account">—</span></div>
+        <div class="srow"><span>Payment method</span><span id="tx_method">—</span></div>
+        <div class="srow"><span>Date</span><span id="tx_date">—</span></div>
+      </div>
+      <div class="fld" id="txReasonField" style="display:none"><label for="tx_reason">Reason for decline *</label><textarea class="inp" id="tx_reason" rows="2" placeholder="Why is this transaction being declined?"></textarea></div>
     </div>
+    <div class="mf">
+      <button class="btn btn-o" onclick="closeModal('txActionModal')">Cancel</button>
+      <button class="btn btn-g" id="txApproveBtn" onclick="submitTxApprove()"><i class="fa-solid fa-check"></i>Approve deposit</button>
+      <button class="btn btn-r" id="txDeclineBtn" onclick="submitTxDecline()" style="display:none"><i class="fa-solid fa-xmark"></i>Decline deposit</button>
+    </div>
+  </div>
 </div>
 
-<!-- TRANSACTION APPROVE/DECLINE MODAL -->
-<div class="modal fade" id="txActionModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header warning-header" id="txActionHeader">
-                <h5 class="modal-title" id="txActionTitle"><i class="fas fa-tasks me-2"></i>Transaction Action</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="detail-section mb-3">
-                    <div class="row g-2 small">
-                        <div class="col-6 text-muted">Amount:</div><div class="col-6 fw-bold text-end" id="tx_amount">—</div>
-                        <div class="col-6 text-muted">Child's Account:</div><div class="col-6 fw-bold text-end" id="tx_account">—</div>
-                        <div class="col-6 text-muted">Payment Method:</div><div class="col-6 fw-bold text-end" id="tx_method">—</div>
-                        <div class="col-6 text-muted">Date:</div><div class="col-6 fw-bold text-end" id="tx_date">—</div>
-                    </div>
-                </div>
-                <div class="mb-3" id="txReasonField" style="display:none;">
-                    <label class="form-label">Reason for Decline <span class="text-danger">*</span></label>
-                    <textarea class="form-control" id="tx_reason" rows="2" placeholder="Provide reason for declining this transaction..."></textarea>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-success" id="txApproveBtn" onclick="submitTxApprove()"><i class="fas fa-check me-2"></i>Approve Deposit</button>
-                <button type="button" class="btn btn-danger" id="txDeclineBtn" onclick="submitTxDecline()" style="display:none;"><i class="fas fa-times me-2"></i>Decline</button>
-            </div>
-        </div>
+<!-- Close account -->
+<div class="mdl" id="closeAccountModal" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="mh"><h4><span class="ic c-red"><i class="fa-solid fa-lock"></i></span>Close account</h4><button class="ib" onclick="closeModal('closeAccountModal')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="mb">
+      <div class="note bad"><i class="fa-solid fa-triangle-exclamation"></i><span>Closing is permanent. Make sure the parent has been told and any balance is settled.</span></div>
+      <div class="sec">
+        <div class="srow"><span>Child</span><span id="close_childName">—</span></div>
+        <div class="srow"><span>Balance</span><span class="dn" id="close_balance">—</span></div>
+      </div>
+      <div class="fld"><label for="close_reason">Reason for closing *</label><textarea class="inp" id="close_reason" rows="3" placeholder="Explain why this account is being closed"></textarea></div>
+      <div class="fld"><label for="close_confirm_text">Type CLOSE to confirm</label><input type="text" class="inp" id="close_confirm_text" placeholder="CLOSE" autocomplete="off" autocapitalize="characters"></div>
     </div>
+    <div class="mf"><button class="btn btn-o" onclick="closeModal('closeAccountModal')">Cancel</button><button class="btn btn-r" id="closeBtn" onclick="confirmCloseAccount()"><i class="fa-solid fa-lock"></i>Close account</button></div>
+  </div>
 </div>
 
-<!-- CLOSE ACCOUNT MODAL -->
-<div class="modal fade" id="closeAccountModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header danger-header">
-                <h5 class="modal-title"><i class="fas fa-lock me-2"></i>Close Kiddies Account</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="alert alert-danger py-2 mb-3 small"><i class="fas fa-exclamation-triangle me-2"></i><strong>Warning:</strong> Closing this account is permanent. Ensure the parent has been notified and any balance has been handled.</div>
-                <div class="detail-section mb-3">
-                    <div class="row g-2 small">
-                        <div class="col-6 text-muted">Child's Name:</div><div class="col-6 fw-bold text-end" id="close_childName">—</div>
-                        <div class="col-6 text-muted">Balance:</div><div class="col-6 fw-bold text-end text-danger" id="close_balance">—</div>
-                    </div>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">Reason for Closing <span class="text-danger">*</span></label>
-                    <textarea class="form-control" id="close_reason" rows="3" placeholder="Provide detailed reason for closing this account..."></textarea>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">Type <code>CLOSE</code> to confirm</label>
-                    <input type="text" class="form-control" id="close_confirm_text" placeholder="Type CLOSE here">
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-danger px-4" onclick="confirmCloseAccount()"><i class="fas fa-lock me-2"></i>Close Account</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+<!-- ════ SCRIPTS ════ -->
 <script>
+const LOADER_MS = 2800;   // loader display time (ms) — lower it to make pages feel snappier
 
-let allAccounts = <%- JSON.stringify(kiddiesAccounts.map(k => ({
+/* ───────── Data from server ───────── */
+let allAccounts = <%- JSON.stringify(_accounts.map(k => ({
     id: String(k._id),
     accountID: k.accountID || 'N/A',
     childFirstName: k.childFirstName || '',
@@ -684,523 +704,551 @@ let allAccounts = <%- JSON.stringify(kiddiesAccounts.map(k => ({
         membershipID: k.parent.membershipID || 'N/A',
         displayPicture: k.parent.displayPicture || null
     } : null
-}))) %>;
+}))).replace(/</g, '\\u003c') %>;
+
+/* live stat counters (start from server values, adjusted after actions) */
+const S = {
+  total: <%= Number(stats.total || 0) %>, active: <%= Number(stats.active || 0) %>,
+  locked: <%= Number(stats.locked || 0) %>, pending: <%= Number(stats.pending || 0) %>,
+  totalBalance: <%= Number(stats.totalBalance || 0) %>, totalInterest: <%= Number(stats.totalInterest || 0) %>
+};
 
 let filteredAccounts = [...allAccounts];
-let currentAccountId = null;
-let currentTxId = null;
-let currentTxAction = null;
-let currentPage = 1;
+let currentAccountId = null, currentTxId = null, currentDetail = null;
+let currentPage = 1, statusVal = '';
 const PER_PAGE = 12;
 
-document.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('totalCountBadge').textContent = allAccounts.length;
-    renderTable();
-    attachFilters();
+/* ───────── Helpers ───────── */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const naira = n => '₦' + Number(n || 0).toLocaleString();
+const fdate = d => d ? new Date(d).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }) : '—';
+const childName = a => `${a.childFirstName} ${a.childLastName}`.trim() || 'Unknown';
+const parentName = a => a.parent ? `${a.parent.firstName} ${a.parent.lastName}`.trim() : 'N/A';
+const inits = a => ((a.childFirstName[0] || '?') + (a.childLastName[0] || '')).toUpperCase();
+
+function statusBadge(s){
+  return ({
+    active: '<span class="bd g"><i class="fa-solid fa-circle-check"></i>Active</span>',
+    locked: '<span class="bd a"><i class="fa-solid fa-lock"></i>Awaiting approval</span>',
+    closed: '<span class="bd n"><i class="fa-solid fa-ban"></i>Closed</span>'
+  })[s] || `<span class="bd b">${esc(s)}</span>`;
+}
+const payBadge = r => r === 'paid'
+  ? '<span class="bd g"><i class="fa-solid fa-check"></i>Paid</span>'
+  : '<span class="bd r"><i class="fa-solid fa-xmark"></i>Unpaid</span>';
+const benBadge = t => t === 'lawyer'
+  ? '<span class="bd p"><i class="fa-solid fa-gavel"></i>Lawyer</span>'
+  : '<span class="bd b"><i class="fa-solid fa-heart"></i>Family</span>';
+
+/* ───────── Modals ───────── */
+function openModal(id){ $(id).classList.add('show'); document.body.classList.add('lock'); }
+function closeModal(id){ $(id).classList.remove('show'); if(!document.querySelector('.mdl.show')) document.body.classList.remove('lock'); }
+document.querySelectorAll('.mdl').forEach(m => m.addEventListener('mousedown', e => { if(e.target === m && m.id !== 'notifyModal') closeModal(m.id); }));
+document.addEventListener('keydown', e => {
+  if(e.key !== 'Escape') return;
+  const open = [...document.querySelectorAll('.mdl.show')].filter(m => m.id !== 'notifyModal').pop();
+  if(open) closeModal(open.id);
 });
 
-function renderTable() {
-    const start = (currentPage - 1) * PER_PAGE;
-    const pageData = filteredAccounts.slice(start, start + PER_PAGE);
-    const tbody = document.getElementById('accountsTableBody');
-    document.getElementById('showingCount').textContent = pageData.length;
-    document.getElementById('totalCount').textContent = filteredAccounts.length;
-
-    if (!filteredAccounts.length) {
-        tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state">
-            <div class="empty-icon"><i class="fas fa-baby"></i></div>
-            <p class="text-muted mb-0">No kiddies accounts found</p>
-        </div></td></tr>`;
-        renderPagination(); return;
-    }
-
-    tbody.innerHTML = pageData.map(a => {
-        const childName = `${a.childFirstName} ${a.childLastName}`.trim() || 'Unknown';
-        const initials = (a.childFirstName[0] || '?') + (a.childLastName[0] || '?');
-        const parentName = a.parent ? `${a.parent.firstName} ${a.parent.lastName}` : 'N/A';
-        const parentAvatar = a.parent?.displayPicture
-            ? `<img src="${a.parent.displayPicture}" class="parent-avatar me-2" alt="">`
-            : `<div class="parent-avatar me-2 d-flex align-items-center justify-content-center fw-bold" style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:white;font-size:.7rem;">${parentName.split(' ').map(n=>n[0]).join('').slice(0,2)}</div>`;
-
-        const statusBadge = {
-            active: '<span class="badge badge-active"><i class="fas fa-check-circle me-1"></i>Active</span>',
-            locked: '<span class="badge badge-locked"><i class="fas fa-lock me-1"></i>Awaiting Approval</span>',
-            closed: '<span class="badge badge-closed"><i class="fas fa-ban me-1"></i>Closed</span>',
-        }[a.status] || `<span class="badge badge-pending">${a.status}</span>`;
-
-        const payBadge = a.registrationStatus === 'paid'
-            ? '<span class="badge badge-paid"><i class="fas fa-check me-1"></i>Paid</span>'
-            : '<span class="badge badge-unpaid"><i class="fas fa-times me-1"></i>Unpaid</span>';
-
-        const benBadge = a.beneficiaryType === 'lawyer'
-            ? '<span class="badge badge-lawyer"><i class="fas fa-gavel me-1"></i>Lawyer</span>'
-            : '<span class="badge badge-family"><i class="fas fa-heart me-1"></i>Family</span>';
-
-        const maturity = a.unlockDate ? new Date(a.unlockDate).getFullYear() : '—';
-        const pendingBadge = a.pendingTransactionCount > 0
-            ? `<span class="badge bg-warning text-dark">${a.pendingTransactionCount} pending</span>`
-            : `<span class="text-muted small">—</span>`;
-
-        let actions = `<button class="action-btn btn btn-sm btn-primary" onclick="viewDetail('${a.id}')" title="View Detail"><i class="fas fa-eye"></i></button>`;
-        if (a.status === 'locked' && a.registrationStatus === 'paid') {
-            actions += `<button class="action-btn btn btn-sm btn-success" onclick="openApprove('${a.id}')" title="Approve"><i class="fas fa-check"></i></button>`;
-            actions += `<button class="action-btn btn btn-sm btn-danger" onclick="openDecline('${a.id}')" title="Decline"><i class="fas fa-times"></i></button>`;
-        } else if (a.status === 'active') {
-            actions += `<button class="action-btn btn btn-sm btn-danger" onclick="openCloseAccount('${a.id}')" title="Close Account"><i class="fas fa-lock"></i></button>`;
-        }
-
-        return `<tr>
-            <td><div class="d-flex align-items-center gap-2"><div class="child-avatar">${initials}</div><div><div class="fw-semibold">${childName}</div><small class="text-muted">${a.childGender||'—'} · DOB: ${a.childDOB?new Date(a.childDOB).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'—'}</small></div></div></td>
-            <td><span class="badge" style="background:rgba(30,58,138,.1);color:var(--primary);font-size:.78rem;">${a.accountID}</span></td>
-            <td><div class="d-flex align-items-center">${parentAvatar}<div><div class="fw-semibold small">${parentName}</div><small class="text-muted">${a.parent?.membershipID||'—'}</small></div></div></td>
-            <td><strong style="color:var(--primary);">₦${a.balance.toLocaleString()}</strong><br><small class="text-muted">+₦${a.interest.toLocaleString()} interest</small></td>
-            <td>${statusBadge}</td>
-            <td>${payBadge}</td>
-            <td>${benBadge}</td>
-            <td><small class="text-muted">${maturity}</small></td>
-            <td>${pendingBadge}</td>
-            <td><div class="btn-group-tight">${actions}</div></td>
-        </tr>`;
-    }).join('');
-
-    renderPagination();
-}
-
-function renderPagination() {
-    const totalPages = Math.ceil(filteredAccounts.length / PER_PAGE);
-    const el = document.getElementById('paginationEl');
-    if (totalPages <= 1) { el.innerHTML = ''; return; }
-    let html = `<li class="page-item ${currentPage===1?'disabled':''}"><a class="page-link" href="#" onclick="goPage(${currentPage-1});return false;"><i class="fas fa-chevron-left"></i></a></li>`;
-    for (let i = 1; i <= totalPages; i++) html += `<li class="page-item ${i===currentPage?'active':''}"><a class="page-link" href="#" onclick="goPage(${i});return false;">${i}</a></li>`;
-    html += `<li class="page-item ${currentPage===totalPages?'disabled':''}"><a class="page-link" href="#" onclick="goPage(${currentPage+1});return false;"><i class="fas fa-chevron-right"></i></a></li>`;
-    el.innerHTML = html;
-}
-
-function goPage(p) {
-    const totalPages = Math.ceil(filteredAccounts.length / PER_PAGE);
-    if (p < 1 || p > totalPages) return;
-    currentPage = p; renderTable(); window.scrollTo({top:0,behavior:'smooth'});
-}
-
-function attachFilters() {
-    ['searchInput','statusFilter','paymentFilter','sortFilter'].forEach(id => {
-        const el = document.getElementById(id);
-        el.addEventListener('change', applyFilters);
-        if (id==='searchInput') el.addEventListener('keyup', applyFilters);
-    });
-}
-
-function applyFilters() {
-    let f = [...allAccounts];
-    const s = document.getElementById('searchInput').value.toLowerCase();
-    if (s) f = f.filter(a=>(a.childFirstName+a.childLastName+a.accountID+(a.parent?.firstName||'')+(a.parent?.lastName||'')).toLowerCase().includes(s));
-    const st = document.getElementById('statusFilter').value;
-    if (st) f = f.filter(a=>a.status===st);
-    const pf = document.getElementById('paymentFilter').value;
-    if (pf) f = f.filter(a=>a.registrationStatus===pf);
-    const so = document.getElementById('sortFilter').value;
-    if (so==='newest') f.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
-    else if (so==='oldest') f.sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));
-    else if (so==='name') f.sort((a,b)=>a.childFirstName.localeCompare(b.childFirstName));
-    else if (so==='balance') f.sort((a,b)=>b.balance-a.balance);
-    filteredAccounts = f; currentPage = 1; renderTable();
-}
-
-function resetFilters() {
-    ['searchInput','statusFilter','paymentFilter'].forEach(id=>document.getElementById(id).value='');
-    document.getElementById('sortFilter').value='newest';
-    filteredAccounts=[...allAccounts]; currentPage=1; renderTable();
-}
-
-async function viewDetail(id) {
-    currentAccountId = id;
-    const modalEl = document.getElementById('detailModal');
-    const body = document.getElementById('detailModalBody');
-    const footer = document.getElementById('detailModalFooter');
-    body.innerHTML = `<div class="text-center py-5"><div class="spinner-border" style="color:var(--primary);" role="status"></div><p class="mt-3 text-muted">Loading...</p></div>`;
-    footer.innerHTML = '';
-    new bootstrap.Modal(modalEl).show();
-
-    try {
-        const res = await fetch(`/api/admin/kiddies/${id}`);
-        const { account: a, transactions } = await res.json();
-
-        const childName = `${a.childFirstName} ${a.childLastName}`;
-        const parentName = a.parent ? `${a.parent.firstName} ${a.parent.lastName}` : 'N/A';
-
-        const created = new Date(a.createdAt);
-        const unlock = a.unlockDate ? new Date(a.unlockDate) : null;
-        let progress = 0;
-        if (unlock) { const totalMs = unlock - created; const elapsedMs = Date.now() - created; progress = Math.min(100, Math.max(0, Math.round((elapsedMs / totalMs) * 100))); }
-
-        const txHtml = transactions.length ? transactions.slice(0,8).map(tx => {
-            const typeColors = { deposit:'#10b981', interest:'#8b5cf6', fee:'#ef4444', withdrawal:'#f59e0b' };
-            const typeIcons  = { deposit:'fa-arrow-down', interest:'fa-chart-line', fee:'fa-minus', withdrawal:'fa-arrow-up' };
-            const color = typeColors[tx.type]||'#6b7280';
-            const icon  = typeIcons[tx.type]||'fa-circle';
-            const statusBadge = tx.status==='pending'?`<span class="badge badge-locked ms-2" style="font-size:.68rem;">Pending</span>`:tx.status==='failed'?`<span class="badge badge-unpaid ms-2" style="font-size:.68rem;">Failed</span>`:'';
-            const txActions = tx.status==='pending' ? `<div class="ms-auto d-flex gap-1"><button class="btn btn-sm btn-success py-1 px-2" onclick="openTxAction('${a._id}','${tx._id}','approve')"><i class="fas fa-check"></i></button><button class="btn btn-sm btn-danger py-1 px-2" onclick="openTxAction('${a._id}','${tx._id}','decline')"><i class="fas fa-times"></i></button></div>` : '';
-            return `<div class="tx-row"><div class="tx-icon" style="background:${color}22;color:${color};"><i class="fas ${icon}"></i></div><div class="flex-grow-1"><div class="fw-semibold small">${tx.description||tx.type} ${statusBadge}</div><div class="text-muted" style="font-size:.78rem;">${new Date(tx.createdAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})} · Bal after: ₦${(tx.balanceAfter||0).toLocaleString()}</div></div><div class="fw-bold" style="color:${color};white-space:nowrap;">₦${tx.amount.toLocaleString()}</div>${txActions}</div>`;
-        }).join('') : `<div class="text-center py-3 text-muted small"><i class="fas fa-inbox d-block mb-2 fa-2x"></i>No transactions yet</div>`;
-
-        const statusBadgeHtml = {
-            active: '<span class="badge badge-active fs-6"><i class="fas fa-check-circle me-1"></i>Active</span>',
-            locked: '<span class="badge badge-locked fs-6"><i class="fas fa-lock me-1"></i>Awaiting Approval</span>',
-            closed: '<span class="badge badge-closed fs-6"><i class="fas fa-ban me-1"></i>Closed</span>',
-        }[a.status] || `<span class="badge badge-pending">${a.status}</span>`;
-
-        body.innerHTML = `
-        <div class="row g-4">
-            <div class="col-lg-5">
-                <div class="text-center mb-4">
-                    <div class="child-avatar mx-auto mb-3" style="width:70px;height:70px;font-size:1.6rem;">${(a.childFirstName[0]||'?')+(a.childLastName[0]||'?')}</div>
-                    <h5 class="fw-bold mb-1">${childName}</h5>
-                    <p class="text-muted mb-2">${a.accountID}</p>${statusBadgeHtml}
-                </div>
-                <div class="detail-section mb-3">
-                    <h6 class="fw-bold mb-3" style="color:var(--primary);">Child Information</h6>
-                    <div class="row g-2 small">
-                        <div class="col-6"><div class="detail-label">Date of Birth</div><div class="detail-value">${a.childDOB?new Date(a.childDOB).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'—'}</div></div>
-                        <div class="col-6"><div class="detail-label">Gender</div><div class="detail-value">${a.childGender||'—'}</div></div>
-                        <div class="col-6"><div class="detail-label">Lock Period</div><div class="detail-value">${a.lockPeriodYears} Years</div></div>
-                        <div class="col-6"><div class="detail-label">Maturity Date</div><div class="detail-value">${a.unlockDate?new Date(a.unlockDate).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'—'}</div></div>
-                        <div class="col-6"><div class="detail-label">Initial Deposit</div><div class="detail-value">₦${(a.initialDeposit||0).toLocaleString()}</div></div>
-                        <div class="col-6"><div class="detail-label">Current Balance</div><div class="detail-value" style="color:var(--primary);">₦${(a.account?.balance||0).toLocaleString()}</div></div>
-                        <div class="col-6"><div class="detail-label">Interest Earned</div><div class="detail-value" style="color:#7c3aed;">₦${(a.account?.accumulativeROI||0).toLocaleString()}</div></div>
-                        <div class="col-6"><div class="detail-label">Registration</div><div class="detail-value">${a.registrationStatus==='paid'?'✅ Paid':'❌ Unpaid'}</div></div>
-                    </div>
-                    <div class="mt-3">
-                        <div class="d-flex justify-content-between small mb-1"><span class="text-muted">Lock Progress</span><span class="fw-semibold">${progress}% complete</span></div>
-                        <div class="maturity-progress"><div class="progress-bar-primary" style="height:100%;width:${progress}%;"></div></div>
-                    </div>
-                </div>
-                <div class="detail-section mb-3">
-                    <h6 class="fw-bold mb-3" style="color:var(--primary);">Parent / Guardian</h6>
-                    <div class="row g-2 small">
-                        <div class="col-12"><div class="detail-label">Name</div><div class="detail-value">${parentName}</div></div>
-                        <div class="col-6"><div class="detail-label">Email</div><div class="detail-value" style="font-size:.78rem;">${a.parent?.email||'—'}</div></div>
-                        <div class="col-6"><div class="detail-label">Phone</div><div class="detail-value">${a.parent?.phone||'—'}</div></div>
-                        <div class="col-6"><div class="detail-label">Member ID</div><div class="detail-value">${a.parent?.membershipID||'—'}</div></div>
-                    </div>
-                </div>
-                <div class="detail-section">
-                    <h6 class="fw-bold mb-3" style="color:var(--primary);">Next of Kin / Beneficiary</h6>
-                    <div class="mb-2"><span class="badge ${a.beneficiaryType==='lawyer'?'badge-lawyer':'badge-family'}">${a.beneficiaryType==='lawyer'?'<i class="fas fa-gavel me-1"></i>Lawyer':'<i class="fas fa-heart me-1"></i>Family'}</span></div>
-                    <div class="row g-2 small">
-                        <div class="col-12"><div class="detail-label">Full Name</div><div class="detail-value">${a.nextOfKin?.fullName||'—'}</div></div>
-                        <div class="col-6"><div class="detail-label">Phone</div><div class="detail-value">${a.nextOfKin?.phone||'—'}</div></div>
-                        <div class="col-6"><div class="detail-label">Relationship</div><div class="detail-value">${a.nextOfKin?.relationship||'—'}</div></div>
-                        ${a.beneficiaryType==='lawyer'?`<div class="col-6"><div class="detail-label">Bar Number</div><div class="detail-value">${a.nextOfKin?.barNumber||'—'}</div></div><div class="col-6"><div class="detail-label">Law Firm</div><div class="detail-value">${a.nextOfKin?.lawFirm||'—'}</div></div>`:''}
-                        <div class="col-12"><div class="detail-label">Address</div><div class="detail-value">${a.nextOfKin?.address||'—'}</div></div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-lg-7">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h6 class="fw-bold mb-0" style="color:var(--primary);">Recent Transactions <span class="badge" style="background:rgba(30,58,138,.1);color:var(--primary);">${transactions.length}</span></h6>
-                    ${transactions.length>8?`<button class="btn btn-sm btn-outline-primary" onclick="viewAllTx('${a._id}')">View All</button>`:''}
-                </div>
-                <div class="detail-section" style="max-height:420px;overflow-y:auto;">${txHtml}</div>
-                ${a.adminNote?`<div class="detail-section mt-3" style="background:rgba(245,158,11,.05);border-color:rgba(245,158,11,.2);"><h6 class="fw-bold mb-2" style="color:#92400e;"><i class="fas fa-sticky-note me-2"></i>Admin Note</h6><p class="mb-0 small">${a.adminNote}</p></div>`:''}
-                ${a.declineReason?`<div class="detail-section mt-3" style="background:rgba(239,68,68,.05);border-color:rgba(239,68,68,.2);"><h6 class="fw-bold mb-2 text-danger"><i class="fas fa-times-circle me-2"></i>Decline Reason</h6><p class="mb-0 small">${a.declineReason}</p></div>`:''}
-                <div class="detail-section mt-3" style="background:rgba(30,58,138,.03);border-color:rgba(30,58,138,.1);">
-                    <h6 class="fw-bold mb-2" style="color:var(--primary);"><i class="fas fa-info-circle me-2"></i>Account Timeline</h6>
-                    <div class="small">
-                        <div class="d-flex justify-content-between mb-1"><span class="text-muted">Registered</span><span>${new Date(a.createdAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</span></div>
-                        ${a.approvedAt?`<div class="d-flex justify-content-between mb-1"><span class="text-muted">Approved</span><span class="text-success">${new Date(a.approvedAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</span></div>`:''}
-                        ${a.declinedAt?`<div class="d-flex justify-content-between mb-1"><span class="text-muted">Declined</span><span class="text-danger">${new Date(a.declinedAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</span></div>`:''}
-                    </div>
-                </div>
-            </div>
-        </div>`;
-
-        let footerHtml = `<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>`;
-        if (a.status==='locked' && a.registrationStatus==='paid') {
-            footerHtml = `<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button><button type="button" class="btn btn-danger" onclick="openDecline('${a._id}')"><i class="fas fa-times me-2"></i>Decline</button><button type="button" class="btn btn-success" onclick="openApprove('${a._id}')"><i class="fas fa-check me-2"></i>Approve Account</button>`;
-        } else if (a.status==='active') {
-            footerHtml = `<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button><button type="button" class="btn btn-danger" onclick="openCloseAccount('${a._id}')"><i class="fas fa-lock me-2"></i>Close Account</button>`;
-        }
-        footer.innerHTML = footerHtml;
-
-    } catch (err) {
-        body.innerHTML = `<div class="text-center py-5 text-danger"><i class="fas fa-exclamation-circle fa-2x mb-3"></i><p>Failed to load account details. Please try again.</p></div>`;
-    }
-}
-
-function openApprove(id) {
-    currentAccountId = id;
-    const a = allAccounts.find(a=>a.id===id); if(!a) return;
-    document.getElementById('approve_childName').textContent = `${a.childFirstName} ${a.childLastName}`;
-    document.getElementById('approve_accountID').textContent = a.accountID;
-    document.getElementById('approve_parentName').textContent = a.parent?`${a.parent.firstName} ${a.parent.lastName}`:'—';
-    document.getElementById('approve_balance').textContent = `₦${a.balance.toLocaleString()}`;
-    document.getElementById('approve_note').value = '';
-    const dm = bootstrap.Modal.getInstance(document.getElementById('detailModal'));
-    if (dm) dm.hide();
-    setTimeout(() => new bootstrap.Modal(document.getElementById('approveModal')).show(), dm?400:0);
-}
-
-async function confirmApprove() {
-    const note = document.getElementById('approve_note').value;
-    const modalEl = document.getElementById('approveModal');
-    const res = await fetch(`/api/admin/kiddies/${currentAccountId}/approve`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({note}) });
-    const data = await res.json();
-    if (res.ok) {
-        bootstrap.Modal.getInstance(modalEl)?.hide();
-        const a = allAccounts.find(a=>a.id===currentAccountId);
-        if (a) { a.status='active'; a.approvedAt=new Date(); }
-        filteredAccounts=[...allAccounts]; applyFilters();
-        await showNotify({type:'success',title:'Account Approved!',message:`${data.childName}'s account (${data.accountID}) has been approved and set to Active.`});
-    } else { await showNotify({type:'error',title:'Approval Failed',message:data.message||'An error occurred.'}); }
-}
-
-function openDecline(id) {
-    currentAccountId = id;
-    const a = allAccounts.find(a=>a.id===id); if(!a) return;
-    document.getElementById('decline_childName').textContent = `${a.childFirstName} ${a.childLastName}`;
-    document.getElementById('decline_accountID').textContent = a.accountID;
-    document.getElementById('decline_reason_select').value = '';
-    document.getElementById('decline_reason').value = '';
-    const dm = bootstrap.Modal.getInstance(document.getElementById('detailModal'));
-    if (dm) dm.hide();
-    setTimeout(() => new bootstrap.Modal(document.getElementById('declineModal')).show(), dm?400:0);
-}
-
-function handleDeclineReasonChange() {
-    const val = document.getElementById('decline_reason_select').value;
-    if (val && val!=='other') document.getElementById('decline_reason').value=val;
-    if (val==='other') document.getElementById('decline_reason').value='';
-}
-
-async function confirmDecline() {
-    const reason = document.getElementById('decline_reason_select').value==='other'
-        ? document.getElementById('decline_reason').value
-        : (document.getElementById('decline_reason_select').value || document.getElementById('decline_reason').value);
-    if (!reason) { await showNotify({type:'warning',title:'Required',message:'Please provide a reason for declining this account.'}); return; }
-    const res = await fetch(`/api/admin/kiddies/${currentAccountId}/decline`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({reason}) });
-    const data = await res.json();
-    const modalEl = document.getElementById('declineModal');
-    if (res.ok) {
-        bootstrap.Modal.getInstance(modalEl)?.hide();
-        const a = allAccounts.find(a=>a.id===currentAccountId);
-        if (a) { a.status='locked'; a.declineReason=reason; }
-        applyFilters();
-        await showNotify({type:'info',title:'Account Declined',message:`Account ${data.accountID} has been declined and remains locked.`});
-    } else { await showNotify({type:'error',title:'Failed',message:data.message||'An error occurred.'}); }
-}
-
-function openTxAction(accountId, txId, action) {
-    currentAccountId=accountId; currentTxId=txId; currentTxAction=action;
-    document.getElementById('tx_amount').textContent='—';
-    document.getElementById('tx_account').textContent='—';
-    document.getElementById('tx_method').textContent='Manual Transfer';
-    document.getElementById('tx_date').textContent='—';
-    document.getElementById('tx_reason').value='';
-    if (action==='approve') {
-        document.getElementById('txActionTitle').innerHTML='<i class="fas fa-check-circle me-2"></i>Approve Deposit';
-        document.getElementById('txActionHeader').className='modal-header success-header';
-        document.getElementById('txApproveBtn').style.display='';
-        document.getElementById('txDeclineBtn').style.display='none';
-        document.getElementById('txReasonField').style.display='none';
-    } else {
-        document.getElementById('txActionTitle').innerHTML='<i class="fas fa-times-circle me-2"></i>Decline Deposit';
-        document.getElementById('txActionHeader').className='modal-header danger-header';
-        document.getElementById('txApproveBtn').style.display='none';
-        document.getElementById('txDeclineBtn').style.display='';
-        document.getElementById('txReasonField').style.display='';
-    }
-    const dm = bootstrap.Modal.getInstance(document.getElementById('detailModal'));
-    if (dm) dm.hide();
-    setTimeout(() => new bootstrap.Modal(document.getElementById('txActionModal')).show(), dm?400:0);
-}
-
-async function submitTxApprove() {
-    const res = await fetch(`/api/admin/kiddies/${currentAccountId}/approve-transaction`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({transactionId:currentTxId}) });
-    const data = await res.json();
-    const modalEl = document.getElementById('txActionModal');
-    if (res.ok) {
-        bootstrap.Modal.getInstance(modalEl)?.hide();
-        const a = allAccounts.find(a=>a.id===currentAccountId);
-        if (a && data.amount) { a.balance+=data.amount; a.pendingTransactionCount=Math.max(0,a.pendingTransactionCount-1); }
-        renderTable();
-        await showNotify({type:'success',title:'Deposit Approved',message:`₦${data.amount?.toLocaleString()||''} has been credited to the kiddies account.`});
-    } else { await showNotify({type:'error',title:'Failed',message:data.message||'An error occurred.'}); }
-}
-
-async function submitTxDecline() {
-    const reason = document.getElementById('tx_reason').value;
-    if (!reason) { await showNotify({type:'warning',title:'Required',message:'Please provide a reason for declining this transaction.'}); return; }
-    const res = await fetch(`/api/admin/kiddies/${currentAccountId}/decline-transaction`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({transactionId:currentTxId,reason}) });
-    const data = await res.json();
-    const modalEl = document.getElementById('txActionModal');
-    if (res.ok) {
-        bootstrap.Modal.getInstance(modalEl)?.hide();
-        const a = allAccounts.find(a=>a.id===currentAccountId);
-        if (a) a.pendingTransactionCount=Math.max(0,a.pendingTransactionCount-1);
-        renderTable();
-        await showNotify({type:'info',title:'Transaction Declined',message:'The transaction has been declined.'});
-    } else { await showNotify({type:'error',title:'Failed',message:data.message||'An error occurred.'}); }
-}
-
-function openCloseAccount(id) {
-    currentAccountId=id;
-    const a = allAccounts.find(a=>a.id===id); if(!a) return;
-    document.getElementById('close_childName').textContent=`${a.childFirstName} ${a.childLastName}`;
-    document.getElementById('close_balance').textContent=`₦${a.balance.toLocaleString()}`;
-    document.getElementById('close_reason').value='';
-    document.getElementById('close_confirm_text').value='';
-    const dm = bootstrap.Modal.getInstance(document.getElementById('detailModal'));
-    if (dm) dm.hide();
-    setTimeout(() => new bootstrap.Modal(document.getElementById('closeAccountModal')).show(), dm?400:0);
-}
-
-async function confirmCloseAccount() {
-    const confirm = document.getElementById('close_confirm_text').value.trim();
-    const reason  = document.getElementById('close_reason').value.trim();
-    if (confirm!=='CLOSE') { await showNotify({type:'warning',title:'Confirmation Required',message:'Please type CLOSE in the confirmation field to proceed.'}); return; }
-    if (!reason) { await showNotify({type:'warning',title:'Required',message:'Please provide a reason for closing this account.'}); return; }
-    const res = await fetch(`/api/admin/kiddies/${currentAccountId}/close`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({reason}) });
-    const data = await res.json();
-    const modalEl = document.getElementById('closeAccountModal');
-    if (res.ok) {
-        bootstrap.Modal.getInstance(modalEl)?.hide();
-        const a = allAccounts.find(a=>a.id===currentAccountId);
-        if (a) a.status='closed';
-        applyFilters();
-        await showNotify({type:'info',title:'Account Closed',message:'The kiddies account has been permanently closed.'});
-    } else { await showNotify({type:'error',title:'Failed',message:data.message||'An error occurred.'}); }
-}
-
-function exportData() {
-    const fmt = d => d ? new Date(d).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }) : '';
-    const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
- 
-    const headers = [
-        // ── Account identifiers ──
-        'Account ID', 'Account Status', 'Registration Payment',
-        // ── Child personal details ──
-        'Child First Name', 'Child Last Name', 'Child Gender', 'Child Date of Birth',
-        // ── Parent / guardian ──
-        'Parent Full Name', 'Parent Email', 'Parent Phone', 'Parent Membership ID',
-        // ── Financial (from Account schema) ──
-        'Current Balance (₦)', 'Accumulated Interest / ROI (₦)', 'Initial Deposit (₦)',
-        // ── Lock & maturity ──
-        'Lock Period (Years)', 'Unlock / Maturity Date',
-        // ── Next of Kin / Beneficiary ──
-        'Beneficiary Type',
-        'NOK Full Name', 'NOK Phone', 'NOK Email',
-        'NOK Relationship', 'NOK Address',
-        'NOK Bar Number (Lawyer only)', 'NOK Law Firm (Lawyer only)',
-        // ── Transaction counts ──
-        'Total Transactions', 'Pending Transactions',
-        // ── Admin metadata ──
-        'Admin Note', 'Decline Reason',
-        // ── Timestamps ──
-        'Date Registered', 'Date Approved'
-    ];
- 
-    const rows = [headers];
- 
-    filteredAccounts.forEach(a => {
-        rows.push([
-            // Account identifiers
-            a.accountID || '',
-            cap(a.status),
-            a.registrationStatus === 'paid'
-                ? 'Paid'
-                : a.registrationStatus === 'failed'
-                ? 'Failed'
-                : 'Unpaid',
-            // Child
-            a.childFirstName || '',
-            a.childLastName  || '',
-            a.childGender    || '',
-            fmt(a.childDOB),
-            // Parent
-            a.parent ? `${a.parent.firstName} ${a.parent.lastName}`.trim() : '',
-            a.parent?.email        || '',
-            a.parent?.phone        || '',
-            a.parent?.membershipID || '',
-            // Financial
-            a.balance        ?? 0,
-            a.interest       ?? 0,   // accumulativeROI from Account schema
-            a.initialDeposit ?? 0,
-            // Lock / Maturity
-            a.lockPeriodYears ?? 5,
-            fmt(a.unlockDate),
-            // Next of Kin / Beneficiary
-            cap(a.beneficiaryType) || 'Family',
-            a.nextOfKin?.fullName     || '',
-            a.nextOfKin?.phone        || '',
-            a.nextOfKin?.email        || '',
-            a.nextOfKin?.relationship || '',
-            a.nextOfKin?.address      || '',
-            a.nextOfKin?.barNumber    || '',   // lawyer only
-            a.nextOfKin?.lawFirm      || '',   // lawyer only
-            // Transaction counts
-            a.transactionCount        ?? 0,
-            a.pendingTransactionCount ?? 0,
-            // Admin metadata
-            a.adminNote     || '',
-            a.declineReason || '',
-            // Timestamps
-            fmt(a.createdAt),
-            fmt(a.approvedAt)
-        ]);
-    });
- 
-    const csv = rows
-        .map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(','))
-        .join('\n');
- 
-    // BOM (\uFEFF) ensures Excel opens ₦ and special characters correctly
-    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-    const url  = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href     = url;
-    link.download = `kiddies-accounts-${new Date().toISOString().split('T')[0]}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-}
-
 let _notifyResolve = null;
-function showNotify({ type='info', title='', message='', confirmLabel='OK', cancelLabel=null } = {}) {
-    return new Promise(resolve => {
-        _notifyResolve = resolve;
-        const iconMap = { success:{icon:'fa-check-circle',label:title||'Success'}, error:{icon:'fa-times-circle',label:title||'Error'}, warning:{icon:'fa-exclamation-triangle',label:title||'Warning'}, info:{icon:'fa-info-circle',label:title||'Info'} };
-        const cfg = iconMap[type]||iconMap.info;
-        document.getElementById('notifyIcon').className    = `notify-icon-wrap ${type}`;
-        document.getElementById('notifyIconClass').className = `fas ${cfg.icon}`;
-        const titleEl = document.getElementById('notifyTitle');
-        titleEl.className=`notify-title ${type}`; titleEl.textContent=cfg.label;
-        document.getElementById('notifyMessage').textContent=message;
-        const okBtn=document.getElementById('notifyOkBtn');
-        okBtn.className=`notify-btn-ok ${type}`; okBtn.textContent=confirmLabel;
-        const existing=document.getElementById('notifyCancelBtn'); if(existing) existing.remove();
-        if (cancelLabel) {
-            const cb=document.createElement('button'); cb.className='notify-btn-cancel'; cb.id='notifyCancelBtn';
-            cb.textContent=cancelLabel; cb.onclick=notifyCancel;
-            document.getElementById('notifyFooter').insertBefore(cb, okBtn);
-        }
-        new bootstrap.Modal(document.getElementById('notifyModal'),{backdrop:'static',keyboard:false}).show();
-    });
+function showNotify({ type='info', title='', message='', confirmLabel='OK', cancelLabel=null } = {}){
+  return new Promise(resolve => {
+    _notifyResolve = resolve;
+    const cfg = {
+      success:{icon:'fa-circle-check', cls:'c-green', label:'Success'},
+      error:  {icon:'fa-circle-xmark', cls:'c-red',   label:'Error'},
+      warning:{icon:'fa-triangle-exclamation', cls:'c-amber', label:'Warning'},
+      info:   {icon:'fa-circle-info',  cls:'c-blue',  label:'Info'}
+    }[type] || {icon:'fa-circle-info', cls:'c-blue', label:'Info'};
+    $('notifyIcon').className = 'big ' + cfg.cls;
+    $('notifyIconClass').className = 'fa-solid ' + cfg.icon;
+    $('notifyTitle').textContent = title || cfg.label;
+    $('notifyMessage').textContent = message;
+    $('notifyOkBtn').textContent = confirmLabel;
+    const old = $('notifyCancelBtn'); if(old) old.remove();
+    if(cancelLabel){
+      const cb = document.createElement('button');
+      cb.className = 'btn btn-o'; cb.id = 'notifyCancelBtn'; cb.textContent = cancelLabel; cb.onclick = notifyCancel;
+      $('notifyFooter').insertBefore(cb, $('notifyOkBtn'));
+    }
+    openModal('notifyModal');
+  });
 }
-function notifyClose() { bootstrap.Modal.getInstance(document.getElementById('notifyModal'))?.hide(); if(_notifyResolve){_notifyResolve(true);_notifyResolve=null;} }
-function notifyCancel() { bootstrap.Modal.getInstance(document.getElementById('notifyModal'))?.hide(); if(_notifyResolve){_notifyResolve(false);_notifyResolve=null;} }
+function notifyClose(){ closeModal('notifyModal'); if(_notifyResolve){ _notifyResolve(true); _notifyResolve = null; } }
+function notifyCancel(){ closeModal('notifyModal'); if(_notifyResolve){ _notifyResolve(false); _notifyResolve = null; } }
 
-function toggleSidebar() { if(window.innerWidth<=992){document.getElementById('sidebar').classList.toggle('active');document.getElementById('sidebarOverlay').classList.toggle('active');} }
-function closeSidebar() { document.getElementById('sidebar').classList.remove('active'); document.getElementById('sidebarOverlay').classList.remove('active'); }
-
-async function loadSidebarPendingCount() {
-    try {
-        const res=await fetch('/admin/pending-approvals-count'); const data=await res.json();
-        const badge=document.getElementById('sidebarBadge'); if(!badge) return;
-        badge.style.display=data.count>0?'inline-block':'none'; if(data.count>0) badge.textContent=data.count;
-    } catch(e){}
+/* ───────── Stats ───────── */
+function renderStats(){
+  const t = n => Number(n).toLocaleString();
+  $('heroBal').textContent = t(S.totalBalance); $('heroInt').textContent = t(S.totalInterest);
+  $('hsTotal').textContent = t(S.total); $('hsActive').textContent = t(S.active); $('hsLocked').textContent = t(S.locked);
+  $('kTotal').textContent = t(S.total); $('kActive').textContent = t(S.active);
+  $('kLocked').textContent = t(S.locked); $('kPending').textContent = t(S.pending);
+  $('totalCountBadge').textContent = allAccounts.length;
 }
-document.addEventListener('DOMContentLoaded', loadSidebarPendingCount);
+
+/* ───────── List rendering ───────── */
+function actionsHtml(a, labeled){
+  const v = labeled
+    ? `<button class="btn btn-o btn-sm" onclick="viewDetail('${a.id}')"><i class="fa-solid fa-eye"></i>View</button>`
+    : `<button class="ab v" onclick="viewDetail('${a.id}')" title="View details" aria-label="View details"><i class="fa-solid fa-eye"></i></button>`;
+  let h = v;
+  if(a.status === 'locked' && a.registrationStatus === 'paid'){
+    h += labeled
+      ? `<button class="btn btn-g btn-sm" onclick="openApprove('${a.id}')"><i class="fa-solid fa-check"></i>Approve</button><button class="btn btn-r btn-sm" onclick="openDecline('${a.id}')"><i class="fa-solid fa-xmark"></i>Decline</button>`
+      : `<button class="ab g" onclick="openApprove('${a.id}')" title="Approve" aria-label="Approve"><i class="fa-solid fa-check"></i></button><button class="ab r" onclick="openDecline('${a.id}')" title="Decline" aria-label="Decline"><i class="fa-solid fa-xmark"></i></button>`;
+  } else if(a.status === 'active'){
+    h += labeled
+      ? `<button class="btn btn-r btn-sm" onclick="openCloseAccount('${a.id}')"><i class="fa-solid fa-lock"></i>Close</button>`
+      : `<button class="ab r" onclick="openCloseAccount('${a.id}')" title="Close account" aria-label="Close account"><i class="fa-solid fa-lock"></i></button>`;
+  }
+  return h;
+}
+
+function renderTable(){
+  const start = (currentPage - 1) * PER_PAGE;
+  const pageData = filteredAccounts.slice(start, start + PER_PAGE);
+  $('showingCount').textContent = pageData.length;
+  $('totalCount').textContent = filteredAccounts.length;
+
+  if(!filteredAccounts.length){
+    const empty = '<div class="empty"><i class="fa-solid fa-inbox"></i>No kiddies accounts match your filters</div>';
+    $('accountsTableBody').innerHTML = `<tr><td colspan="6" style="border:0">${empty}</td></tr>`;
+    $('cardsEl').innerHTML = empty;
+    renderPagination(); return;
+  }
+
+  $('accountsTableBody').innerHTML = pageData.map(a => {
+    const pend = a.pendingTransactionCount > 0 ? `<span class="bd a">${a.pendingTransactionCount} pending tx</span>` : '';
+    return `<tr>
+      <td><div class="who-row"><div class="ca">${esc(inits(a))}</div><div><b>${esc(childName(a))}</b><small class="mono">${esc(a.accountID)}</small></div></div></td>
+      <td><div class="who-row"><div><b>${esc(parentName(a))}</b><small>${esc(a.parent?.membershipID || '—')}</small></div></div></td>
+      <td><b>${naira(a.balance)}</b><small class="mut" style="display:block;font-size:11px">+${naira(a.interest)} interest</small></td>
+      <td><div class="stk">${statusBadge(a.status)}${payBadge(a.registrationStatus)}${pend}</div></td>
+      <td><div class="stk">${benBadge(a.beneficiaryType)}<small class="mut" style="font-size:11px">Matures ${a.unlockDate ? new Date(a.unlockDate).getFullYear() : '—'}</small></div></td>
+      <td><div class="acts-row">${actionsHtml(a, false)}</div></td>
+    </tr>`;
+  }).join('');
+
+  $('cardsEl').innerHTML = pageData.map(a => `
+    <article class="acc">
+      <div class="acc-h">
+        <div class="who-row"><div class="ca">${esc(inits(a))}</div><div><b>${esc(childName(a))}</b><small class="mono">${esc(a.accountID)}</small></div></div>
+        ${statusBadge(a.status)}
+      </div>
+      <div class="acc-nums">
+        <div><small>Balance</small><b>${naira(a.balance)}</b></div>
+        <div><small>Interest</small><b class="up">+${naira(a.interest)}</b></div>
+      </div>
+      <div class="acc-par"><i class="fa-solid fa-user"></i><span>${esc(parentName(a))} · ${esc(a.parent?.membershipID || '—')}</span></div>
+      <div class="acc-meta">
+        ${payBadge(a.registrationStatus)}${benBadge(a.beneficiaryType)}
+        <span class="bd n"><i class="fa-regular fa-calendar"></i>Matures ${a.unlockDate ? new Date(a.unlockDate).getFullYear() : '—'}</span>
+        ${a.pendingTransactionCount > 0 ? `<span class="bd a">${a.pendingTransactionCount} pending tx</span>` : ''}
+      </div>
+      <div class="acc-act">${actionsHtml(a, true)}</div>
+    </article>`).join('');
+
+  renderPagination();
+}
+
+function pageNums(cur, total){
+  const s = new Set([1, total, cur, cur - 1, cur + 1]);
+  const arr = [...s].filter(n => n >= 1 && n <= total).sort((a, b) => a - b);
+  const out = [];
+  arr.forEach((n, i) => { if(i && n - arr[i - 1] > 1) out.push('…'); out.push(n); });
+  return out;
+}
+function renderPagination(){
+  const total = Math.ceil(filteredAccounts.length / PER_PAGE);
+  const el = $('paginationEl');
+  if(total <= 1){ el.innerHTML = ''; return; }
+  let h = `<button class="pg" ${currentPage === 1 ? 'disabled' : ''} onclick="goPage(${currentPage - 1})" aria-label="Previous page"><i class="fa-solid fa-chevron-left"></i></button>`;
+  pageNums(currentPage, total).forEach(n => {
+    h += n === '…' ? '<span class="pg-gap">…</span>'
+                   : `<button class="pg pg-num ${n === currentPage ? 'on' : ''}" onclick="goPage(${n})">${n}</button>`;
+  });
+  h += `<span class="pg-info">Page ${currentPage} of ${total}</span>`;
+  h += `<button class="pg" ${currentPage === total ? 'disabled' : ''} onclick="goPage(${currentPage + 1})" aria-label="Next page"><i class="fa-solid fa-chevron-right"></i></button>`;
+  el.innerHTML = h;
+}
+function goPage(p){
+  const total = Math.ceil(filteredAccounts.length / PER_PAGE);
+  if(p < 1 || p > total) return;
+  currentPage = p; renderTable();
+  $('listCard').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+/* ───────── Filters ───────── */
+function setStatus(v){
+  statusVal = v;
+  document.querySelectorAll('#statusPills .pb').forEach(b => b.classList.toggle('on', b.dataset.s === v));
+  applyFilters();
+}
+function quickFilter(kind){
+  ['kpiAll','kpiActive','kpiLocked','kpiUnpaid'].forEach(id => $(id).classList.remove('sel'));
+  $('paymentFilter').value = '';
+  if(kind === 'all'){ statusVal = ''; $('kpiAll').classList.add('sel'); }
+  if(kind === 'active'){ statusVal = 'active'; $('kpiActive').classList.add('sel'); }
+  if(kind === 'locked'){ statusVal = 'locked'; $('kpiLocked').classList.add('sel'); }
+  if(kind === 'unpaid'){ statusVal = ''; $('paymentFilter').value = 'pending'; $('kpiUnpaid').classList.add('sel'); }
+  document.querySelectorAll('#statusPills .pb').forEach(b => b.classList.toggle('on', b.dataset.s === statusVal));
+  applyFilters();
+  $('listCard').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+function applyFilters(){
+  let f = [...allAccounts];
+  const s = $('searchInput').value.trim().toLowerCase();
+  if(s) f = f.filter(a => `${a.childFirstName} ${a.childLastName} ${a.accountID} ${a.parent?.firstName || ''} ${a.parent?.lastName || ''}`.toLowerCase().includes(s));
+  if(statusVal) f = f.filter(a => a.status === statusVal);
+  const pf = $('paymentFilter').value;
+  if(pf) f = f.filter(a => a.registrationStatus === pf);
+  const so = $('sortFilter').value;
+  if(so === 'newest') f.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  else if(so === 'oldest') f.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+  else if(so === 'name') f.sort((a, b) => a.childFirstName.localeCompare(b.childFirstName));
+  else if(so === 'balance') f.sort((a, b) => b.balance - a.balance);
+  filteredAccounts = f; currentPage = 1; renderTable();
+}
+function resetFilters(){
+  $('searchInput').value = ''; $('paymentFilter').value = ''; $('sortFilter').value = 'newest';
+  ['kpiAll','kpiActive','kpiLocked','kpiUnpaid'].forEach(id => $(id).classList.remove('sel'));
+  setStatus('');
+}
+['paymentFilter','sortFilter'].forEach(id => $(id).addEventListener('change', applyFilters));
+$('searchInput').addEventListener('input', applyFilters);
+
+/* ───────── Detail ───────── */
+async function viewDetail(id){
+  currentAccountId = id;
+  $('detailModalBody').innerHTML = '<div class="empty"><div class="spin"></div>Loading account details…</div>';
+  $('detailModalFooter').innerHTML = '';
+  openModal('detailModal');
+  try{
+    const res = await fetch(`/api/admin/kiddies/${id}`);
+    if(!res.ok) throw new Error('bad response');
+    const { account: a, transactions } = await res.json();
+    currentDetail = { a, transactions };
+
+    const created = new Date(a.createdAt), unlock = a.unlockDate ? new Date(a.unlockDate) : null;
+    let progress = 0;
+    if(unlock){ progress = Math.min(100, Math.max(0, Math.round(((Date.now() - created) / (unlock - created)) * 100))); }
+
+    const typeColors = { deposit:'#0e9f6e', interest:'#6d4aff', fee:'#e04545', withdrawal:'#d98a0b' };
+    const typeIcons  = { deposit:'fa-arrow-down', interest:'fa-chart-line', fee:'fa-minus', withdrawal:'fa-arrow-up' };
+    const txHtml = transactions.length ? transactions.slice(0, 8).map(tx => {
+      const color = typeColors[tx.type] || '#64748b', icon = typeIcons[tx.type] || 'fa-circle';
+      const st = tx.status === 'pending' ? '<span class="bd a">Pending</span>' : tx.status === 'failed' ? '<span class="bd r">Failed</span>' : '';
+      const neg = tx.type === 'fee' || tx.type === 'withdrawal';
+      const act = tx.status === 'pending'
+        ? `<div class="tact"><button class="btn btn-g btn-sm" onclick="openTxAction('${esc(a._id)}','${esc(tx._id)}','approve')"><i class="fa-solid fa-check"></i>Approve</button><button class="btn btn-r btn-sm" onclick="openTxAction('${esc(a._id)}','${esc(tx._id)}','decline')"><i class="fa-solid fa-xmark"></i>Decline</button></div>` : '';
+      return `<div class="tx">
+        <div class="ti" style="background:${color}1a;color:${color}"><i class="fa-solid ${icon}"></i></div>
+        <div class="tm"><b>${esc(tx.description || tx.type)} ${st}</b><small>${fdate(tx.createdAt)} · Balance after ${naira(tx.balanceAfter)}</small></div>
+        <div class="v" style="color:${color}">${neg ? '−' : '+'}${naira(tx.amount)}</div>${act}
+      </div>`;
+    }).join('') : '<div class="empty"><i class="fa-solid fa-inbox"></i>No transactions yet</div>';
+
+    const nok = a.nextOfKin || {};
+    const lawyer = a.beneficiaryType === 'lawyer';
+
+    $('detailModalBody').innerHTML = `
+    <div class="dgrid">
+      <div class="dcol">
+        <div class="dhead">
+          <div class="ca lg">${esc((a.childFirstName?.[0] || '?') + (a.childLastName?.[0] || ''))}</div>
+          <b style="font-size:17px">${esc(`${a.childFirstName} ${a.childLastName}`)}</b>
+          <span class="mono mut" style="font-size:12px">${esc(a.accountID)}</span>
+          ${statusBadge(a.status)}
+        </div>
+        <div class="sec"><h5><i class="fa-solid fa-child"></i>Child information</h5>
+          <div class="kv">
+            <div><small>Date of birth</small><b>${fdate(a.childDOB)}</b></div>
+            <div><small>Gender</small><b>${esc(a.childGender || '—')}</b></div>
+            <div><small>Lock period</small><b>${esc(a.lockPeriodYears)} years</b></div>
+            <div><small>Maturity date</small><b>${fdate(a.unlockDate)}</b></div>
+            <div><small>Initial deposit</small><b>${naira(a.initialDeposit)}</b></div>
+            <div><small>Current balance</small><b style="color:var(--brand)">${naira(a.account?.balance)}</b></div>
+            <div><small>Interest earned</small><b style="color:var(--brand2)">${naira(a.account?.accumulativeROI)}</b></div>
+            <div><small>Registration</small><b>${payBadge(a.registrationStatus)}</b></div>
+          </div>
+          <div style="margin-top:14px"><div class="srow"><span>Lock progress</span><span>${progress}% complete</span></div><div class="bar"><i style="width:${progress}%"></i></div></div>
+        </div>
+        <div class="sec"><h5><i class="fa-solid fa-user"></i>Parent / guardian</h5>
+          <div class="kv">
+            <div class="f"><small>Name</small><b>${esc(a.parent ? `${a.parent.firstName} ${a.parent.lastName}` : 'N/A')}</b></div>
+            <div class="f"><small>Email</small><b>${esc(a.parent?.email || '—')}</b></div>
+            <div><small>Phone</small><b>${esc(a.parent?.phone || '—')}</b></div>
+            <div><small>Member ID</small><b>${esc(a.parent?.membershipID || '—')}</b></div>
+          </div>
+        </div>
+      </div>
+      <div class="dcol">
+        <div class="sec"><h5><i class="fa-solid fa-clock-rotate-left"></i>Recent transactions (${transactions.length})</h5>
+          <div class="txl">${txHtml}</div>
+        </div>
+        <div class="sec"><h5><i class="fa-solid fa-people-roof"></i>Next of kin / beneficiary</h5>
+          <div style="margin-bottom:12px">${benBadge(a.beneficiaryType)}</div>
+          <div class="kv">
+            <div class="f"><small>Full name</small><b>${esc(nok.fullName || '—')}</b></div>
+            <div><small>Phone</small><b>${esc(nok.phone || '—')}</b></div>
+            <div><small>Relationship</small><b>${esc(nok.relationship || '—')}</b></div>
+            ${lawyer ? `<div><small>Bar number</small><b>${esc(nok.barNumber || '—')}</b></div><div><small>Law firm</small><b>${esc(nok.lawFirm || '—')}</b></div>` : ''}
+            <div class="f"><small>Address</small><b>${esc(nok.address || '—')}</b></div>
+          </div>
+        </div>
+        ${a.adminNote ? `<div class="note warn"><i class="fa-solid fa-note-sticky"></i><span><b>Admin note</b><br>${esc(a.adminNote)}</span></div>` : ''}
+        ${a.declineReason ? `<div class="note bad"><i class="fa-solid fa-circle-xmark"></i><span><b>Decline reason</b><br>${esc(a.declineReason)}</span></div>` : ''}
+        <div class="sec"><h5><i class="fa-solid fa-timeline"></i>Timeline</h5>
+          <div class="srow"><span>Registered</span><span>${fdate(a.createdAt)}</span></div>
+          ${a.approvedAt ? `<div class="srow"><span>Approved</span><span class="up">${fdate(a.approvedAt)}</span></div>` : ''}
+          ${a.declinedAt ? `<div class="srow"><span>Declined</span><span class="dn">${fdate(a.declinedAt)}</span></div>` : ''}
+        </div>
+      </div>
+    </div>`;
+
+    let f = '<button class="btn btn-o" onclick="closeModal(\'detailModal\')">Close</button>';
+    if(a.status === 'locked' && a.registrationStatus === 'paid')
+      f += `<button class="btn btn-r" onclick="openDecline('${esc(a._id)}')"><i class="fa-solid fa-xmark"></i>Decline</button><button class="btn btn-g" onclick="openApprove('${esc(a._id)}')"><i class="fa-solid fa-check"></i>Approve account</button>`;
+    else if(a.status === 'active')
+      f += `<button class="btn btn-r" onclick="openCloseAccount('${esc(a._id)}')"><i class="fa-solid fa-lock"></i>Close account</button>`;
+    $('detailModalFooter').innerHTML = f;
+  }catch(err){
+    $('detailModalBody').innerHTML = '<div class="empty dn"><i class="fa-solid fa-circle-exclamation"></i>Couldn\'t load account details. Check your connection and try again.</div>';
+    $('detailModalFooter').innerHTML = '<button class="btn btn-o" onclick="closeModal(\'detailModal\')">Close</button>';
+  }
+}
+
+/* ───────── Approve ───────── */
+function openApprove(id){
+  currentAccountId = id;
+  const a = allAccounts.find(x => x.id === id); if(!a) return;
+  $('approve_childName').textContent = childName(a);
+  $('approve_accountID').textContent = a.accountID;
+  $('approve_parentName').textContent = parentName(a);
+  $('approve_balance').textContent = naira(a.balance);
+  $('approve_note').value = '';
+  closeModal('detailModal'); openModal('approveModal');
+}
+async function confirmApprove(){
+  const btn = $('approveBtn'); btn.disabled = true;
+  try{
+    const res = await fetch(`/api/admin/kiddies/${currentAccountId}/approve`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ note: $('approve_note').value }) });
+    const data = await res.json();
+    if(res.ok){
+      closeModal('approveModal');
+      const a = allAccounts.find(x => x.id === currentAccountId);
+      if(a){ if(a.status === 'locked'){ S.locked = Math.max(0, S.locked - 1); S.active++; } a.status = 'active'; a.approvedAt = new Date(); }
+      renderStats(); applyFilters();
+      await showNotify({ type:'success', title:'Account approved', message:`${data.childName}'s account (${data.accountID}) is now Active.` });
+    } else { await showNotify({ type:'error', title:'Approval failed', message:data.message || 'Something went wrong. Please try again.' }); }
+  }catch(e){ await showNotify({ type:'error', title:'Approval failed', message:'Network error. Please try again.' }); }
+  btn.disabled = false;
+}
+
+/* ───────── Decline ───────── */
+function openDecline(id){
+  currentAccountId = id;
+  const a = allAccounts.find(x => x.id === id); if(!a) return;
+  $('decline_childName').textContent = childName(a);
+  $('decline_accountID').textContent = a.accountID;
+  $('decline_reason_select').value = ''; $('decline_reason').value = '';
+  closeModal('detailModal'); openModal('declineModal');
+}
+function handleDeclineReasonChange(){
+  const v = $('decline_reason_select').value;
+  if(v && v !== 'other') $('decline_reason').value = v;
+  if(v === 'other') $('decline_reason').value = '';
+}
+async function confirmDecline(){
+  const sel = $('decline_reason_select').value;
+  const reason = (sel === 'other' ? $('decline_reason').value : (sel || $('decline_reason').value)).trim();
+  if(!reason){ await showNotify({ type:'warning', title:'Reason required', message:'Please give a reason for declining this account.' }); return; }
+  const btn = $('declineBtn'); btn.disabled = true;
+  try{
+    const res = await fetch(`/api/admin/kiddies/${currentAccountId}/decline`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ reason }) });
+    const data = await res.json();
+    if(res.ok){
+      closeModal('declineModal');
+      const a = allAccounts.find(x => x.id === currentAccountId);
+      if(a){ a.status = 'locked'; a.declineReason = reason; }
+      applyFilters();
+      await showNotify({ type:'info', title:'Account declined', message:`Account ${data.accountID} was declined and stays locked.` });
+    } else { await showNotify({ type:'error', title:'Decline failed', message:data.message || 'Something went wrong. Please try again.' }); }
+  }catch(e){ await showNotify({ type:'error', title:'Decline failed', message:'Network error. Please try again.' }); }
+  btn.disabled = false;
+}
+
+/* ───────── Transactions ───────── */
+function openTxAction(accountId, txId, action){
+  currentAccountId = accountId; currentTxId = txId;
+  const tx = currentDetail?.transactions?.find(t => String(t._id) === String(txId));
+  const acc = allAccounts.find(x => x.id === accountId);
+  $('tx_amount').textContent  = tx ? naira(tx.amount) : '—';
+  $('tx_account').textContent = acc ? `${childName(acc)} (${acc.accountID})` : '—';
+  $('tx_method').textContent  = tx?.paymentMethod || 'Manual transfer';
+  $('tx_date').textContent    = tx ? fdate(tx.createdAt) : '—';
+  $('tx_reason').value = '';
+  const approve = action === 'approve';
+  $('txActionTitle').textContent = approve ? 'Approve deposit' : 'Decline deposit';
+  $('txActionIc').className = 'ic ' + (approve ? 'c-green' : 'c-red');
+  $('txActionIc').innerHTML = `<i class="fa-solid ${approve ? 'fa-check' : 'fa-xmark'}"></i>`;
+  $('txApproveBtn').style.display = approve ? '' : 'none';
+  $('txDeclineBtn').style.display = approve ? 'none' : '';
+  $('txReasonField').style.display = approve ? 'none' : '';
+  closeModal('detailModal'); openModal('txActionModal');
+}
+async function submitTxApprove(){
+  const btn = $('txApproveBtn'); btn.disabled = true;
+  try{
+    const res = await fetch(`/api/admin/kiddies/${currentAccountId}/approve-transaction`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ transactionId: currentTxId }) });
+    const data = await res.json();
+    if(res.ok){
+      closeModal('txActionModal');
+      const a = allAccounts.find(x => x.id === currentAccountId);
+      if(a && data.amount){ a.balance += data.amount; S.totalBalance += data.amount; a.pendingTransactionCount = Math.max(0, a.pendingTransactionCount - 1); }
+      renderStats(); renderTable();
+      await showNotify({ type:'success', title:'Deposit approved', message:`${data.amount ? naira(data.amount) : 'The deposit'} was credited to the kiddies account.` });
+    } else { await showNotify({ type:'error', title:'Approval failed', message:data.message || 'Something went wrong. Please try again.' }); }
+  }catch(e){ await showNotify({ type:'error', title:'Approval failed', message:'Network error. Please try again.' }); }
+  btn.disabled = false;
+}
+async function submitTxDecline(){
+  const reason = $('tx_reason').value.trim();
+  if(!reason){ await showNotify({ type:'warning', title:'Reason required', message:'Please give a reason for declining this transaction.' }); return; }
+  const btn = $('txDeclineBtn'); btn.disabled = true;
+  try{
+    const res = await fetch(`/api/admin/kiddies/${currentAccountId}/decline-transaction`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ transactionId: currentTxId, reason }) });
+    const data = await res.json();
+    if(res.ok){
+      closeModal('txActionModal');
+      const a = allAccounts.find(x => x.id === currentAccountId);
+      if(a) a.pendingTransactionCount = Math.max(0, a.pendingTransactionCount - 1);
+      renderTable();
+      await showNotify({ type:'info', title:'Deposit declined', message:'The transaction was declined.' });
+    } else { await showNotify({ type:'error', title:'Decline failed', message:data.message || 'Something went wrong. Please try again.' }); }
+  }catch(e){ await showNotify({ type:'error', title:'Decline failed', message:'Network error. Please try again.' }); }
+  btn.disabled = false;
+}
+
+/* ───────── Close account ───────── */
+function openCloseAccount(id){
+  currentAccountId = id;
+  const a = allAccounts.find(x => x.id === id); if(!a) return;
+  $('close_childName').textContent = childName(a);
+  $('close_balance').textContent = naira(a.balance);
+  $('close_reason').value = ''; $('close_confirm_text').value = '';
+  closeModal('detailModal'); openModal('closeAccountModal');
+}
+async function confirmCloseAccount(){
+  const confirmTxt = $('close_confirm_text').value.trim(), reason = $('close_reason').value.trim();
+  if(confirmTxt !== 'CLOSE'){ await showNotify({ type:'warning', title:'Confirmation needed', message:'Type CLOSE in the confirmation field to continue.' }); return; }
+  if(!reason){ await showNotify({ type:'warning', title:'Reason required', message:'Please give a reason for closing this account.' }); return; }
+  const btn = $('closeBtn'); btn.disabled = true;
+  try{
+    const res = await fetch(`/api/admin/kiddies/${currentAccountId}/close`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ reason }) });
+    const data = await res.json();
+    if(res.ok){
+      closeModal('closeAccountModal');
+      const a = allAccounts.find(x => x.id === currentAccountId);
+      if(a){ if(a.status === 'active') S.active = Math.max(0, S.active - 1); a.status = 'closed'; }
+      renderStats(); applyFilters();
+      await showNotify({ type:'info', title:'Account closed', message:'The kiddies account has been permanently closed.' });
+    } else { await showNotify({ type:'error', title:'Close failed', message:data.message || 'Something went wrong. Please try again.' }); }
+  }catch(e){ await showNotify({ type:'error', title:'Close failed', message:'Network error. Please try again.' }); }
+  btn.disabled = false;
+}
+
+/* ───────── Export ───────── */
+function exportData(){
+  const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+  const fd = d => d ? fdate(d) : '';
+  const headers = [
+    'Account ID','Account Status','Registration Payment',
+    'Child First Name','Child Last Name','Child Gender','Child Date of Birth',
+    'Parent Full Name','Parent Email','Parent Phone','Parent Membership ID',
+    'Current Balance (₦)','Accumulated Interest / ROI (₦)','Initial Deposit (₦)',
+    'Lock Period (Years)','Unlock / Maturity Date',
+    'Beneficiary Type','NOK Full Name','NOK Phone','NOK Email','NOK Relationship','NOK Address',
+    'NOK Bar Number (Lawyer only)','NOK Law Firm (Lawyer only)',
+    'Total Transactions','Pending Transactions','Admin Note','Decline Reason','Date Registered','Date Approved'
+  ];
+  const rows = [headers];
+  filteredAccounts.forEach(a => rows.push([
+    a.accountID || '', cap(a.status), a.registrationStatus === 'paid' ? 'Paid' : a.registrationStatus === 'failed' ? 'Failed' : 'Unpaid',
+    a.childFirstName || '', a.childLastName || '', a.childGender || '', fd(a.childDOB),
+    a.parent ? `${a.parent.firstName} ${a.parent.lastName}`.trim() : '', a.parent?.email || '', a.parent?.phone || '', a.parent?.membershipID || '',
+    a.balance ?? 0, a.interest ?? 0, a.initialDeposit ?? 0,
+    a.lockPeriodYears ?? 5, fd(a.unlockDate),
+    cap(a.beneficiaryType) || 'Family', a.nextOfKin?.fullName || '', a.nextOfKin?.phone || '', a.nextOfKin?.email || '',
+    a.nextOfKin?.relationship || '', a.nextOfKin?.address || '', a.nextOfKin?.barNumber || '', a.nextOfKin?.lawFirm || '',
+    a.transactionCount ?? 0, a.pendingTransactionCount ?? 0, a.adminNote || '', a.declineReason || '', fd(a.createdAt), fd(a.approvedAt)
+  ]));
+  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type:'text/csv;charset=utf-8;' });   // BOM keeps ₦ intact in Excel
+  const url = URL.createObjectURL(blob), link = document.createElement('a');
+  link.href = url; link.download = `kiddies-accounts-${new Date().toISOString().split('T')[0]}.csv`;
+  document.body.appendChild(link); link.click(); document.body.removeChild(link); URL.revokeObjectURL(url);
+}
+
+/* ───────── Theme / sidebar ───────── */
+(function(){ try{ const saved = localStorage.getItem('cds-theme'); if(saved) document.documentElement.setAttribute('data-theme', saved); }catch(e){} })();
+function toggleTheme(){
+  const r = document.documentElement;
+  const cur = r.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  r.setAttribute('data-theme', next);
+  try{ localStorage.setItem('cds-theme', next); }catch(e){}
+}
+function toggleSidebar(){
+  const open = $('sidebar').classList.toggle('open');
+  $('sbOverlay').classList.toggle('show', open);
+  document.body.classList.toggle('lock', open);
+}
+function closeSidebar(){
+  $('sidebar').classList.remove('open'); $('sbOverlay').classList.remove('show');
+  if(!document.querySelector('.mdl.show')) document.body.classList.remove('lock');
+}
+document.addEventListener('click', function(e){
+  const sb = $('sidebar');
+  if(window.innerWidth <= 900 && sb.classList.contains('open') && !sb.contains(e.target) && !e.target.closest('.hamburger,[data-sb-toggle]')) closeSidebar();
+});
+window.addEventListener('resize', () => { if(window.innerWidth > 900) closeSidebar(); });
+
+/* Approval-requests sidebar badge */
+(async function(){
+  try{
+    const data = await (await fetch('/admin/pending-approvals-count')).json();
+    const b = $('sbApprovalBadge');
+    if(b && data.count > 0){ b.hidden = false; b.textContent = data.count; }
+  }catch(_){}
+})();
+
+/* ───────── Init ───────── */
+renderStats();
+renderTable();
+
+/* Loader */
+(function(){
+  const c = $('ldParticles');
+  for(let i = 0; i < 20; i++){
+    const p = document.createElement('div');
+    p.className = 'ldp';
+    p.style.cssText =
+      'left:' + (Math.random()*100).toFixed(1) + '%;top:' + (Math.random()*100).toFixed(1) + '%;' +
+      '--tx:' + ((Math.random()-.5)*120).toFixed(0) + 'px;--ty:' + ((Math.random()-.5)*120).toFixed(0) + 'px;' +
+      '--dur:' + (2.5 + Math.random()*3).toFixed(1) + 's;--delay:' + (Math.random()*4).toFixed(1) + 's;';
+    c.appendChild(p);
+  }
+})();
+window.addEventListener('load', function(){
+  const loader = $('loader');
+  setTimeout(function(){
+    loader.style.opacity = '0';
+    setTimeout(function(){ loader.style.display = 'none'; }, 500);
+  }, LOADER_MS);
+});
 </script>
 </body>
 </html>

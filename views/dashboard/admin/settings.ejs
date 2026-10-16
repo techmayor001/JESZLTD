@@ -1,1373 +1,1483 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Settings - Club De Stars Admin</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
-    <style>
-        :root {
-            --primary: #1e3a8a;
-            --primary-dark: #1e40af;
-            --primary-light: #3b82f6;
-            --secondary: #64748b;
-            --success: #10b981;
-            --danger: #ef4444;
-            --warning: #f59e0b;
-            --info: #06b6d4;
-            --sidebar-width: 280px;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Settings | Club De Stars Admin</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f7;--card:#fff;--card2:#f5f7fb;--line:rgba(15,23,42,.08);--text:#0f172a;--text2:#334155;--mut:#64748b;
+  --brand:#2f6bff;--brand2:#6d4aff;--gold:#c8902a;--green:#0e9f6e;--red:#e04545;--amber:#d98a0b;--pink:#db2777;--cyan:#0891b2;
+  --hero:linear-gradient(135deg,#12264f 0%,#1d3a7a 55%,#3a2f9e 100%);--shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);
+  --sb:240px;--r:18px;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#080d1a;--card:#101830;--card2:#17213d;--line:rgba(255,255,255,.07);--text:#eef2ff;--text2:#c5cfe8;--mut:#8593b3;
+  --brand:#5b8dff;--brand2:#8b6bff;--gold:#e8b657;--green:#2dd4a0;--red:#ff6b6b;--amber:#f5b041;--pink:#f472b6;--cyan:#22d3ee;
+  --hero:linear-gradient(135deg,#14285a 0%,#1b3478 55%,#35298f 100%);--shadow:0 8px 28px rgba(0,0,0,.35);}}
+:root[data-theme="dark"]{
+  --bg:#080d1a;--card:#101830;--card2:#17213d;--line:rgba(255,255,255,.07);--text:#eef2ff;--text2:#c5cfe8;--mut:#8593b3;
+  --brand:#5b8dff;--brand2:#8b6bff;--gold:#e8b657;--green:#2dd4a0;--red:#ff6b6b;--amber:#f5b041;--pink:#f472b6;--cyan:#22d3ee;
+  --hero:linear-gradient(135deg,#14285a 0%,#1b3478 55%,#35298f 100%);--shadow:0 8px 28px rgba(0,0,0,.35);}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%;overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
+html,body{width:100%;max-width:100%;position:relative}
+main,.stack,.stack>*{min-width:0}
+@media (pointer:coarse){input,select,textarea{font-size:16px!important}}
+@supports (overflow:clip){html,body{overflow-x:clip}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
+a{text-decoration:none;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+img,svg{max-width:100%}
+p,h1,h2,h3,h4,h5,b,small,span,label{overflow-wrap:break-word}
 
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+/* ═══ LOADER ═══ */
+#loader{position:fixed;inset:0;background:#05101e;z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;overflow:hidden;transition:opacity .5s}
+.ld-particles{position:absolute;inset:0;pointer-events:none}
+.ldp{position:absolute;width:2px;height:2px;border-radius:50%;background:#5cc8ff;opacity:0;animation:ldpDrift var(--dur) ease-in-out var(--delay) infinite}
+@keyframes ldpDrift{0%{transform:translate(0,0) scale(1);opacity:0}20%{opacity:.5}100%{transform:translate(var(--tx),var(--ty)) scale(0);opacity:0}}
+.ld-glow{position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(92,200,255,.06) 0%,transparent 70%);animation:ldGlowP 3s ease-in-out infinite;pointer-events:none}
+@keyframes ldGlowP{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.12);opacity:1}}
+.ld-center{display:flex;flex-direction:column;align-items:center;gap:16px;position:relative;z-index:2}
+.ld-ring-wrap{width:58px;height:58px;position:relative;opacity:0;animation:ldRingIn .55s cubic-bezier(.16,1,.3,1) .15s forwards}
+@keyframes ldRingIn{from{opacity:0;transform:scale(.45) rotate(-120deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+.ld-ring-svg{width:100%;height:100%}
+.ld-ring-bg{fill:none;stroke:#0c2236;stroke-width:3}
+.ld-ring-arc{fill:none;stroke:#5cc8ff;stroke-width:3;stroke-linecap:round;stroke-dasharray:127;stroke-dashoffset:127;animation:ldArcDraw .9s cubic-bezier(.4,0,.2,1) .65s forwards}
+@keyframes ldArcDraw{to{stroke-dashoffset:32}}
+.ld-ring-dot{fill:#5cc8ff;r:0;opacity:0;animation:ldDotPop .3s cubic-bezier(.34,1.56,.64,1) 1.5s forwards}
+@keyframes ldDotPop{to{r:3.5;opacity:1}}
+.ld-ring-orbit{fill:none;stroke:#0d2d45;stroke-width:1;stroke-dasharray:4 6;animation:ldOrbit 12s linear infinite;transform-origin:29px 29px}
+@keyframes ldOrbit{to{transform:rotate(360deg)}}
+.ld-ring-letter{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#5cc8ff;opacity:0;animation:ldLetterPop .35s cubic-bezier(.34,1.56,.64,1) 1.2s forwards}
+@keyframes ldLetterPop{from{opacity:0;transform:scale(1.6)}to{opacity:1;transform:scale(1)}}
+.ld-brand{display:flex;align-items:baseline;overflow:hidden;height:40px}
+.ld-word{display:flex}
+.ldl{font-size:28px;font-weight:700;letter-spacing:-.5px;display:inline-block;opacity:0;transform:translateY(36px);animation:ldlRise .45s cubic-bezier(.16,1,.3,1) var(--ld) forwards}
+.ldl.w{color:#fff}.ldl.a{color:#5cc8ff}
+@keyframes ldlRise{to{opacity:1;transform:translateY(0)}}
+.ld-word-gap{width:3px}
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-            background: linear-gradient(135deg, #f8fafc 0%, #e0e7ff 100%);
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
+/* ═══ SIDEBAR ═══ */
+.sb{position:fixed;inset:0 auto 0 0;width:var(--sb);background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:20px 14px 14px;z-index:30;padding-top:calc(20px + env(safe-area-inset-top,0px))}
+.brand{display:flex;gap:11px;align-items:center;padding:0 8px 14px}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--gold),#f5d58a);display:grid;place-items:center;color:#2a1c00;font-size:16px;overflow:hidden;flex:none}
+.logo img{width:100%;height:100%;object-fit:cover}
+.brand b{display:block;font-size:14px;font-weight:700}.brand small{font-size:10px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase}
+.who{display:flex;gap:10px;align-items:center;background:var(--card2);border:1px solid var(--line);padding:10px;border-radius:14px;margin-bottom:6px}
+.av{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.who>div:last-child{min-width:0}
+.who b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{font-size:10px;font-weight:700;color:var(--red);letter-spacing:.06em;text-transform:uppercase}
+.nav{flex:1;overflow-y:auto;scrollbar-width:thin}
+.nav h6{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);padding:14px 10px 6px;font-weight:600}
+.nav a{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:11px;color:var(--mut);font-weight:500;font-size:13px;margin-bottom:2px}
+.nav a i{width:16px;text-align:center}
+.nav a:hover{background:var(--card2);color:var(--text)}
+.nav a.on{background:linear-gradient(90deg,rgba(47,107,255,.14),rgba(47,107,255,.03));color:var(--brand);font-weight:600}
+.pill{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;border-radius:20px;padding:1px 7px}
+.pill[hidden]{display:none}
+.sb-foot{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+.sb-powered{font-size:10.5px;color:var(--mut);padding:6px 12px 0}
+.sb-powered strong{color:var(--brand)}
 
-        /* ══════════ NEW SIDEBAR STYLES ══════════ */
-        .sidebar {
-            position: fixed; left: 0; top: 0; bottom: 0;
-            width: var(--sidebar-width);
-            background: linear-gradient(180deg, #0f2357 0%, #1e3a8a 40%, #1e40af 100%);
-            z-index: 1040; overflow-y: auto; transition: transform .3s ease;
-            box-shadow: 4px 0 24px rgba(30,58,138,.25);
-            scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.15) transparent;
-        }
-        .sidebar::-webkit-scrollbar { width: 4px; }
-        .sidebar::-webkit-scrollbar-track { background: transparent; }
-        .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 4px; }
-        .sidebar-header {
-            padding: 1.4rem 1.25rem 1.1rem;
-            border-bottom: 1px solid rgba(255,255,255,.08);
-            background: rgba(0,0,0,.18);
-            position: sticky; top: 0; z-index: 2;
-        }
-        .logo-row { display: flex; align-items: center; gap: 11px; margin-bottom: 10px; }
-        .logo-box { width: 42px; height: 42px; background: white; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--primary); font-size: 1.3rem; box-shadow: 0 4px 12px rgba(0,0,0,.25); flex-shrink: 0; }
-        .sidebar-brand { font-size: .95rem; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: .05em; line-height: 1.2; }
-        .sidebar-brand small { font-size: .65rem; font-weight: 500; opacity: .55; display: block; letter-spacing: .08em; }
-        .role-pill { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; background: rgba(239,68,68,.2); border-radius: 20px; border: 1px solid rgba(239,68,68,.3); font-weight: 700; font-size: .7rem; color: #fca5a5; }
-        .nav-group { padding: .5rem 0; border-bottom: 1px solid rgba(255,255,255,.06); }
-        .nav-group:last-child { border-bottom: none; }
-        .nav-category { display: flex; align-items: center; gap: 7px; padding: .55rem 1.25rem .3rem; font-size: .62rem; font-weight: 800; color: rgba(255,255,255,.38); text-transform: uppercase; letter-spacing: .1em; user-select: none; }
-        .nav-category::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,.08); margin-left: 4px; }
-        .sidebar-nav a { display: flex; align-items: center; gap: 11px; padding: .62rem 1.25rem; color: rgba(255,255,255,.72); text-decoration: none; font-weight: 500; font-size: .84rem; border-left: 3px solid transparent; transition: all .18s; }
-        .sidebar-nav a:hover { background: rgba(255,255,255,.09); color: white; border-left-color: rgba(255,255,255,.4); }
-        .sidebar-nav a.active { background: rgba(255,255,255,.15); color: white; border-left-color: white; }
-        .sidebar-nav a i { width: 18px; font-size: .9rem; flex-shrink: 0; opacity: .8; text-align: center; }
-        .sidebar-nav a.active i { opacity: 1; }
-        .nav-badge { margin-left: auto; font-size: .63rem; font-weight: 800; padding: 2px 7px; border-radius: 10px; background: rgba(239,68,68,.9); color: white; flex-shrink: 0; line-height: 1.4; }
-        .nav-back { display: flex; align-items: center; gap: 10px; padding: .7rem 1.25rem .9rem; font-size: .8rem; font-weight: 600; color: rgba(255,255,255,.42); text-decoration: none; transition: color .18s; border-top: 1px solid rgba(255,255,255,.07); margin-top: .25rem; }
-        .nav-back:hover { color: rgba(255,255,255,.7); }
-        .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 1035; }
-        .sidebar-overlay.active { display: block; }
-        /* ══════════ END NEW SIDEBAR STYLES ══════════ */
+/* ═══ TOP BAR ═══ */
+.top{position:sticky;top:0;z-index:20;margin-left:var(--sb);display:flex;align-items:center;gap:12px;padding:14px 28px;padding-top:calc(14px + env(safe-area-inset-top,0px));background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top h1{font-size:18px;font-weight:700;letter-spacing:-.3px}.top p{font-size:12px;color:var(--mut)}
+.grow{flex:1;min-width:0}
+.top h1,.top p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:30px;font-size:12px;font-weight:600;background:rgba(14,159,110,.12);color:var(--green)}
+.ib{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--mut);position:relative;flex:none}
+.ib:hover{color:var(--text)}
+.menu-btn{display:none}
+.scrim{display:none}
 
-        .top-navbar { position: fixed; top: 0; left: var(--sidebar-width); right: 0; height: 70px; background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); box-shadow: 0 4px 15px rgba(30,58,138,0.08); z-index: 1030; display: flex; align-items: center; padding: 0 2rem; transition: all 0.3s; border-bottom: 1px solid rgba(30,58,138,0.1); }
+/* ═══ MAIN ═══ */
+main{margin-left:var(--sb);padding:24px 28px 40px;max-width:1400px}
+.stack{display:flex;flex-direction:column;gap:24px;max-width:1100px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:24px;box-shadow:var(--shadow)}
+.powered-by{text-align:center;font-size:11.5px;color:var(--mut);padding:28px 0 4px}
+.powered-by strong{color:var(--brand);letter-spacing:.04em}
 
-        .main-content { margin-left: var(--sidebar-width); margin-top: 70px; padding: 2rem; transition: all 0.3s; min-height: calc(100vh - 70px); }
-        .settings-container { max-width: 1600px; margin: 0 auto; }
+/* colour chips */
+.c-amber{background:rgba(217,138,11,.14);color:var(--amber)}.c-red{background:rgba(224,69,69,.13);color:var(--red)}
+.c-blue{background:rgba(47,107,255,.14);color:var(--brand)}.c-pink{background:rgba(219,39,119,.13);color:var(--pink)}
+.c-purple{background:rgba(109,74,255,.14);color:var(--brand2)}.c-green{background:rgba(14,159,110,.14);color:var(--green)}
+.c-cyan{background:rgba(8,145,178,.14);color:var(--cyan)}
 
-        .page-header { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); color: white; padding: 2.5rem; border-radius: 20px; margin-bottom: 2.5rem; box-shadow: 0 15px 40px rgba(30,58,138,0.25); }
-        .page-header h2 { font-size: 2rem; font-weight: 700; margin-bottom: 0.5rem; }
-        .page-header p { font-size: 1rem; opacity: 0.95; margin: 0; }
+/* hero */
+.hero{background:var(--hero);color:#fff;border-radius:24px;padding:26px;position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(30,50,130,.35)}
+.hero:before{content:"";position:absolute;right:-70px;top:-70px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 70%)}
+.hero:after{content:"";position:absolute;left:-40px;bottom:-90px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(232,182,87,.18),transparent 70%)}
+.hero>*{position:relative;z-index:1}
+.hl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;display:flex;align-items:center;gap:8px}
+.h-title{font-size:clamp(24px,6vw,32px);font-weight:800;letter-spacing:-.8px;margin:8px 0 6px;line-height:1.15}
+.h-sub{font-size:13px;opacity:.78;max-width:56ch;line-height:1.55}
+.hs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.hs>div{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px;min-width:0}
+.hs small{display:block;font-size:11px;opacity:.7;margin-bottom:3px}
+.hs b{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:#6ff0c4;box-shadow:0 0 0 3px rgba(111,240,196,.2)}
+.dot.off{background:#ff9b9b;box-shadow:0 0 0 3px rgba(255,155,155,.2)}
 
-        .settings-section { margin-bottom: 2.5rem; }
-        .section-title { color: var(--primary); font-size: 1.5rem; font-weight: 700; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 12px; }
-        .section-title .icon-badge { width: 50px; height: 50px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; color: white; }
-        .settings-card { background: white; border-radius: 20px; padding: 2rem; box-shadow: 0 8px 25px rgba(30,58,138,0.08); border: 1px solid rgba(30,58,138,0.05); transition: all 0.3s; margin-bottom: 1.5rem; }
-        .settings-card:hover { box-shadow: 0 12px 35px rgba(30,58,138,0.12); transform: translateY(-2px); }
-        .card-header-custom { border-bottom: 2px solid rgba(30,58,138,0.08); padding-bottom: 1.25rem; margin-bottom: 2rem; }
-        .card-header-custom h5 { color: var(--primary); font-weight: 700; font-size: 1.25rem; margin: 0 0 0.5rem 0; display: flex; align-items: center; gap: 10px; }
-        .card-header-custom p { color: var(--secondary); font-size: 0.95rem; margin: 0; }
-        .icon-box { width: 45px; height: 45px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0; }
+/* card header */
+.chd{display:flex;gap:14px;align-items:flex-start;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.chd .ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:16px;flex:none}
+.chd>div:last-child{min-width:0}
+.chd h2{font-size:16px;font-weight:700;letter-spacing:-.2px;line-height:1.3}
+.chd p{font-size:12.5px;color:var(--mut);margin-top:4px;line-height:1.55}
 
-        .form-group { margin-bottom: 1.75rem; }
-        .form-label { font-weight: 600; color: var(--primary); margin-bottom: 0.75rem; font-size: 0.95rem; display: flex; align-items: center; gap: 8px; }
-        .form-label i { color: var(--primary-light); font-size: 0.9rem; }
-        .form-control, .form-select { border: 2px solid rgba(30,58,138,0.12); border-radius: 12px; padding: 0.875rem 1.25rem; transition: all 0.3s; font-size: 0.95rem; font-weight: 500; }
-        .form-control:focus, .form-select:focus { border-color: var(--primary); box-shadow: 0 0 0 0.25rem rgba(30,58,138,0.1); }
-        .input-group-text { background: linear-gradient(135deg,rgba(30,58,138,0.08) 0%,rgba(59,130,246,0.08) 100%); border: 2px solid rgba(30,58,138,0.12); border-right: none; color: var(--primary); font-weight: 700; border-radius: 12px 0 0 12px; padding: 0.875rem 1rem; }
-        .input-group .form-control { border-left: none; border-radius: 0 12px 12px 0; }
+/* status banner */
+.state{display:flex;align-items:center;justify-content:space-between;gap:14px 20px;flex-wrap:wrap;border:1px solid;border-radius:16px;padding:18px 20px;margin-bottom:22px}
+.state.online{background:rgba(14,159,110,.08);border-color:rgba(14,159,110,.28)}
+.state.offline{background:rgba(224,69,69,.08);border-color:rgba(224,69,69,.28)}
+.state>div:first-child{flex:1 1 220px;min-width:0}
+.state .ttl{font-size:15px;font-weight:600;line-height:1.35}
+.state .ttl strong{font-weight:800}
+.state.online .ttl{color:var(--green)}.state.offline .ttl{color:var(--red)}
+.state .meta{font-size:12px;color:var(--mut);margin-top:5px;line-height:1.5}
+.spill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:30px;font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.state.online .spill{background:rgba(14,159,110,.15);color:var(--green)}
+.state.offline .spill{background:rgba(224,69,69,.14);color:var(--red)}
+.pulse{width:8px;height:8px;border-radius:50%;background:currentColor;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(1.4)}}
 
-        .btn-primary { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); border: none; padding: 0.875rem 2.5rem; border-radius: 12px; font-weight: 600; font-size: 1rem; transition: all 0.3s; box-shadow: 0 4px 15px rgba(30,58,138,0.2); }
-        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(30,58,138,0.35); }
-        .btn-secondary { background: var(--secondary); border: none; padding: 0.875rem 2rem; border-radius: 12px; font-weight: 600; font-size: 1rem; transition: all 0.3s; }
-        .btn-secondary:hover { background: #475569; transform: translateY(-2px); }
-        .btn-danger-custom { background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%); border: none; padding: 0.875rem 2rem; border-radius: 12px; font-weight: 600; font-size: 1rem; color: white; transition: all 0.3s; box-shadow: 0 4px 15px rgba(220,38,38,0.25); cursor: pointer; }
-        .btn-danger-custom:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(220,38,38,0.4); }
-        .btn-success-custom { background: linear-gradient(135deg, #059669 0%, #10b981 100%); border: none; padding: 0.875rem 2rem; border-radius: 12px; font-weight: 600; font-size: 1rem; color: white; transition: all 0.3s; box-shadow: 0 4px 15px rgba(5,150,105,0.25); cursor: pointer; }
-        .btn-success-custom:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(5,150,105,0.4); }
+/* switch */
+.sw{position:relative;display:inline-block;width:54px;height:30px;flex:none}
+.sw input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:2;margin:0}
+.sw .tr{position:absolute;inset:0;border-radius:30px;background:var(--card2);border:1px solid var(--line);transition:.25s}
+.sw .tr:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--mut);transition:.25s}
+.sw input:checked+.tr{background:var(--green);border-color:transparent}
+.sw input:checked+.tr:after{transform:translateX(24px);background:#fff}
+.sw input:focus-visible+.tr{outline:2px solid var(--brand);outline-offset:2px}
+.sw input:disabled{cursor:not-allowed}
 
-        .current-value { background: linear-gradient(135deg,rgba(16,185,129,0.08) 0%,rgba(5,150,105,0.08) 100%); border: 2px solid rgba(16,185,129,0.2); border-radius: 14px; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; }
-        .current-value-label { font-size: 0.85rem; color: var(--secondary); margin-bottom: 0.5rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
-        .current-value-amount { font-size: 1.75rem; font-weight: 700; color: var(--success); display: flex; align-items: center; gap: 8px; }
-        .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 2rem; }
-        .divider { height: 2px; background: linear-gradient(90deg,transparent,rgba(30,58,138,0.15),transparent); margin: 2rem 0; }
-        .help-text { font-size: 0.85rem; color: var(--secondary); margin-top: 0.75rem; display: flex; align-items: start; gap: 8px; line-height: 1.5; }
-        .help-text i { margin-top: 2px; flex-shrink: 0; }
-        .alert-info-custom { background: linear-gradient(135deg,#dbeafe 0%,#bfdbfe 100%); border: 2px solid #3b82f6; border-radius: 14px; padding: 1.25rem 1.5rem; color: #1e40af; margin-bottom: 2rem; display: flex; align-items: start; gap: 12px; }
-        .alert-info-custom i { font-size: 1.25rem; margin-top: 2px; }
+/* forms */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:20px}
+.field{min-width:0}
+.field>label,.lbl{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--text2);margin-bottom:8px;line-height:1.35}
+.field>label i,.lbl i{color:var(--brand);font-size:12px;width:14px;text-align:center;flex:none}
+.inp,.ig{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;transition:border-color .2s,box-shadow .2s}
+.inp{padding:12px 14px;font-size:14px;font-weight:600;min-width:0;outline:none;color-scheme:light dark}
+.inp::placeholder,.ig input::placeholder{color:var(--mut);font-weight:500}
+.inp:focus,.ig:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 18%,transparent)}
+.inp[readonly]{opacity:.85;cursor:not-allowed}
+textarea.inp{resize:vertical;min-height:92px;line-height:1.55;font-weight:500}
+select.inp{cursor:pointer;appearance:auto}
+.inp.account-name-verified{border-color:var(--green)}
+.inp.account-name-error{border-color:var(--red)}
+.inp[type=file]{padding:9px 12px;font-weight:500;font-size:13px}
+.inp[type=file]::file-selector-button{margin-right:12px;padding:7px 12px;border:0;border-radius:9px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;font-weight:600;cursor:pointer}
+.ig{display:flex;align-items:stretch;overflow:hidden}
+.ig input{flex:1;min-width:0;width:100%;border:0;background:transparent;padding:12px 14px;font-size:14px;font-weight:600;outline:none}
+.ig .ad{display:flex;align-items:center;justify-content:center;padding:0 14px;font-size:12.5px;font-weight:700;color:var(--mut);background:color-mix(in srgb,var(--brand) 6%,transparent);white-space:nowrap;flex:none}
+.ig .ad.pre{border-right:1px solid var(--line)}
+.ig .ad.suf{border-left:1px solid var(--line)}
+.hint{display:flex;gap:8px;font-size:11.5px;color:var(--mut);margin-top:8px;line-height:1.55}
+.hint i{margin-top:3px;flex:none}
+.hint.block{margin:18px 0 0}
+.cur{background:rgba(14,159,110,.08);border:1px solid rgba(14,159,110,.25);border-radius:14px;padding:14px 16px;margin-bottom:16px}
+.cur small{display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+.cur b{display:block;font-size:clamp(20px,5vw,24px);font-weight:800;letter-spacing:-.5px;color:var(--green);margin-top:3px;overflow-wrap:anywhere}
+.note{display:flex;gap:12px;align-items:flex-start;background:rgba(47,107,255,.09);border:1px solid rgba(47,107,255,.25);border-radius:14px;padding:14px 16px;margin-bottom:22px;font-size:12.5px;line-height:1.6;color:var(--text2)}
+.note>i{color:var(--brand);margin-top:3px;flex:none}
+.note>div{min-width:0}
+.note strong{color:var(--text)}
+.sep{height:1px;background:var(--line);margin:22px 0}
 
-        .maintenance-status-card { border-radius: 18px; padding: 2rem; margin-bottom: 1.5rem; transition: all 0.4s; border: 2px solid; }
-        .maintenance-status-card.offline { background: linear-gradient(135deg,#fef2f2 0%,#fee2e2 100%); border-color: rgba(239,68,68,0.3); }
-        .maintenance-status-card.online { background: linear-gradient(135deg,#f0fdf4 0%,#dcfce7 100%); border-color: rgba(16,185,129,0.3); }
-        .status-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 50px; font-weight: 700; font-size: 0.85rem; letter-spacing: 0.5px; text-transform: uppercase; }
-        .status-pill.active-pill { background: rgba(239,68,68,0.15); color: #dc2626; border: 1px solid rgba(239,68,68,0.3); }
-        .status-pill.inactive-pill { background: rgba(16,185,129,0.15); color: #059669; border: 1px solid rgba(16,185,129,0.3); }
-        .status-pulse { width: 10px; height: 10px; border-radius: 50%; animation: pulse 1.5s infinite; }
-        .status-pulse.red { background: #ef4444; }
-        .status-pulse.green { background: #10b981; }
-        @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.4)} }
-        .maintenance-icon { font-size: 3.5rem; margin-bottom: 1rem; }
-        .maintenance-title { font-size: 1.4rem; font-weight: 700; margin-bottom: 0.4rem; }
-        .maintenance-meta { font-size: 0.9rem; color: var(--secondary); }
+/* account display */
+.acc{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:6px 18px;margin-bottom:22px}
+.acc-row{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.acc-row:last-child{border:0}
+.acc-row .l{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.07em;display:flex;align-items:center;gap:8px}
+.acc-row .v{font-size:14px;font-weight:700;text-align:right;overflow-wrap:anywhere;min-width:0}
+.sig{display:flex;align-items:center;flex-wrap:wrap;gap:16px;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:22px}
+.sig img{max-height:80px;max-width:min(220px,100%);background:#fff;border-radius:10px;padding:8px;border:1px solid var(--line)}
+.sig div{font-size:12.5px;color:var(--mut);line-height:1.65;min-width:0}
+.sig strong{color:var(--text)}
 
-        .account-display { background: linear-gradient(135deg,rgba(30,58,138,0.04) 0%,rgba(59,130,246,0.06) 100%); border: 2px solid rgba(30,58,138,0.1); border-radius: 14px; padding: 1.5rem; margin-bottom: 1.5rem; }
-        .account-row { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0; border-bottom: 1px solid rgba(30,58,138,0.06); }
-        .account-row:last-child { border-bottom: none; }
-        .account-row .label { font-size: 0.85rem; color: var(--secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
-        .account-row .value { font-size: 1rem; font-weight: 700; color: var(--primary); }
+/* verify badge */
+.vb{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;margin-top:8px;max-width:100%;line-height:1.4}
+.vb.v-success{background:rgba(14,159,110,.13);color:var(--green)}
+.vb.v-error{background:rgba(224,69,69,.12);color:var(--red)}
+.vb.v-loading{background:rgba(47,107,255,.12);color:var(--brand)}
 
-        .verify-spinner-wrap { display: flex; align-items: center; justify-content: center; min-width: 38px; }
-        .account-name-verified { border-color: #10b981 !important; background: rgba(16,185,129,0.04) !important; }
-        .account-name-error { border-color: #ef4444 !important; background: rgba(239,68,68,0.04) !important; }
-        .verify-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 20px; font-size: 0.82rem; font-weight: 600; margin-top: 6px; }
-        .verify-badge.v-success { background: rgba(16,185,129,0.12); color: #059669; border: 1px solid rgba(16,185,129,0.25); }
-        .verify-badge.v-error   { background: rgba(239,68,68,0.10); color: #dc2626; border: 1px solid rgba(239,68,68,0.2); }
-        .verify-badge.v-loading { background: rgba(59,130,246,0.10); color: #1d4ed8; border: 1px solid rgba(59,130,246,0.2); }
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 20px;border-radius:12px;font-weight:600;font-size:13.5px;transition:.2s;line-height:1.25;text-align:center}
+.btn:hover{opacity:.9}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.btn-p{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;box-shadow:0 6px 18px rgba(47,107,255,.25)}
+.btn-o{background:var(--card2);border:1px solid var(--line);color:var(--text)}
+.btn-d{background:linear-gradient(135deg,#991b1b,#e04545);color:#fff;box-shadow:0 6px 18px rgba(224,69,69,.25)}
+.btn-ok{background:linear-gradient(135deg,#059669,#10b981);color:#fff;box-shadow:0 6px 18px rgba(14,159,110,.25)}
+.btn-w{background:linear-gradient(135deg,#d97706,#f59e0b);color:#fff}
+.btns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
 
-        .danger-zone-card { background: linear-gradient(135deg, #fff5f5 0%, #fef2f2 100%); border: 2px solid rgba(220,38,38,0.3); border-radius: 20px; padding: 2rem; box-shadow: 0 8px 25px rgba(220,38,38,0.08); }
-        .danger-zone-card:hover { box-shadow: 0 12px 35px rgba(220,38,38,0.15); transform: translateY(-2px); }
-        .danger-zone-header { display: flex; align-items: center; gap: 14px; margin-bottom: 1.5rem; padding-bottom: 1.25rem; border-bottom: 2px solid rgba(220,38,38,0.12); }
-        .danger-zone-header h5 { color: #dc2626; font-weight: 700; font-size: 1.2rem; margin: 0; }
-        .danger-zone-header p { color: #64748b; font-size: 0.9rem; margin: 4px 0 0; }
-        .danger-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 800; background: rgba(220,38,38,0.12); color: #dc2626; border: 1px solid rgba(220,38,38,0.25); letter-spacing: 0.04em; text-transform: uppercase; margin-left: 10px; }
-        .danger-action-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; padding: 1.5rem; background: rgba(255,255,255,0.7); border: 1.5px solid rgba(220,38,38,0.15); border-radius: 14px; }
-        .danger-action-info h6 { font-weight: 700; color: #991b1b; margin-bottom: 4px; font-size: 1rem; }
-        .danger-action-info p { color: #64748b; font-size: 0.88rem; margin: 0; line-height: 1.5; }
-        .btn-clear-db { background: linear-gradient(135deg, #7f1d1d 0%, #dc2626 100%); border: none; padding: 0.8rem 2rem; border-radius: 12px; font-weight: 700; font-size: 0.95rem; color: white; transition: all 0.3s; box-shadow: 0 4px 15px rgba(127,29,29,0.3); cursor: pointer; white-space: nowrap; }
-        .btn-clear-db:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(127,29,29,0.45); }
+/* danger zone */
+.card.danger{border-color:rgba(224,69,69,.35);background:linear-gradient(180deg,rgba(224,69,69,.06),var(--card))}
+.danger-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px 24px;padding:18px;background:var(--card);border:1px solid rgba(224,69,69,.22);border-radius:14px}
+.danger-row>div{flex:1 1 260px;min-width:0}
+.danger-row h4{font-size:14px;font-weight:700;color:var(--red);margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.danger-row p{font-size:12.5px;color:var(--mut);line-height:1.6}
+.irrev{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:20px;font-size:10.5px;font-weight:800;background:rgba(224,69,69,.14);color:var(--red);letter-spacing:.05em;text-transform:uppercase;margin-top:8px}
 
-        .admin-code-input { letter-spacing: 4px; font-size: 1.2rem; font-weight: 700; text-align: center; font-family: monospace; border: 2px solid rgba(220,38,38,0.25) !important; border-radius: 12px; }
-        .admin-code-input:focus { border-color: #dc2626 !important; box-shadow: 0 0 0 0.25rem rgba(220,38,38,0.15) !important; }
+/* modals */
+.mdl{position:fixed;inset:0;z-index:500;display:none;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:rgba(5,10,25,.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);overscroll-behavior:contain}
+.mdl.show{display:flex;animation:fadeIn .2s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.mdl-box{width:100%;max-width:460px;max-height:100%;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 30px 70px rgba(0,0,0,.4);animation:popIn .25s cubic-bezier(.16,1,.3,1)}
+.mdl-box.sm{max-width:380px}
+.mdl-box.danger{border-color:rgba(224,69,69,.45)}
+@keyframes popIn{from{transform:translateY(14px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+.mdl-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;background:linear-gradient(135deg,#7f1d1d,#e04545);color:#fff;border-radius:22px 22px 0 0}
+.mdl-head h3{font-size:14.5px;font-weight:700;display:flex;align-items:center;gap:10px;line-height:1.35;min-width:0}
+.mdl-head h3.t-red{color:#fff}
+.mdl-x{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.16);flex:none}
+.mdl-body{padding:26px 22px 8px;text-align:center}
+.mdl-foot{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:18px 22px 22px}
+.mdl-foot .btn{flex:1 1 130px}
+.cic{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;font-size:26px;margin:0 auto 16px}
+.cic.warn{background:rgba(217,138,11,.14);color:var(--amber)}
+.cic.dng{background:rgba(224,69,69,.13);color:var(--red)}
+.cic.ok{background:rgba(14,159,110,.14);color:var(--green)}
+.cti{font-size:18px;font-weight:700;letter-spacing:-.3px;margin-bottom:8px;line-height:1.3}
+.ctx{font-size:13.5px;color:var(--mut);line-height:1.65}
+.ctx strong{color:var(--text)}
+.mdl-body .note{text-align:left;margin:16px 0 0}
+.erase{background:rgba(224,69,69,.07);border:1px solid rgba(224,69,69,.22);border-radius:14px;padding:14px 16px;margin:16px 0 12px;text-align:left}
+.erase h5{font-size:11px;font-weight:800;color:var(--red);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px}
+.erase-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;font-size:12.5px;color:var(--text2)}
+.erase-grid span{display:flex;gap:7px;align-items:flex-start;line-height:1.4}
+.erase-grid i{color:var(--red);font-size:11px;margin-top:3px;flex:none}
+.warnbox{background:rgba(217,138,11,.1);border:1px solid rgba(217,138,11,.3);border-radius:12px;padding:12px 14px;font-size:12.5px;color:var(--amber);text-align:left;line-height:1.55;display:flex;gap:10px}
+.warnbox i{margin-top:3px;flex:none}
+.code-in{letter-spacing:4px;font-size:18px!important;font-weight:700;text-align:center;font-family:'JetBrains Mono',monospace;border-color:rgba(224,69,69,.35)}
+.code-in:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(224,69,69,.18)}
+.code-err{display:none;margin-top:10px;color:var(--red);font-size:12.5px;font-weight:600;line-height:1.45}
 
-        .toast-container-custom { position: fixed; top: 85px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; min-width: 300px; }
-        .toast-item { pointer-events: all; display: flex; align-items: center; gap: 12px; padding: 1.1rem 1.4rem; border-radius: 14px; color: white; font-weight: 600; font-size: 0.93rem; box-shadow: 0 10px 35px rgba(0,0,0,0.18); transform: translateX(380px); opacity: 0; transition: transform 0.38s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s ease; }
-        .toast-item.show { transform: translateX(0); opacity: 1; }
-        .toast-item.toast-success { background: linear-gradient(135deg,#10b981 0%,#059669 100%); }
-        .toast-item.toast-error   { background: linear-gradient(135deg,#ef4444 0%,#dc2626 100%); }
-        .toast-item.toast-warning { background: linear-gradient(135deg,#f59e0b 0%,#d97706 100%); }
-        .toast-item .t-close { margin-left: auto; cursor: pointer; opacity: 0.75; }
-        .toast-item .t-close:hover { opacity: 1; }
+/* toasts */
+.toasts{position:fixed;top:calc(76px + env(safe-area-inset-top,0px));right:20px;z-index:9000;display:flex;flex-direction:column;gap:10px;pointer-events:none;width:min(380px,calc(100vw - 32px))}
+.toast{pointer-events:all;display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:14px;color:#fff;font-weight:600;font-size:13px;line-height:1.45;box-shadow:0 12px 36px rgba(0,0,0,.25);transform:translateX(30px);opacity:0;transition:transform .3s,opacity .3s}
+.toast.show{transform:none;opacity:1}
+.toast i.ti{margin-top:2px;flex:none}
+.toast span{flex:1;min-width:0}
+.toast .x{cursor:pointer;opacity:.75;margin-top:2px;flex:none}
+.toast.success{background:linear-gradient(135deg,#10b981,#059669)}
+.toast.error{background:linear-gradient(135deg,#ef4444,#dc2626)}
+.toast.warning{background:linear-gradient(135deg,#f59e0b,#d97706)}
 
-        .modal-content { border: none; border-radius: 20px; box-shadow: 0 25px 60px rgba(0,0,0,0.15); }
-        .modal-header { border-radius: 20px 20px 0 0; border-bottom: 2px solid rgba(30,58,138,0.07); padding: 1.5rem 1.75rem; }
-        .modal-footer { border-top: 2px solid rgba(30,58,138,0.06); border-radius: 0 0 20px 20px; padding: 1.25rem 1.75rem; }
-        .confirm-icon-circle { width: 72px; height: 72px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem; margin: 0 auto 1.25rem; }
-        .confirm-icon-circle.ci-danger  { background: linear-gradient(135deg,#fef2f2,#fee2e2); color: #dc2626; }
-        .confirm-icon-circle.ci-success { background: linear-gradient(135deg,#f0fdf4,#dcfce7); color: #059669; }
-        .confirm-icon-circle.ci-warning { background: linear-gradient(135deg,#fffbeb,#fef3c7); color: #d97706; }
-        .confirm-title { font-size: 1.3rem; font-weight: 700; color: var(--primary); text-align: center; margin-bottom: 0.5rem; }
-        .confirm-body-text { color: var(--secondary); text-align: center; font-size: 0.96rem; line-height: 1.65; }
+/* bottom nav */
+.tabs{display:none}
 
-        .action-buttons { display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap; margin-top: 2rem; }
-        .powered-by { position: fixed; bottom: 20px; right: 20px; background: white; padding: 12px 20px; border-radius: 30px; box-shadow: 0 4px 20px rgba(30,58,138,0.15); font-size: 0.85rem; font-weight: 600; color: var(--primary); z-index: 1000; }
-
-        @media (max-width: 992px) {
-            .sidebar { transform: translateX(-100%); }
-            .sidebar.active { transform: translateX(0); }
-            .top-navbar { left: 0; padding: 0 1.5rem; }
-            .main-content { margin-left: 0; padding: 1.5rem; }
-            .settings-grid { grid-template-columns: 1fr; gap: 1.5rem; }
-        }
-        @media (max-width: 768px) {
-            .main-content { padding: 1.25rem; }
-            .page-header { padding: 1.75rem; }
-            .page-header h2 { font-size: 1.5rem; }
-            .settings-card { padding: 1.5rem; }
-            .btn-primary, .btn-secondary, .btn-danger-custom, .btn-success-custom { width: 100%; }
-            .action-buttons { flex-direction: column-reverse; }
-            .toast-container-custom { right: 12px; left: 12px; min-width: auto; }
-            .danger-action-row { flex-direction: column; align-items: flex-start; }
-            .btn-clear-db { width: 100%; }
-        }
-        @media (max-width: 576px) {
-            .top-navbar { height: 60px; padding: 0 1rem; }
-            .main-content { margin-top: 60px; padding: 1rem; }
-            .page-header { padding: 1.4rem; border-radius: 16px; }
-            .page-header h2 { font-size: 1.3rem; }
-            .settings-card { padding: 1.25rem; }
-        }
-    </style>
+@media(max-width:900px){
+  .sb{transform:translateX(-105%);visibility:hidden;transition:transform .3s,visibility 0s .3s;box-shadow:none;z-index:200;width:min(var(--sb),82vw)}
+  .sb.open{transform:none;visibility:visible;transition:transform .3s,visibility 0s;box-shadow:8px 0 40px rgba(0,0,0,.4)}
+  .top,main{margin-left:0}
+  .top{padding:12px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));padding-top:calc(12px + env(safe-area-inset-top,0px))}
+  main{padding:16px max(16px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left))}
+  .menu-btn{display:grid}.chip span{display:none}.chip{padding:9px}
+  .stack{gap:16px}
+  .tabs{display:flex;position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:8px;z-index:150;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;border-radius:15px;color:var(--mut);font-size:10.5px;font-weight:600;position:relative}
+  .tabs a.on{background:rgba(47,107,255,.14);color:var(--brand)}.tabs a i{font-size:16px}
+  .tabs .tab-badge{position:absolute;top:3px;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:9px;font-weight:700;border-radius:20px;padding:0 5px;line-height:15px}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:190}.scrim.show{display:block}
+  .toasts{right:max(16px,env(safe-area-inset-right));top:calc(66px + env(safe-area-inset-top,0px))}
+}
+@media(max-width:700px){
+  .chip{display:none}
+  .stack{gap:18px}
+  .card{padding:20px}
+}
+@media(max-width:600px){
+  .top{gap:10px}.top h1{font-size:16px}.top p{display:none}
+  .hero{padding:22px 20px;border-radius:22px}
+  .card{padding:18px;border-radius:16px}
+  .chd{gap:12px;margin-bottom:18px;padding-bottom:16px}
+  .chd .ic{width:38px;height:38px;font-size:15px}
+  .chd h2{font-size:15px}
+  .grid{gap:18px}
+  .state{padding:16px}
+  .acc{padding:4px 14px}
+  .acc-row{flex-direction:column;align-items:flex-start;gap:4px}
+  .acc-row .v{text-align:left}
+  .btns{flex-direction:column-reverse;align-items:stretch}
+  .btns .btn{width:100%}
+  .danger-row{padding:16px}
+  .danger-row .btn{width:100%}
+  .toasts{left:16px;width:auto}
+  .toast{transform:translateY(-16px)}
+  .mdl-foot{flex-direction:column-reverse}
+  .mdl-foot .btn{flex:none;width:100%}
+  .mdl-body{padding:22px 18px 6px}
+}
+@media(max-width:480px){
+  .erase-grid{grid-template-columns:1fr}
+  .code-in{letter-spacing:2px}
+}
+@media(max-width:420px){
+  .hs{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@media print{.sb,.top,.tabs,.toasts,.mdl{display:none!important}main{margin:0;padding:0}}
+</style>
 </head>
 <body>
-
-    <!-- Sidebar Overlay -->
-    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
-    <div class="toast-container-custom" id="toastContainer"></div>
-
-    <!-- ═══════════════════════════════════════════════════════════
-         MODAL: Reset Registration Fees
-    ═══════════════════════════════════════════════════════════ -->
-    <div class="modal fade" id="resetRegFeesModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-sm">
-            <div class="modal-content">
-                <div class="modal-body pt-4 px-4 text-center">
-                    <div class="confirm-icon-circle ci-warning"><i class="fas fa-undo"></i></div>
-                    <div class="confirm-title">Reset Fees?</div>
-                    <p class="confirm-body-text">Registration fees will be reset to their default values.<br><strong>Adult: ₦5,000 &nbsp;/&nbsp; Kiddies: ₦2,500</strong></p>
-                </div>
-                <div class="modal-footer justify-content-center gap-2 border-0 pb-4">
-                    <button class="btn btn-light px-4 fw-semibold" style="border-radius:12px;" data-bs-dismiss="modal">Cancel</button>
-                    <button class="btn btn-warning px-4 fw-semibold" style="border-radius:12px;" onclick="doResetRegFees()">Reset</button>
-                </div>
-            </div>
-        </div>
+<!-- ═══ LOADER ═══ -->
+<div id="loader">
+  <div class="ld-particles" id="ldParticles"></div>
+  <div class="ld-glow"></div>
+  <div class="ld-center">
+    <div class="ld-ring-wrap">
+      <svg class="ld-ring-svg" viewBox="0 0 58 58" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle class="ld-ring-orbit" cx="29" cy="29" r="26"/>
+        <circle class="ld-ring-bg"    cx="29" cy="29" r="20"/>
+        <circle class="ld-ring-arc"   cx="29" cy="29" r="20" transform="rotate(-90 29 29)"/>
+        <circle class="ld-ring-dot"   cx="29" cy="9"/>
+      </svg>
+      <div class="ld-ring-letter">C</div>
     </div>
-
-    <!-- ═══════════════════════════════════════════════════════════
-         MODAL: Reset Kiddies Settings
-    ═══════════════════════════════════════════════════════════ -->
-    <div class="modal fade" id="resetKiddiesModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-sm">
-            <div class="modal-content">
-                <div class="modal-body pt-4 px-4 text-center">
-                    <div class="confirm-icon-circle ci-warning"><i class="fas fa-undo"></i></div>
-                    <div class="confirm-title">Reset Kiddies Settings?</div>
-                    <p class="confirm-body-text">All kiddies account settings will be restored to their system defaults.</p>
-                </div>
-                <div class="modal-footer justify-content-center gap-2 border-0 pb-4">
-                    <button class="btn btn-light px-4 fw-semibold" style="border-radius:12px;" data-bs-dismiss="modal">Cancel</button>
-                    <button class="btn btn-warning px-4 fw-semibold" style="border-radius:12px;" onclick="doResetKiddiesSettings()">Reset</button>
-                </div>
-            </div>
-        </div>
+    <div class="ld-brand">
+      <div class="ld-word">
+        <span class="ldl w" style="--ld:1.05s">C</span><span class="ldl w" style="--ld:1.13s">l</span><span class="ldl w" style="--ld:1.21s">o</span><span class="ldl w" style="--ld:1.29s">u</span><span class="ldl w" style="--ld:1.37s">d</span>
+      </div>
+      <div class="ld-word-gap"></div>
+      <div class="ld-word">
+        <span class="ldl a" style="--ld:1.48s">B</span><span class="ldl a" style="--ld:1.56s">A</span><span class="ldl a" style="--ld:1.64s">A</span><span class="ldl a" style="--ld:1.72s">M</span>
+      </div>
     </div>
-
-    <!-- ═══════════════════════════════════════════════════════════
-         MODAL: Reset Other Fees
-    ═══════════════════════════════════════════════════════════ -->
-    <div class="modal fade" id="resetOtherFeesModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-sm">
-            <div class="modal-content">
-                <div class="modal-body pt-4 px-4 text-center">
-                    <div class="confirm-icon-circle ci-warning"><i class="fas fa-undo"></i></div>
-                    <div class="confirm-title">Reset Fees?</div>
-                    <p class="confirm-body-text">ROI Operating Charge will be reset to <strong>10%</strong>.</p>
-                </div>
-                <div class="modal-footer justify-content-center gap-2 border-0 pb-4">
-                    <button class="btn btn-light px-4 fw-semibold" style="border-radius:12px;" data-bs-dismiss="modal">Cancel</button>
-                    <button class="btn btn-warning px-4 fw-semibold" style="border-radius:12px;" onclick="doResetOtherFees()">Reset</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ═══════════════════════════════════════════════════════════
-         MODAL: Enable Maintenance Mode
-    ═══════════════════════════════════════════════════════════ -->
-    <div class="modal fade" id="maintenanceEnableModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title fw-bold" style="color:#dc2626;"><i class="fas fa-exclamation-triangle me-2"></i>Enable Maintenance Mode</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body px-4 py-3">
-                    <div class="confirm-icon-circle ci-danger"><i class="fas fa-tools"></i></div>
-                    <div class="confirm-title">Take System Offline?</div>
-                    <p class="confirm-body-text mb-3">
-                        This will make the portal <strong>inaccessible to all members immediately</strong>. They will see the maintenance message below until you bring the system back online.
-                    </p>
-                    <div class="alert-info-custom mb-0">
-                        <i class="fas fa-eye"></i>
-                        <div>
-                            <strong>Members will see:</strong><br>
-                            <span id="maintenancePreviewText" style="font-style:italic;opacity:0.85;font-size:0.9rem;"></span>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer gap-2 justify-content-end">
-                    <button class="btn btn-light px-4 fw-semibold" style="border-radius:12px;" data-bs-dismiss="modal">Cancel</button>
-                    <button class="btn btn-danger px-4 fw-semibold" style="border-radius:12px;" onclick="doToggleMaintenance(true)">
-                        <i class="fas fa-power-off me-2"></i>Take Offline
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ═══════════════════════════════════════════════════════════
-         MODAL: Disable Maintenance Mode
-    ═══════════════════════════════════════════════════════════ -->
-    <div class="modal fade" id="maintenanceDisableModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-sm">
-            <div class="modal-content">
-                <div class="modal-body pt-4 px-4 text-center">
-                    <div class="confirm-icon-circle ci-success"><i class="fas fa-check-circle"></i></div>
-                    <div class="confirm-title">Bring System Online?</div>
-                    <p class="confirm-body-text">Members will be able to access the portal normally again.</p>
-                </div>
-                <div class="modal-footer justify-content-center gap-2 border-0 pb-4">
-                    <button class="btn btn-light px-4 fw-semibold" style="border-radius:12px;" data-bs-dismiss="modal">Cancel</button>
-                    <button class="btn btn-success px-4 fw-semibold" style="border-radius:12px;" onclick="doToggleMaintenance(false)">
-                        <i class="fas fa-check me-2"></i>Bring Online
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ═══════════════════════════════════════════════════════════
-         MODAL STEP 1: Clear Database — Initial Warning
-    ═══════════════════════════════════════════════════════════ -->
-    <div class="modal fade" id="clearDbWarningModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content" style="border: 2px solid rgba(220,38,38,0.3);">
-                <div class="modal-header" style="background:linear-gradient(135deg,#7f1d1d 0%,#dc2626 100%);border-radius:18px 18px 0 0;border:none;">
-                    <h5 class="modal-title text-white fw-bold">
-                        <i class="fas fa-skull-crossbones me-2"></i>DANGER — Clear Entire Database
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body px-4 py-4">
-                    <div class="confirm-icon-circle ci-danger" style="font-size:2.4rem;">
-                        <i class="fas fa-database"></i>
-                    </div>
-                    <div class="confirm-title" style="color:#7f1d1d;">This Will Erase Everything</div>
-                    <p class="confirm-body-text mb-3">
-                        Clicking <strong>Continue</strong> will permanently delete <strong>all data</strong> from the database — including all members, accounts, transactions, loans, reports, and settings.
-                    </p>
-                    <div style="background:rgba(220,38,38,0.06);border:1.5px solid rgba(220,38,38,0.2);border-radius:12px;padding:1rem 1.25rem;margin-bottom:1rem;">
-                        <div style="font-size:0.82rem;font-weight:700;color:#7f1d1d;margin-bottom:0.6rem;text-transform:uppercase;letter-spacing:0.05em;">What will be erased:</div>
-                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:0.85rem;color:#374151;">
-                            <span><i class="fas fa-times-circle text-danger me-1" style="font-size:0.75rem;"></i>All member accounts</span>
-                            <span><i class="fas fa-times-circle text-danger me-1" style="font-size:0.75rem;"></i>All transactions</span>
-                            <span><i class="fas fa-times-circle text-danger me-1" style="font-size:0.75rem;"></i>All kiddies accounts</span>
-                            <span><i class="fas fa-times-circle text-danger me-1" style="font-size:0.75rem;"></i>All loan records</span>
-                            <span><i class="fas fa-times-circle text-danger me-1" style="font-size:0.75rem;"></i>All deposit reports</span>
-                            <span><i class="fas fa-times-circle text-danger me-1" style="font-size:0.75rem;"></i>All withdrawal records</span>
-                            <span><i class="fas fa-times-circle text-danger me-1" style="font-size:0.75rem;"></i>All admin logs</span>
-                            <span><i class="fas fa-times-circle text-danger me-1" style="font-size:0.75rem;"></i>All company ledger entries</span>
-                        </div>
-                    </div>
-                    <div style="background:rgba(245,158,11,0.1);border:1.5px solid rgba(245,158,11,0.3);border-radius:10px;padding:0.875rem 1rem;font-size:0.85rem;color:#92400e;">
-                        <i class="fas fa-exclamation-triangle me-2"></i>
-                        <strong>This action is irreversible.</strong> There is no undo. Make sure you have a backup before proceeding.
-                    </div>
-                </div>
-                <div class="modal-footer gap-2 justify-content-end" style="border-top:2px solid rgba(220,38,38,0.1);">
-                    <button class="btn btn-light px-4 fw-semibold" style="border-radius:12px;" data-bs-dismiss="modal">
-                        <i class="fas fa-times me-1"></i>Cancel
-                    </button>
-                    <button class="btn fw-bold px-4 text-white" style="background:linear-gradient(135deg,#7f1d1d,#dc2626);border:none;border-radius:12px;" onclick="proceedToClearDbCode()">
-                        <i class="fas fa-arrow-right me-2"></i>Continue — Enter Admin Code
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ═══════════════════════════════════════════════════════════
-         MODAL STEP 2: Clear Database — Admin Code Entry
-    ═══════════════════════════════════════════════════════════ -->
-    <div class="modal fade" id="clearDbCodeModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-sm">
-            <div class="modal-content" style="border: 2px solid rgba(220,38,38,0.3);">
-                <div class="modal-header" style="background:linear-gradient(135deg,#7f1d1d 0%,#dc2626 100%);border-radius:18px 18px 0 0;border:none;">
-                    <h5 class="modal-title text-white fw-bold">
-                        <i class="fas fa-key me-2"></i>Enter Admin Code
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body px-4 py-4 text-center">
-                    <div class="confirm-icon-circle ci-danger"><i class="fas fa-lock"></i></div>
-                    <div class="confirm-title" style="color:#7f1d1d;font-size:1.1rem;">Final Confirmation</div>
-                    <p class="confirm-body-text mb-3" style="font-size:0.9rem;">
-                        Enter the secret admin code to authorise this irreversible action.
-                    </p>
-                    <input
-                        type="password"
-                        id="adminClearCode"
-                        class="form-control admin-code-input"
-                        placeholder="••••••••"
-                        autocomplete="off"
-                        maxlength="32">
-                    <div id="clearCodeError" class="mt-2" style="display:none;color:#dc2626;font-size:0.85rem;font-weight:600;">
-                        <i class="fas fa-exclamation-circle me-1"></i><span id="clearCodeErrorText"></span>
-                    </div>
-                </div>
-                <div class="modal-footer gap-2 justify-content-center" style="border-top:2px solid rgba(220,38,38,0.1);">
-                    <button class="btn btn-light px-4 fw-semibold" style="border-radius:12px;" data-bs-dismiss="modal">Cancel</button>
-                    <button class="btn fw-bold px-4 text-white" style="background:linear-gradient(135deg,#7f1d1d,#dc2626);border:none;border-radius:12px;min-width:140px;" id="clearDbSubmitBtn" onclick="submitClearDatabase()">
-                        <i class="fas fa-trash-alt me-2"></i>Clear Database
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ════════════════════════ SIDEBAR ════════════════════════ -->
-    <div class="sidebar" id="sidebar">
-        <div class="sidebar-header">
-            <div class="logo-row">
-                <div class="logo-box">C</div>
-                <div>
-                    <div class="sidebar-brand">Club De Stars<small>Admin Panel</small></div>
-                </div>
-            </div>
-            <div class="role-pill">
-                <i class="fas fa-shield-alt" style="font-size:.65rem;"></i>&nbsp;SUPER ADMIN
-            </div>
-        </div>
-
-      <div class="sidebar-nav">
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-home" style="font-size:.6rem;"></i>Main</div>
-            <a href="/admin/dashboard"><i class="fas fa-chart-pie"></i>Overview</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-users" style="font-size:.6rem;"></i>Members</div>
-            <a href="/admin/manage-members"><i class="fas fa-users"></i>Manage Members</a>
-            <a href="/admin/kiddies-accounts"><i class="fas fa-baby"></i>Kiddies Accounts</a>
-            <a href="/admin/manage/memberType"><i class="fas fa-id-card"></i>Membership Types</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-exchange-alt" style="font-size:.6rem;"></i>Transactions</div>
-            <a href="/admin/manage-payment"><i class="fas fa-credit-card"></i>Payments</a>
-            <a href="/admin/transaction-approvals"><i class="fas fa-tasks"></i>Approvals<span id="sidebarPendingBadge" class="nav-badge" style="display:none;">0</span></a>
-            <a href="/admin/manage-deposit"><i class="fas fa-coins"></i>Deposits</a>
-            <a href="/admin/kiddies-deposits"><i class="fas fa-piggy-bank"></i>Kiddies Deposits</a>
-            <a href="/admin/manage-withdrawals"><i class="fas fa-money-check-alt"></i>Withdrawals</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-hand-holding-usd" style="font-size:.6rem;"></i>Loans</div>
-            <a href="/admin/manage-loan"><i class="fas fa-hand-holding-usd"></i>Loan Management</a>
-            <a href="/admin/loan-payments"><i class="fas fa-file-invoice-dollar"></i>Loan Payments</a>
-            <a href="/admin/loan/settings"><i class="fas fa-cogs"></i>Loan Settings</a>
-            <a href="/admin/external-loans"><i class="fas fa-building"></i>External Loans</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-landmark" style="font-size:.6rem;"></i>Finance</div>
-            <a href="/admin/finance"><i class="fas fa-landmark"></i>Company Finance</a>
-            <a href="/admin/operating-earnings"><i class="fas fa-chart-line"></i>Operating Earnings</a>
-            <a href="/admin/manage-extra-charges"><i class="fas fa-chart-bar"></i>Company Revenue</a>
-        </div>
-
-                <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-bullhorn" style="font-size:.6rem;"></i>Engagement</div>
-            <a href="/admin/manage-polls"><i class="fas fa-poll"></i>Manage Polls</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-cog" style="font-size:.6rem;"></i>System</div>
-                            <a href="/admin/approvals"><i class="fas fa-user-check"></i>Approval Requests<span id="sidebarPendingBadge" class="nav-badge" style="display:none;">0</span></a>
-            <a href="/manage-subscriptions"><i class="fas fa-cube"></i>Manage Subscriptions</a>
-            <a href="/manage-roles"><i class="fas fa-user-shield"></i>Roles &amp; Permissions</a>
-            <a href="/admin/settings" class="active"><i class="fas fa-cog"></i>Settings</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-file-alt" style="font-size:.6rem;"></i>Reporting</div>
-            <a href="/admin/reports"><i class="fas fa-file-alt"></i>Reports</a>
-            <a href="/admin/logs"><i class="fas fa-history"></i>Admin Logs</a>
-        </div>
-    </div>
-
-        <a href="/cds-cooperative/dashboard" class="nav-back">
-            <i class="fas fa-arrow-left"></i>Back to Dashboard
-        </a>
-    </div>
-    <!-- ════════════════════════ END SIDEBAR ════════════════════════ -->
-
-    <!-- TOP NAVBAR -->
-    <div class="top-navbar">
-        <i class="fas fa-bars d-lg-none me-3" style="cursor:pointer;color:var(--primary);font-size:1.5rem;" onclick="toggleSidebar()"></i>
-        <div class="flex-grow-1">
-            <h5 class="mb-0 fw-bold d-none d-md-block" style="color:var(--primary)">System Settings</h5>
-            <h6 class="mb-0 fw-bold d-md-none" style="color:var(--primary)">Settings</h6>
-            <small class="text-muted d-none d-sm-block">Configure system parameters</small>
-        </div>
-        <div class="d-flex align-items-center gap-3">
-            <div class="position-relative">
-                <i class="fas fa-bell" style="color:var(--primary);font-size:1.25rem;cursor:pointer;"></i>
-            </div>
-        </div>
-    </div>
-
-    <!-- MAIN CONTENT -->
-    <div class="main-content">
-        <div class="settings-container">
-
-            <!-- Page Header -->
-            <div class="page-header">
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-                    <div>
-                        <h2 class="mb-2 fw-bold"><i class="fas fa-cog me-2"></i>System Settings</h2>
-                        <p class="mb-0 opacity-90">Configure system parameters and fee structures for your cooperative</p>
-                    </div>
-                    <a href="/cds-cooperative/dashboard" class="text-decoration-none">
-                        <button class="btn btn-light fw-semibold"><i class="fas fa-arrow-left me-2"></i>Back to Dashboard</button>
-                    </a>
-                </div>
-            </div>
-
-            <!-- ── MAINTENANCE MODE ──────────────────────────────────── -->
-            <div class="settings-section">
-                <div class="section-title">
-                    <div class="icon-badge" style="background:linear-gradient(135deg,#dc2626 0%,#ef4444 100%);">
-                        <i class="fas fa-tools"></i>
-                    </div>
-                    Maintenance Mode
-                </div>
-
-                <div class="settings-card">
-                    <div class="card-header-custom">
-                        <h5>
-                            <div class="icon-box" style="background:linear-gradient(135deg,#dc2626 0%,#f87171 100%);color:white;"><i class="fas fa-power-off"></i></div>
-                            System Maintenance Control
-                        </h5>
-                        <p>Take the system offline for maintenance. Members will see the maintenance message instead of the portal.</p>
-                    </div>
-
-                    <div class="maintenance-status-card <%= settings.maintenanceMode.enabled ? 'offline' : 'online' %>">
-                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
-                            <div>
-                                <div class="maintenance-icon"><%= settings.maintenanceMode.enabled ? '🔧' : '✅' %></div>
-                                <div class="maintenance-title" style="color:<%= settings.maintenanceMode.enabled ? '#dc2626' : '#059669' %>">
-                                    System is Currently <strong><%= settings.maintenanceMode.enabled ? 'OFFLINE' : 'ONLINE' %></strong>
-                                </div>
-                                <div class="maintenance-meta">
-                                    <% if (settings.maintenanceMode.enabled && settings.maintenanceMode.enabledAt) { %>
-                                        Maintenance started: <strong><%= new Date(settings.maintenanceMode.enabledAt).toLocaleString() %></strong>
-                                    <% } else { %>
-                                        All systems operational — members can access the portal normally.
-                                    <% } %>
-                                </div>
-                            </div>
-                            <div>
-                                <span class="status-pill <%= settings.maintenanceMode.enabled ? 'active-pill' : 'inactive-pill' %>">
-                                    <span class="status-pulse <%= settings.maintenanceMode.enabled ? 'red' : 'green' %>"></span>
-                                    <%= settings.maintenanceMode.enabled ? 'MAINTENANCE ACTIVE' : 'SYSTEM ONLINE' %>
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label"><i class="fas fa-comment-alt"></i>Maintenance Message</label>
-                        <textarea class="form-control" id="maintenanceMessage" rows="3" placeholder="Enter the message members will see during maintenance..."><%= settings.maintenanceMode.message %></textarea>
-                        <div class="help-text"><i class="fas fa-info-circle"></i><span>This message is displayed to members when they try to access the portal during maintenance.</span></div>
-                    </div>
-
-                    <div class="divider"></div>
-
-                    <div class="action-buttons">
-                        <% if (settings.maintenanceMode.enabled) { %>
-                            <button class="btn-success-custom" onclick="confirmMaintenanceDisable()">
-                                <i class="fas fa-check-circle me-2"></i>Bring System Online
-                            </button>
-                        <% } else { %>
-                            <button class="btn-danger-custom" onclick="confirmMaintenanceEnable()">
-                                <i class="fas fa-tools me-2"></i>Enable Maintenance Mode
-                            </button>
-                        <% } %>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ── REGISTRATION FEES ─────────────────────────────────── -->
-            <div class="settings-section">
-                <div class="section-title">
-                    <div class="icon-badge" style="background:linear-gradient(135deg,#f59e0b 0%,#d97706 100%);">
-                        <i class="fas fa-percentage"></i>
-                    </div>
-                    System Configuration
-                </div>
-
-                <div class="settings-card">
-                    <div class="settings-card">
-                        <div class="card-header-custom">
-                            <h5>
-                                <div class="icon-box" style="background:linear-gradient(135deg,#3b82f6 0%,#2563eb 100%);color:white;"><i class="fas fa-user-plus"></i></div>
-                                Membership Registration Fees
-                            </h5>
-                            <p>Configure one-time registration fees for new members</p>
-                        </div>
-
-                        <div class="settings-grid">
-                            <div>
-                                <div class="current-value">
-                                    <div class="current-value-label">Current Registration Fee</div>
-                                    <div class="current-value-amount">₦<%= settings.registrationFees.adultRegistrationFee.toLocaleString() %></div>
-                                </div>
-                                <label class="form-label">Adult Membership Registration Fee</label>
-                                <div class="input-group">
-                                    <span class="input-group-text">₦</span>
-                                    <input type="number" class="form-control" id="adultRegFee" value="<%= settings.registrationFees.adultRegistrationFee %>" step="100" min="0">
-                                </div>
-                                <div class="help-text"><i class="fas fa-info-circle me-1"></i>One-time fee for adult members (18+ years)</div>
-                            </div>
-
-                            <div>
-                                <div class="current-value">
-                                    <div class="current-value-label">Current Kiddies Fee</div>
-                                    <div class="current-value-amount">₦<%= settings.registrationFees.kiddiesRegistrationFee.toLocaleString() %></div>
-                                </div>
-                                <label class="form-label">Kiddies Account Registration Fee</label>
-                                <div class="input-group">
-                                    <span class="input-group-text">₦</span>
-                                    <input type="number" class="form-control" id="kiddiesRegFee" value="<%= settings.registrationFees.kiddiesRegistrationFee %>" step="100" min="0">
-                                </div>
-                                <div class="help-text"><i class="fas fa-info-circle me-1"></i>One-time fee for kiddies accounts</div>
-                            </div>
-                        </div>
-
-                        <div class="divider"></div>
-
-                        <div class="d-flex gap-2 justify-content-end flex-wrap">
-                            <button class="btn btn-secondary" onclick="showModal('resetRegFeesModal')">
-                                <i class="fas fa-undo me-2"></i>Reset
-                            </button>
-                            <button class="btn btn-primary" onclick="updateRegFees()">
-                                <i class="fas fa-save me-2"></i>Save Changes
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ── KIDDIES ACCOUNT CONFIGURATION ───────────────────────── -->
-            <div class="settings-section">
-                <div class="section-title">
-                    <div class="icon-badge" style="background:linear-gradient(135deg,#ec4899 0%,#db2777 100%);">
-                        <i class="fas fa-child"></i>
-                    </div>
-                    Kiddies Account Configuration
-                </div>
-
-                <div class="settings-card">
-                    <div class="card-header-custom">
-                        <h5><i class="fas fa-piggy-bank"></i> Children's Savings Account Settings</h5>
-                        <p>Configure parameters for children's savings accounts including age limits, fees, and upgrade rules</p>
-                    </div>
-
-                    <div class="alert-info-custom">
-                        <i class="fas fa-lightbulb"></i>
-                        <div><strong>About Kiddies Accounts:</strong> Special savings accounts designed for minors with automatic upgrade to adult accounts upon reaching the specified age threshold. Includes preferential interest rates and reduced fees.</div>
-                    </div>
-
-                    <div class="settings-grid">
-                        <div class="form-group">
-                            <label class="form-label"><i class="fas fa-hourglass-start"></i>Minimum Age Requirement</label>
-                            <div class="input-group">
-                                <input type="number" class="form-control" id="minAge" value="<%= settings.kiddiesSettings.minAge %>" min="0" max="17">
-                                <span class="input-group-text">years</span>
-                            </div>
-                            <div class="help-text"><i class="fas fa-info-circle"></i><span>Minimum age required to open a kiddies savings account</span></div>
-                        </div>
-
-                        <div class="form-group">
-                            <label class="form-label"><i class="fas fa-hourglass-end"></i>Maximum Age Limit</label>
-                            <div class="input-group">
-                                <input type="number" class="form-control" id="maxAge" value="<%= settings.kiddiesSettings.maxAge %>" min="1" max="25">
-                                <span class="input-group-text">years</span>
-                            </div>
-                            <div class="help-text"><i class="fas fa-info-circle"></i><span>Maximum age before mandatory upgrade</span></div>
-                        </div>
-
-                        <div class="form-group">
-                            <label class="form-label"><i class="fas fa-level-up-alt"></i>Auto-Upgrade Age Threshold</label>
-                            <div class="input-group">
-                                <input type="number" class="form-control" id="upgradeAge" value="<%= settings.kiddiesSettings.upgradeAge %>" min="16" max="25">
-                                <span class="input-group-text">years</span>
-                            </div>
-                            <div class="help-text"><i class="fas fa-info-circle"></i><span>Account automatically converts to adult account at this age</span></div>
-                        </div>
-
-                        <div class="form-group">
-                            <label class="form-label"><i class="fas fa-percentage"></i>Kiddies Interest Rate (Annual)</label>
-                            <div class="input-group">
-                                <input type="number" class="form-control" id="kiddiesInterest" value="<%= settings.kiddiesSettings.kiddiesInterestRate %>" step="0.1" min="0" max="100">
-                                <span class="input-group-text">%</span>
-                            </div>
-                            <div class="help-text"><i class="fas fa-info-circle"></i><span>Special preferential interest rate for kiddies savings accounts</span></div>
-                        </div>
-
-                        <div class="form-group">
-                            <label class="form-label"><i class="fas fa-calendar-alt"></i>Monthly Account Maintenance Fee</label>
-                            <div class="input-group">
-                                <span class="input-group-text">₦</span>
-                                <input type="number" class="form-control" id="kiddiesMonthlyFee" value="<%= settings.kiddiesSettings.monthlyMaintenanceFee %>" step="50" min="0">
-                            </div>
-                            <div class="help-text"><i class="fas fa-info-circle"></i><span>Monthly fee charged for account maintenance</span></div>
-                        </div>
-
-                        <div class="form-group">
-                            <label class="form-label"><i class="fas fa-exchange-alt"></i>Account Upgrade Processing Fee</label>
-                            <div class="input-group">
-                                <span class="input-group-text">₦</span>
-                                <input type="number" class="form-control" id="upgradeFee" value="<%= settings.kiddiesSettings.upgradeProcessingFee %>" step="100" min="0">
-                            </div>
-                            <div class="help-text"><i class="fas fa-info-circle"></i><span>One-time fee when converting kiddies account to adult account</span></div>
-                        </div>
-                    </div>
-
-                    <div class="divider"></div>
-
-                    <div class="form-group">
-                        <label class="form-label"><i class="fas fa-bell"></i>Auto-Upgrade Notification Period</label>
-                        <select class="form-select" id="autoUpgradeNotif">
-                            <option value="30" <%= settings.kiddiesSettings.autoUpgradeNotificationDays == 30 ? 'selected' : '' %>>Notify 30 days before birthday</option>
-                            <option value="60" <%= settings.kiddiesSettings.autoUpgradeNotificationDays == 60 ? 'selected' : '' %>>Notify 60 days before birthday</option>
-                            <option value="90" <%= settings.kiddiesSettings.autoUpgradeNotificationDays == 90 ? 'selected' : '' %>>Notify 90 days before birthday</option>
-                        </select>
-                        <div class="help-text"><i class="fas fa-info-circle"></i><span>When to notify account holder about upcoming automatic upgrade</span></div>
-                    </div>
-
-                    <div class="divider"></div>
-
-                    <div class="action-buttons">
-                        <button class="btn btn-secondary" onclick="showModal('resetKiddiesModal')">
-                            <i class="fas fa-undo me-2"></i>Reset to Default
-                        </button>
-                        <button class="btn btn-primary" onclick="updateKiddiesSettings()">
-                            <i class="fas fa-save me-2"></i>Save Changes
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ── ADDITIONAL FEES ───────────────────────────────────── -->
-            <div class="settings-section">
-                <div class="section-title">
-                    <div class="icon-badge" style="background:linear-gradient(135deg,#06b6d4 0%,#0891b2 100%);">
-                        <i class="fas fa-file-invoice-dollar"></i>
-                    </div>
-                    Additional Fees &amp; Charges
-                </div>
-
-                <div class="settings-card">
-                    <div class="card-header-custom">
-                        <h5><i class="fas fa-money-bill-wave"></i> Service Fees &amp; Transaction Charges</h5>
-                        <p>Configure ROI operating charges and other service fees</p>
-                    </div>
-
-                    <div class="settings-grid">
-                        <div class="form-group">
-                            <label class="form-label"><i class="fas fa-building"></i>ROI Operating Charge</label>
-                            <div class="input-group">
-                                <input type="number" class="form-control" id="roiOperatingCharge" value="<%= settings.otherFees.roiOperatingCharge %>" step="0.5" min="0" max="50">
-                                <span class="input-group-text">%</span>
-                            </div>
-                            <div class="help-text"><i class="fas fa-info-circle"></i><span>Percentage of interest income retained for cooperative operating expenses</span></div>
-                        </div>
-                    </div>
-
-                    <div class="divider"></div>
-
-                    <div class="action-buttons">
-                        <button class="btn btn-secondary" onclick="showModal('resetOtherFeesModal')">
-                            <i class="fas fa-undo me-2"></i>Reset to Default
-                        </button>
-                        <button class="btn btn-primary" onclick="updateOtherFees()">
-                            <i class="fas fa-save me-2"></i>Save Changes
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ── REFERRAL PROGRAM ──────────────────────────────────── -->
-            <div class="settings-section">
-                <div class="section-title">
-                    <div class="icon-badge" style="background:linear-gradient(135deg,#8b5cf6 0%,#7c3aed 100%);">
-                        <i class="fas fa-user-plus"></i>
-                    </div>
-                    Referral Program
-                </div>
-
-                <div class="settings-card">
-                    <div class="card-header-custom">
-                        <h5>
-                            <div class="icon-box" style="background:linear-gradient(135deg,#8b5cf6 0%,#a78bfa 100%);color:white;"><i class="fas fa-gift"></i></div>
-                            Referral Bonus Program
-                        </h5>
-                        <p>When enabled, new members can sign up with a referral code and the referrer earns a ₦1,000 bonus once the new member is approved.</p>
-                    </div>
-
-                    <div class="maintenance-status-card <%= settings.referralProgram.enabled ? 'online' : 'offline' %>">
-                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-                            <div>
-                                <div class="maintenance-title" style="color:<%= settings.referralProgram.enabled ? '#059669' : '#dc2626' %>">
-                                    Referral Program is <strong><%= settings.referralProgram.enabled ? 'ACTIVE' : 'DISABLED' %></strong>
-                                </div>
-                                <div class="maintenance-meta">
-                                    <% if (settings.referralProgram.updatedAt) { %>
-                                        Last changed: <strong><%= new Date(settings.referralProgram.updatedAt).toLocaleString() %></strong>
-                                    <% } else { %>
-                                        No changes yet — using default.
-                                    <% } %>
-                                </div>
-                            </div>
-                            <div class="form-check form-switch" style="transform:scale(1.6);transform-origin:right center;">
-                                <input class="form-check-input" type="checkbox" role="switch" id="referralProgramToggle"
-                                    <%= settings.referralProgram.enabled ? 'checked' : '' %>
-                                    onchange="toggleReferralProgram(this.checked)">
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="help-text">
-                        <i class="fas fa-info-circle"></i>
-                        <span>Turning this off stops new signups from being attributed to a referrer and blocks bonus payouts on approval. Referral relationships already recorded before the switch are unaffected either way.</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ── COMPANY BANK ACCOUNT ──────────────────────────────── -->
-            <div class="settings-section">
-                <div class="section-title">
-                    <div class="icon-badge" style="background:linear-gradient(135deg,#7c3aed 0%,#6d28d9 100%);">
-                        <i class="fas fa-university"></i>
-                    </div>
-                    Company Bank Account
-                </div>
-
-                <div class="settings-card">
-                    <div class="card-header-custom">
-                        <h5>
-                            <div class="icon-box" style="background:linear-gradient(135deg,#7c3aed 0%,#a78bfa 100%);color:white;"><i class="fas fa-piggy-bank"></i></div>
-                            Payment Receiving Account Details
-                        </h5>
-                        <p>Set the cooperative's official bank account where members send deposits. Account name is verified live.</p>
-                    </div>
-
-                    <% if (settings.companyAccount && settings.companyAccount.accountNumber) { %>
-                    <div class="account-display">
-                        <div class="account-row">
-                            <span class="label"><i class="fas fa-university me-2"></i>Bank Name</span>
-                            <span class="value"><%= settings.companyAccount.bankName || '—' %></span>
-                        </div>
-                        <div class="account-row">
-                            <span class="label"><i class="fas fa-hashtag me-2"></i>Account Number</span>
-                            <span class="value" style="font-family:monospace;font-size:1.1rem;letter-spacing:2px;"><%= settings.companyAccount.accountNumber %></span>
-                        </div>
-                        <div class="account-row">
-                            <span class="label"><i class="fas fa-user me-2"></i>Account Name</span>
-                            <span class="value"><%= settings.companyAccount.accountName || '—' %></span>
-                        </div>
-                    </div>
-                    <% } else { %>
-                    <div class="alert-info-custom mb-3">
-                        <i class="fas fa-info-circle"></i>
-                        <div>No company bank account configured yet. Fill in the details below and the account name will be verified automatically before saving.</div>
-                    </div>
-                    <% } %>
-
-                    <div class="settings-grid">
-                        <div class="form-group">
-                            <label class="form-label"><i class="fas fa-university"></i>Bank Name</label>
-                            <input list="adminBanksList" id="companyBankName" class="form-control"
-                                   value="<%= settings.companyAccount ? settings.companyAccount.bankName : '' %>"
-                                   placeholder="e.g. First Bank of Nigeria" autocomplete="off">
-                            <datalist id="adminBanksList">
-                                <% if (typeof nigeriaBanks !== 'undefined') { nigeriaBanks.forEach(function(bank){ %>
-                                    <option value="<%= bank %>">
-                                <% }); } %>
-                            </datalist>
-                            <div class="help-text"><i class="fas fa-info-circle"></i><span>Select or type the full bank name</span></div>
-                        </div>
-
-                        <div class="form-group">
-                            <label class="form-label"><i class="fas fa-hashtag"></i>Account Number</label>
-                            <div class="input-group">
-                                <input type="text" id="companyAccountNumber" class="form-control"
-                                       value="<%= settings.companyAccount ? settings.companyAccount.accountNumber : '' %>"
-                                       placeholder="10-digit NUBAN" maxlength="10" inputmode="numeric">
-                                <span class="input-group-text verify-spinner-wrap" id="verifyIndicatorWrap"
-                                      style="background:white;border:2px solid rgba(30,58,138,0.12);border-left:none;border-radius:0 12px 12px 0;min-width:46px;">
-                                    <span id="verifySpinner" style="display:none;">
-                                        <span class="spinner-border spinner-border-sm text-primary" role="status"></span>
-                                    </span>
-                                    <i class="fas fa-check-circle text-success" id="verifyOkIcon" style="display:none;font-size:1.1rem;"></i>
-                                    <i class="fas fa-times-circle text-danger" id="verifyFailIcon" style="display:none;font-size:1.1rem;"></i>
-                                </span>
-                            </div>
-                            <div class="help-text"><i class="fas fa-info-circle"></i><span>Account name will be fetched automatically when you enter all 10 digits</span></div>
-                        </div>
-
-                        <div class="form-group">
-                            <label class="form-label"><i class="fas fa-user-tie"></i>Account Name</label>
-                            <input type="text" id="companyAccountName" class="form-control"
-                                   value="<%= settings.companyAccount ? settings.companyAccount.accountName : '' %>"
-                                   placeholder="Auto-filled after verification" readonly>
-                            <div id="verifyStatusBadge"></div>
-                            <div class="help-text"><i class="fas fa-info-circle"></i><span>Verified automatically from your bank record — read-only</span></div>
-                        </div>
-                    </div>
-
-                    <div class="divider"></div>
-
-                    <div class="action-buttons">
-                        <button class="btn btn-secondary" onclick="clearCompanyAccountFields()">
-                            <i class="fas fa-times me-2"></i>Clear Fields
-                        </button>
-                        <button class="btn btn-primary" onclick="updateCompanyAccount()">
-                            <i class="fas fa-save me-2"></i>Save Account Details
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-<!-- ── CHAIRMAN SIGNATURE ────────────────────────────────── -->
-<div class="settings-section">
-    <div class="section-title">
-        <div class="icon-badge" style="background:linear-gradient(135deg,#0891b2 0%,#0e7490 100%);">
-            <i class="fas fa-signature"></i>
-        </div>
-        Chairman Signature
-    </div>
-
-    <div class="settings-card">
-        <div class="card-header-custom">
-            <h5>
-                <div class="icon-box" style="background:linear-gradient(135deg,#0891b2 0%,#22d3ee 100%);color:white;"><i class="fas fa-file-signature"></i></div>
-                Official Signature
-            </h5>
-            <p>Uploaded signature used on official cooperative documents and statements.</p>
-        </div>
-
-        <% if (chairman && chairman.officialSignature && chairman.officialSignature.url) { %>
-        <div class="account-display d-flex align-items-center gap-3">
-            <img src="<%= chairman.officialSignature.url %>" alt="Chairman signature"
-                style="max-height:80px;max-width:220px;background:white;border-radius:8px;padding:8px;border:1px solid rgba(30,58,138,0.1);">
-            <div class="text-muted" style="font-size:0.85rem;">
-                Chairman: <strong><%= chairman.firstName %> <%= chairman.lastName %></strong><br>
-                Uploaded: <strong><%= new Date(chairman.officialSignature.updatedAt).toLocaleString() %></strong>
-            </div>
-        </div>
-        <% } else { %>
-        <div class="alert-info-custom mb-3">
-            <i class="fas fa-info-circle"></i>
-            <div>No signature uploaded yet<% if (chairman) { %> for <%= chairman.firstName %> <%= chairman.lastName %><% } %>.</div>
-        </div>
-        <% } %>
-
-        <% if (admin.role && admin.role.name === 'chairman') { %>
-        <div class="form-group">
-            <label class="form-label"><i class="fas fa-upload"></i>Upload New Signature</label>
-            <input type="file" class="form-control" id="signatureFile" accept=".jpg,.jpeg,.png,.pdf">
-            <div class="help-text"><i class="fas fa-info-circle"></i><span>JPEG, PNG, or PDF — max 5MB. This replaces your existing signature immediately.</span></div>
-        </div>
-
-        <div class="divider"></div>
-
-        <div class="action-buttons">
-            <button class="btn btn-primary" id="signatureUploadBtn" onclick="uploadChairmanSignature()">
-                <i class="fas fa-save me-2"></i>Upload Signature
-            </button>
-        </div>
-        <% } else { %>
-        <div class="help-text mt-2"><i class="fas fa-lock"></i><span>Only the chairman can upload this signature.</span></div>
-        <% } %>
-    </div>
+  </div>
 </div>
 
-            <!-- ── DANGER ZONE ───────────────────────────────────────── -->
-            <div class="settings-section">
-                <div class="section-title" style="color:#dc2626;">
-                    <div class="icon-badge" style="background:linear-gradient(135deg,#7f1d1d 0%,#dc2626 100%);">
-                        <i class="fas fa-skull-crossbones"></i>
-                    </div>
-                    Danger Zone
-                </div>
+<%
+  const adm      = (typeof admin !== 'undefined' && admin) ? admin : {};
+  const initials = ((adm.firstName || 'A').charAt(0) + (adm.lastName || '').charAt(0)).toUpperCase();
+  const roleName = (adm.role && adm.role.name ? adm.role.name : 'Super Admin');
 
-                <div class="danger-zone-card">
-                    <div class="danger-zone-header">
-                        <div class="icon-box" style="background:linear-gradient(135deg,#7f1d1d 0%,#dc2626 100%);color:white;flex-shrink:0;">
-                            <i class="fas fa-exclamation-triangle"></i>
-                        </div>
-                        <div>
-                            <h5 style="color:#7f1d1d;">
-                                Destructive Actions
-                                <span class="danger-badge"><i class="fas fa-biohazard me-1"></i>Irreversible</span>
-                            </h5>
-                            <p style="color:#64748b;font-size:0.9rem;margin:0;">
-                                Actions in this section permanently modify or delete data. They cannot be undone.
-                            </p>
-                        </div>
-                    </div>
+  const mm        = settings.maintenanceMode || {};
+  const refOn     = !!(settings.referralProgram && settings.referralProgram.enabled);
+  const refUpdate = settings.referralProgram ? settings.referralProgram.updatedAt : null;
 
-                    <div class="danger-action-row">
-                        <div class="danger-action-info">
-                            <h6><i class="fas fa-database me-2"></i>Clear Entire Database</h6>
-                            <p>
-                                Permanently deletes <strong>all data</strong> from every collection — members, accounts,
-                                transactions, loans, kiddies accounts, admin logs, company ledger and more.
-                                Settings will be reset to factory defaults. This action cannot be reversed.
-                            </p>
-                        </div>
-                        <button class="btn-clear-db" onclick="openClearDbWarning()">
-                            <i class="fas fa-trash-alt me-2"></i>Clear Database
-                        </button>
-                    </div>
-                </div>
-            </div>
+  const rw        = settings.rolloverWindow || {};
+  const rwEnabled = rw.enabled !== false;
+  const rwBefore  = (rw.opensDaysBeforeDue !== undefined && rw.opensDaysBeforeDue !== null) ? rw.opensDaysBeforeDue : 3;
+  const rwAfter   = (rw.closesDaysAfterDue !== undefined && rw.closesDaysAfterDue !== null) ? rw.closesDaysAfterDue : 0;
+%>
 
-        </div><!-- /settings-container -->
-    </div><!-- /main-content -->
+<div class="scrim" id="sbOverlay" onclick="closeSidebar()"></div>
+<div class="toasts" id="toastContainer" aria-live="polite"></div>
 
-    <div class="powered-by">Powered by <strong style="color:var(--primary);">JESZ LIMITED</strong></div>
+<!-- ════ SIDEBAR ════ -->
+<aside class="sb" id="sidebar">
+  <div class="brand">
+    <div class="logo">
+      <img src="/media/assets/logo/log.png" alt="Logo"
+           onerror="this.style.display='none';this.parentNode.innerHTML='<i class=&quot;fa-solid fa-star&quot;></i>'">
+    </div>
+    <div><b>Club De Stars</b><small>Admin Panel</small></div>
+  </div>
+  <div class="who">
+    <div class="av"><%= initials %></div>
+    <div><b><%= adm.firstName || 'Admin' %> <%= adm.lastName || '' %></b><small><i class="fa-solid fa-shield-halved"></i> <%= roleName %></small></div>
+  </div>
+  <nav class="nav">
+    <h6>Main</h6>
+    <a href="/admin/dashboard"><i class="fa-solid fa-chart-pie"></i>Overview</a>
+    <a href="/admin/transaction-approvals"><i class="fa-solid fa-list-check"></i>Approvals<span class="pill sidebar-pending-badge" hidden>0</span></a>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
-    <script>
-    // ══════════════════════════════════════════════════════════════
-    // TOAST
-    // ══════════════════════════════════════════════════════════════
-    function showToast(message, type = 'success') {
-        const icons = { success: 'fa-check-circle', error: 'fa-exclamation-circle', warning: 'fa-exclamation-triangle' };
-        const container = document.getElementById('toastContainer');
-        const t = document.createElement('div');
-        t.className = `toast-item toast-${type}`;
-        t.innerHTML = `<i class="fas ${icons[type] || icons.success}" style="font-size:1.15rem;flex-shrink:0;"></i>
-                       <span style="flex:1;">${message}</span>
-                       <i class="fas fa-times t-close" onclick="this.parentElement.remove()"></i>`;
-        container.appendChild(t);
-        requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('show')));
-        setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 420); }, 4500);
-    }
+    <h6>Members</h6>
+    <a href="/admin/manage-members"><i class="fa-solid fa-users"></i>Manage Members</a>
+    <a href="/admin/kiddies-accounts"><i class="fa-solid fa-baby"></i>Kiddies Accounts</a>
+    <a href="/admin/manage/memberType"><i class="fa-solid fa-id-card"></i>Membership Types</a>
+    <a href="/admin/approvals"><i class="fa-solid fa-user-check"></i>Approval Requests<span class="pill sidebar-pending-badge" hidden>0</span></a>
 
-    // ══════════════════════════════════════════════════════════════
-    // MODAL HELPERS
-    // ══════════════════════════════════════════════════════════════
-    function showModal(id) { new bootstrap.Modal(document.getElementById(id)).show(); }
-    function hideModal(id) { const m = bootstrap.Modal.getInstance(document.getElementById(id)); if (m) m.hide(); }
+    <h6>Money In &amp; Out</h6>
+    <a href="/admin/manage-payment"><i class="fa-solid fa-credit-card"></i>Payments</a>
+    <a href="/admin/manage-deposit"><i class="fa-solid fa-coins"></i>Deposits</a>
+    <a href="/admin/kiddies-deposits"><i class="fa-solid fa-piggy-bank"></i>Kiddies Deposits</a>
+    <a href="/admin/manage-withdrawals"><i class="fa-solid fa-money-check-dollar"></i>Withdrawals</a>
 
-    function toggleSidebar() {
-        document.getElementById('sidebar').classList.toggle('active');
-        document.getElementById('sidebarOverlay').classList.toggle('active');
-    }
-    function closeSidebar() {
-        document.getElementById('sidebar').classList.remove('active');
-        document.getElementById('sidebarOverlay').classList.remove('active');
-    }
+    <h6>Loans</h6>
+    <a href="/admin/manage-loan"><i class="fa-solid fa-hand-holding-dollar"></i>Loan Management</a>
+    <a href="/admin/loan-payments"><i class="fa-solid fa-file-invoice-dollar"></i>Loan Payments</a>
+    <a href="/admin/external-loans"><i class="fa-solid fa-building"></i>External Loans</a>
+    <a href="/admin/loan/settings"><i class="fa-solid fa-sliders"></i>Loan Settings</a>
 
-    // ══════════════════════════════════════════════════════════════
-    // REFERRAL PROGRAM
-    // ══════════════════════════════════════════════════════════════
-    async function toggleReferralProgram(enabled) {
-        const toggle = document.getElementById('referralProgramToggle');
-        toggle.disabled = true;
-        try {
-            const res = await fetch('/admin/settings/referral-program', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ enabled })
-            });
-            const result = await res.json();
-            if (result.success) {
-                showToast(result.message || (enabled ? 'Referral program enabled.' : 'Referral program disabled.'));
-                setTimeout(() => location.reload(), 1200);
-            } else {
-                toggle.checked = !enabled;
-                showToast(result.message || 'Failed to update referral program.', 'error');
-            }
-        } catch {
-            toggle.checked = !enabled;
-            showToast('Error updating referral program.', 'error');
-        } finally {
-            toggle.disabled = false;
-        }
-    }
+    <h6>Finance</h6>
+    <a href="/admin/finance"><i class="fa-solid fa-landmark"></i>Company Finance</a>
+    <a href="/admin/operating-earnings"><i class="fa-solid fa-chart-line"></i>Operating Earnings</a>
+    <a href="/admin/manage-extra-charges"><i class="fa-solid fa-chart-column"></i>Company Revenue</a>
 
-    // ══════════════════════════════════════════════════════════════
-    // REGISTRATION FEES
-    // ══════════════════════════════════════════════════════════════
-    async function updateRegFees() {
-        try {
-            const res    = await fetch('/admin/settings/registration-fees', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ adultFee: document.getElementById('adultRegFee').value, kiddiesFee: document.getElementById('kiddiesRegFee').value }) });
-            const result = await res.json();
-            showToast(result.message || 'Registration fees updated.', result.success ? 'success' : 'error');
-        } catch { showToast('Error updating registration fees.', 'error'); }
-    }
+    <h6>Engagement</h6>
+    <a href="/admin/manage-polls"><i class="fa-solid fa-square-poll-vertical"></i>Manage Polls</a>
 
-    function doResetRegFees() {
-        document.getElementById('adultRegFee').value   = '5000';
-        document.getElementById('kiddiesRegFee').value = '2500';
-        hideModal('resetRegFeesModal');
-        showToast('Registration fees reset to default values.', 'warning');
-    }
+    <h6>System</h6>
+    <a href="/manage-subscriptions"><i class="fa-solid fa-cube"></i>Subscriptions</a>
+    <a href="/manage-roles"><i class="fa-solid fa-user-shield"></i>Roles &amp; Permissions</a>
+    <a class="on" href="/admin/settings"><i class="fa-solid fa-gear"></i>Settings</a>
 
-    // ══════════════════════════════════════════════════════════════
-    // KIDDIES SETTINGS
-    // ══════════════════════════════════════════════════════════════
-    async function updateKiddiesSettings() {
-        const payload = {
-            minAge: document.getElementById('minAge').value, maxAge: document.getElementById('maxAge').value,
-            upgradeAge: document.getElementById('upgradeAge').value, monthlyFee: document.getElementById('kiddiesMonthlyFee').value,
-            upgradeFee: document.getElementById('upgradeFee').value, interestRate: document.getElementById('kiddiesInterest').value,
-            notificationDays: document.getElementById('autoUpgradeNotif').value
-        };
-        try {
-            const res    = await fetch('/admin/settings/kiddies-settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-            const result = await res.json();
-            showToast(result.message || 'Kiddies settings updated.', result.success ? 'success' : 'error');
-        } catch { showToast('Error updating kiddies settings.', 'error'); }
-    }
+    <h6>Reporting</h6>
+    <a href="/admin/reports"><i class="fa-solid fa-file-lines"></i>Reports</a>
+    <a href="/admin/logs"><i class="fa-solid fa-clock-rotate-left"></i>Admin Logs</a>
+  </nav>
+  <div class="sb-foot nav" style="flex:none">
+    <a href="/cds-cooperative/dashboard"><i class="fa-solid fa-arrow-left"></i>Member Dashboard</a>
+    <a href="/logout" style="color:var(--red)"><i class="fa-solid fa-arrow-right-from-bracket"></i>Sign Out</a>
+  </div>
+  <div class="sb-powered">Powered by <strong>JESZ LIMITED</strong></div>
+</aside>
 
-    function doResetKiddiesSettings() {
-        document.getElementById('minAge').value            = '0';
-        document.getElementById('maxAge').value            = '17';
-        document.getElementById('upgradeAge').value        = '18';
-        document.getElementById('kiddiesMonthlyFee').value = '100';
-        document.getElementById('upgradeFee').value        = '1000';
-        document.getElementById('kiddiesInterest').value   = '7.5';
-        document.getElementById('autoUpgradeNotif').value  = '60';
-        hideModal('resetKiddiesModal');
-        showToast('Kiddies settings reset to defaults.', 'warning');
-    }
+<!-- ════ TOP BAR ════ -->
+<header class="top">
+  <button class="ib menu-btn hamburger" onclick="toggleSidebar()" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+  <div class="grow">
+    <h1>Settings</h1>
+    <p>Configure system parameters</p>
+  </div>
+  <span class="chip"><i class="fa-solid fa-shield-halved"></i><span><%= roleName %></span></span>
+  <button class="ib" onclick="location.reload()" aria-label="Refresh"><i class="fa-solid fa-rotate"></i></button>
+  <button class="ib" onclick="toggleTheme()" aria-label="Theme"><i class="fa-solid fa-circle-half-stroke"></i></button>
+</header>
 
-    // ══════════════════════════════════════════════════════════════
-    // OTHER FEES
-    // ══════════════════════════════════════════════════════════════
-    async function updateOtherFees() {
-        try {
-            const res    = await fetch('/admin/settings/other-fees', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ roiOperating: document.getElementById('roiOperatingCharge').value }) });
-            const result = await res.json();
-            showToast(result.message || 'Additional fees updated.', result.success ? 'success' : 'error');
-        } catch { showToast('Error updating additional fees.', 'error'); }
-    }
+<!-- ════ MAIN ════ -->
+<main>
+  <div class="stack">
 
-    function doResetOtherFees() {
-        document.getElementById('roiOperatingCharge').value = '10';
-        hideModal('resetOtherFeesModal');
-        showToast('Additional fees reset to defaults.', 'warning');
-    }
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hl"><i class="fa-solid fa-gear"></i>Control centre</div>
+      <h2 class="h-title">System Settings</h2>
+      <p class="h-sub">Manage fees, loan rules, referrals and the company account for your cooperative.</p>
+      <div class="hs">
+        <div><small>Portal</small><b><span class="dot <%= mm.enabled ? 'off' : '' %>"></span><%= mm.enabled ? 'Offline' : 'Online' %></b></div>
+        <div><small>Loan rollover</small><b><span class="dot <%= rwEnabled ? '' : 'off' %>"></span><%= rwEnabled ? 'Enabled' : 'Disabled' %></b></div>
+        <div><small>Referral program</small><b><span class="dot <%= refOn ? '' : 'off' %>"></span><%= refOn ? 'Active' : 'Disabled' %></b></div>
+      </div>
+    </section>
 
+    <!-- ── MAINTENANCE MODE ── -->
+    <section class="card">
+      <div class="chd">
+        <div class="ic c-red"><i class="fa-solid fa-power-off"></i></div>
+        <div>
+          <h2>Maintenance mode</h2>
+          <p>Take the system offline for maintenance. Members will see your message instead of the portal.</p>
+        </div>
+      </div>
 
-    async function uploadChairmanSignature() {
-    const fileInput = document.getElementById('signatureFile');
-    const file = fileInput.files[0];
-    if (!file) { showToast('Please choose a file first.', 'error'); return; }
+      <div class="state <%= mm.enabled ? 'offline' : 'online' %>">
+        <div>
+          <div class="ttl"><%= mm.enabled ? '🔧' : '✅' %> System is currently <strong><%= mm.enabled ? 'OFFLINE' : 'ONLINE' %></strong></div>
+          <div class="meta">
+            <% if (mm.enabled && mm.enabledAt) { %>
+              Maintenance started: <strong><%= new Date(mm.enabledAt).toLocaleString() %></strong>
+            <% } else { %>
+              All systems operational. Members can access the portal normally.
+            <% } %>
+          </div>
+        </div>
+        <span class="spill"><span class="pulse"></span><%= mm.enabled ? 'Maintenance active' : 'System online' %></span>
+      </div>
 
-    const btn = document.getElementById('signatureUploadBtn');
-    const originalHTML = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Uploading…';
+      <div class="field">
+        <label for="maintenanceMessage"><i class="fa-solid fa-comment-dots"></i>Maintenance message</label>
+        <textarea class="inp" id="maintenanceMessage" rows="3" placeholder="Enter the message members will see during maintenance..."><%= mm.message %></textarea>
+        <div class="hint"><i class="fa-solid fa-circle-info"></i><span>Shown to members when they try to open the portal during maintenance.</span></div>
+      </div>
 
-    try {
-        const formData = new FormData();
-        formData.append('signature', file);
+      <div class="btns">
+        <% if (mm.enabled) { %>
+          <button class="btn btn-ok" onclick="confirmMaintenanceDisable()"><i class="fa-solid fa-circle-check"></i>Bring system online</button>
+        <% } else { %>
+          <button class="btn btn-d" onclick="confirmMaintenanceEnable()"><i class="fa-solid fa-screwdriver-wrench"></i>Enable maintenance mode</button>
+        <% } %>
+      </div>
+    </section>
 
-        const res = await fetch('/admin/settings/chairman-signature', {
-            method: 'POST',
-            body: formData // no Content-Type header — browser sets multipart boundary
-        });
-        const result = await res.json();
+    <!-- ── REGISTRATION FEES ── -->
+    <section class="card">
+      <div class="chd">
+        <div class="ic c-blue"><i class="fa-solid fa-user-plus"></i></div>
+        <div>
+          <h2>Membership registration fees</h2>
+          <p>One-time fees charged when a new member or kiddies account is registered.</p>
+        </div>
+      </div>
 
-        if (result.success) {
-            showToast(result.message || 'Signature updated successfully!');
-            setTimeout(() => location.reload(), 1400);
-        } else {
-            showToast(result.message || 'Failed to upload signature.', 'error');
-            btn.disabled = false;
-            btn.innerHTML = originalHTML;
-        }
-    } catch (err) {
-        console.error(err);
-        showToast('Error uploading signature.', 'error');
-        btn.disabled = false;
-        btn.innerHTML = originalHTML;
-    }
+      <div class="grid">
+        <div class="field">
+          <div class="cur"><small>Current registration fee</small><b>₦<%= settings.registrationFees.adultRegistrationFee.toLocaleString() %></b></div>
+          <label for="adultRegFee"><i class="fa-solid fa-user"></i>Adult registration fee</label>
+          <div class="ig">
+            <span class="ad pre">₦</span>
+            <input type="number" id="adultRegFee" value="<%= settings.registrationFees.adultRegistrationFee %>" step="100" min="0" inputmode="numeric">
+          </div>
+          <div class="hint"><i class="fa-solid fa-circle-info"></i><span>One-time fee for adult members (18+ years).</span></div>
+        </div>
+
+        <div class="field">
+          <div class="cur"><small>Current kiddies fee</small><b>₦<%= settings.registrationFees.kiddiesRegistrationFee.toLocaleString() %></b></div>
+          <label for="kiddiesRegFee"><i class="fa-solid fa-child"></i>Kiddies registration fee</label>
+          <div class="ig">
+            <span class="ad pre">₦</span>
+            <input type="number" id="kiddiesRegFee" value="<%= settings.registrationFees.kiddiesRegistrationFee %>" step="100" min="0" inputmode="numeric">
+          </div>
+          <div class="hint"><i class="fa-solid fa-circle-info"></i><span>One-time fee for kiddies accounts.</span></div>
+        </div>
+      </div>
+
+      <div class="btns">
+        <button class="btn btn-o" onclick="showModal('resetRegFeesModal')"><i class="fa-solid fa-rotate-left"></i>Reset</button>
+        <button class="btn btn-p" onclick="updateRegFees()"><i class="fa-solid fa-floppy-disk"></i>Save changes</button>
+      </div>
+    </section>
+
+    <!-- ── KIDDIES ACCOUNT CONFIGURATION ── -->
+    <section class="card">
+      <div class="chd">
+        <div class="ic c-pink"><i class="fa-solid fa-child"></i></div>
+        <div>
+          <h2>Kiddies account configuration</h2>
+          <p>Age limits, fees and upgrade rules for children's savings accounts.</p>
+        </div>
+      </div>
+
+      <div class="note">
+        <i class="fa-solid fa-lightbulb"></i>
+        <div><strong>About kiddies accounts:</strong> Savings accounts for minors that upgrade to an adult account when they reach the upgrade age. They carry a preferential interest rate and reduced fees.</div>
+      </div>
+
+      <div class="grid">
+        <div class="field">
+          <label for="minAge"><i class="fa-solid fa-hourglass-start"></i>Minimum age</label>
+          <div class="ig">
+            <input type="number" id="minAge" value="<%= settings.kiddiesSettings.minAge %>" min="0" max="17" inputmode="numeric">
+            <span class="ad suf">years</span>
+          </div>
+          <div class="hint"><i class="fa-solid fa-circle-info"></i><span>Youngest age allowed to open a kiddies account.</span></div>
+        </div>
+
+        <div class="field">
+          <label for="maxAge"><i class="fa-solid fa-hourglass-end"></i>Maximum age</label>
+          <div class="ig">
+            <input type="number" id="maxAge" value="<%= settings.kiddiesSettings.maxAge %>" min="1" max="25" inputmode="numeric">
+            <span class="ad suf">years</span>
+          </div>
+          <div class="hint"><i class="fa-solid fa-circle-info"></i><span>Oldest age before a mandatory upgrade.</span></div>
+        </div>
+
+        <div class="field">
+          <label for="upgradeAge"><i class="fa-solid fa-arrow-up-right-dots"></i>Auto-upgrade age</label>
+          <div class="ig">
+            <input type="number" id="upgradeAge" value="<%= settings.kiddiesSettings.upgradeAge %>" min="16" max="25" inputmode="numeric">
+            <span class="ad suf">years</span>
+          </div>
+          <div class="hint"><i class="fa-solid fa-circle-info"></i><span>The account converts to an adult account at this age.</span></div>
+        </div>
+
+        <div class="field">
+          <label for="kiddiesInterest"><i class="fa-solid fa-percent"></i>Annual interest rate</label>
+          <div class="ig">
+            <input type="number" id="kiddiesInterest" value="<%= settings.kiddiesSettings.kiddiesInterestRate %>" step="0.1" min="0" max="100" inputmode="decimal">
+            <span class="ad suf">%</span>
+          </div>
+          <div class="hint"><i class="fa-solid fa-circle-info"></i><span>Preferential rate for kiddies savings.</span></div>
+        </div>
+
+        <div class="field">
+          <label for="kiddiesMonthlyFee"><i class="fa-solid fa-calendar-days"></i>Monthly maintenance fee</label>
+          <div class="ig">
+            <span class="ad pre">₦</span>
+            <input type="number" id="kiddiesMonthlyFee" value="<%= settings.kiddiesSettings.monthlyMaintenanceFee %>" step="50" min="0" inputmode="numeric">
+          </div>
+          <div class="hint"><i class="fa-solid fa-circle-info"></i><span>Charged each month to maintain the account.</span></div>
+        </div>
+
+        <div class="field">
+          <label for="upgradeFee"><i class="fa-solid fa-right-left"></i>Upgrade processing fee</label>
+          <div class="ig">
+            <span class="ad pre">₦</span>
+            <input type="number" id="upgradeFee" value="<%= settings.kiddiesSettings.upgradeProcessingFee %>" step="100" min="0" inputmode="numeric">
+          </div>
+          <div class="hint"><i class="fa-solid fa-circle-info"></i><span>One-time fee when converting to an adult account.</span></div>
+        </div>
+      </div>
+
+      <div class="sep"></div>
+
+      <div class="field">
+        <label for="autoUpgradeNotif"><i class="fa-solid fa-bell"></i>Upgrade notification period</label>
+        <select class="inp" id="autoUpgradeNotif">
+          <option value="30" <%= settings.kiddiesSettings.autoUpgradeNotificationDays == 30 ? 'selected' : '' %>>Notify 30 days before birthday</option>
+          <option value="60" <%= settings.kiddiesSettings.autoUpgradeNotificationDays == 60 ? 'selected' : '' %>>Notify 60 days before birthday</option>
+          <option value="90" <%= settings.kiddiesSettings.autoUpgradeNotificationDays == 90 ? 'selected' : '' %>>Notify 90 days before birthday</option>
+        </select>
+        <div class="hint"><i class="fa-solid fa-circle-info"></i><span>When to tell the account holder about the upcoming upgrade.</span></div>
+      </div>
+
+      <div class="btns">
+        <button class="btn btn-o" onclick="showModal('resetKiddiesModal')"><i class="fa-solid fa-rotate-left"></i>Reset to default</button>
+        <button class="btn btn-p" onclick="updateKiddiesSettings()"><i class="fa-solid fa-floppy-disk"></i>Save changes</button>
+      </div>
+    </section>
+
+    <!-- ── ADDITIONAL FEES ── -->
+    <section class="card">
+      <div class="chd">
+        <div class="ic c-cyan"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+        <div>
+          <h2>Additional fees &amp; charges</h2>
+          <p>ROI operating charge and other service fees.</p>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="field">
+          <label for="roiOperatingCharge"><i class="fa-solid fa-building"></i>ROI operating charge</label>
+          <div class="ig">
+            <input type="number" id="roiOperatingCharge" value="<%= settings.otherFees.roiOperatingCharge %>" step="0.5" min="0" max="50" inputmode="decimal">
+            <span class="ad suf">%</span>
+          </div>
+          <div class="hint"><i class="fa-solid fa-circle-info"></i><span>Share of interest income kept for the cooperative's operating expenses.</span></div>
+        </div>
+      </div>
+
+      <div class="btns">
+        <button class="btn btn-o" onclick="showModal('resetOtherFeesModal')"><i class="fa-solid fa-rotate-left"></i>Reset to default</button>
+        <button class="btn btn-p" onclick="updateOtherFees()"><i class="fa-solid fa-floppy-disk"></i>Save changes</button>
+      </div>
+    </section>
+
+    <!-- ── LOAN ROLLOVER WINDOW ── -->
+    <section class="card">
+      <div class="chd">
+        <div class="ic c-blue"><i class="fa-solid fa-rotate"></i></div>
+        <div>
+          <h2>Loan rollover window</h2>
+          <p>Control whether members can roll over loans, and when the window opens and closes around each due date.</p>
+        </div>
+      </div>
+
+      <div class="state <%= rwEnabled ? 'online' : 'offline' %>" id="rolloverStatusCard">
+        <div>
+          <div class="ttl" id="rolloverStatusTitle">Rollover is <strong><%= rwEnabled ? 'ENABLED' : 'DISABLED' %></strong></div>
+          <div class="meta">
+            <% if (rw.updatedAt) { %>
+              Last changed: <strong><%= new Date(rw.updatedAt).toLocaleString() %></strong>
+            <% } else { %>
+              No changes yet. Using defaults.
+            <% } %>
+          </div>
+        </div>
+        <label class="sw">
+          <input type="checkbox" id="rolloverEnabled" aria-label="Enable loan rollover" <%= rwEnabled ? 'checked' : '' %> onchange="updateRolloverPreview()">
+          <span class="tr"></span>
+        </label>
+      </div>
+
+      <div class="grid">
+        <div class="field">
+          <label for="rolloverOpensBefore"><i class="fa-solid fa-door-open"></i>Opens before due date</label>
+          <div class="ig">
+            <input type="number" id="rolloverOpensBefore" value="<%= rwBefore %>" min="0" max="90" step="1" inputmode="numeric" oninput="updateRolloverPreview()">
+            <span class="ad suf">days</span>
+          </div>
+          <div class="hint"><i class="fa-solid fa-circle-info"></i><span>0 = rollover opens only on the due date.</span></div>
+        </div>
+
+        <div class="field">
+          <label for="rolloverClosesAfter"><i class="fa-solid fa-door-closed"></i>Stays open after due date</label>
+          <div class="ig">
+            <input type="number" id="rolloverClosesAfter" value="<%= rwAfter %>" min="0" max="90" step="1" inputmode="numeric" oninput="updateRolloverPreview()">
+            <span class="ad suf">days</span>
+          </div>
+          <div class="hint"><i class="fa-solid fa-circle-info"></i><span>0 = closes at the due date. Increase to let overdue loans roll over.</span></div>
+        </div>
+      </div>
+
+      <div class="note" style="margin:22px 0 0">
+        <i class="fa-solid fa-eye"></i>
+        <div><strong>Preview</strong><br><span id="rolloverPreviewText"></span></div>
+      </div>
+
+      <div class="hint block"><i class="fa-solid fa-circle-info"></i><span>This applies to every member. A member whose rollover was blocked individually from Loan Management stays blocked regardless of this window.</span></div>
+
+      <div class="btns">
+        <button class="btn btn-o" onclick="showModal('resetRolloverModal')"><i class="fa-solid fa-rotate-left"></i>Reset to default</button>
+        <button class="btn btn-p" onclick="updateRolloverWindow()"><i class="fa-solid fa-floppy-disk"></i>Save changes</button>
+      </div>
+    </section>
+
+    <!-- ── REFERRAL PROGRAM ── -->
+    <section class="card">
+      <div class="chd">
+        <div class="ic c-purple"><i class="fa-solid fa-gift"></i></div>
+        <div>
+          <h2>Referral bonus program</h2>
+          <p>When enabled, new members can sign up with a referral code and the referrer earns a ₦1,000 bonus once the new member is approved.</p>
+        </div>
+      </div>
+
+      <div class="state <%= refOn ? 'online' : 'offline' %>">
+        <div>
+          <div class="ttl">Referral program is <strong><%= refOn ? 'ACTIVE' : 'DISABLED' %></strong></div>
+          <div class="meta">
+            <% if (refUpdate) { %>
+              Last changed: <strong><%= new Date(refUpdate).toLocaleString() %></strong>
+            <% } else { %>
+              No changes yet. Using default.
+            <% } %>
+          </div>
+        </div>
+        <label class="sw">
+          <input type="checkbox" id="referralProgramToggle" aria-label="Enable referral program" <%= refOn ? 'checked' : '' %> onchange="toggleReferralProgram(this.checked)">
+          <span class="tr"></span>
+        </label>
+      </div>
+
+      <div class="hint" style="margin:0"><i class="fa-solid fa-circle-info"></i><span>Turning this off stops new signups from being attributed to a referrer and blocks bonus payouts on approval. Referral relationships already recorded are unaffected either way.</span></div>
+    </section>
+
+    <!-- ── COMPANY BANK ACCOUNT ── -->
+    <section class="card">
+      <div class="chd">
+        <div class="ic c-purple"><i class="fa-solid fa-building-columns"></i></div>
+        <div>
+          <h2>Company bank account</h2>
+          <p>The cooperative's official account where members send deposits. The account name is verified live.</p>
+        </div>
+      </div>
+
+      <% if (settings.companyAccount && settings.companyAccount.accountNumber) { %>
+      <div class="acc">
+        <div class="acc-row">
+          <span class="l"><i class="fa-solid fa-building-columns"></i>Bank name</span>
+          <span class="v"><%= settings.companyAccount.bankName || '—' %></span>
+        </div>
+        <div class="acc-row">
+          <span class="l"><i class="fa-solid fa-hashtag"></i>Account number</span>
+          <span class="v mono" style="letter-spacing:2px"><%= settings.companyAccount.accountNumber %></span>
+        </div>
+        <div class="acc-row">
+          <span class="l"><i class="fa-solid fa-user"></i>Account name</span>
+          <span class="v"><%= settings.companyAccount.accountName || '—' %></span>
+        </div>
+      </div>
+      <% } else { %>
+      <div class="note">
+        <i class="fa-solid fa-circle-info"></i>
+        <div>No company bank account is set yet. Fill in the details below and the account name will be verified automatically before saving.</div>
+      </div>
+      <% } %>
+
+      <div class="grid">
+        <div class="field">
+          <label for="companyBankName"><i class="fa-solid fa-building-columns"></i>Bank name</label>
+          <input list="adminBanksList" id="companyBankName" class="inp"
+                 value="<%= settings.companyAccount ? settings.companyAccount.bankName : '' %>"
+                 placeholder="e.g. First Bank of Nigeria" autocomplete="off">
+          <datalist id="adminBanksList">
+            <% if (typeof nigeriaBanks !== 'undefined') { nigeriaBanks.forEach(function(bank){ %>
+              <option value="<%= bank %>">
+            <% }); } %>
+          </datalist>
+          <div class="hint"><i class="fa-solid fa-circle-info"></i><span>Select or type the full bank name.</span></div>
+        </div>
+
+        <div class="field">
+          <label for="companyAccountNumber"><i class="fa-solid fa-hashtag"></i>Account number</label>
+          <div class="ig">
+            <input type="text" id="companyAccountNumber"
+                   value="<%= settings.companyAccount ? settings.companyAccount.accountNumber : '' %>"
+                   placeholder="10-digit NUBAN" maxlength="10" inputmode="numeric" autocomplete="off">
+            <span class="ad suf" id="verifyIndicatorWrap" style="min-width:46px">
+              <span id="verifySpinner" style="display:none"><i class="fa-solid fa-circle-notch fa-spin" style="color:var(--brand)"></i></span>
+              <i class="fa-solid fa-circle-check" id="verifyOkIcon" style="display:none;color:var(--green);font-size:16px"></i>
+              <i class="fa-solid fa-circle-xmark" id="verifyFailIcon" style="display:none;color:var(--red);font-size:16px"></i>
+            </span>
+          </div>
+          <div class="hint"><i class="fa-solid fa-circle-info"></i><span>The account name is fetched automatically once you enter all 10 digits.</span></div>
+        </div>
+
+        <div class="field">
+          <label for="companyAccountName"><i class="fa-solid fa-user-tie"></i>Account name</label>
+          <input type="text" id="companyAccountName" class="inp"
+                 value="<%= settings.companyAccount ? settings.companyAccount.accountName : '' %>"
+                 placeholder="Auto-filled after verification" readonly>
+          <div id="verifyStatusBadge"></div>
+          <div class="hint"><i class="fa-solid fa-circle-info"></i><span>Verified from the bank's record. Read-only.</span></div>
+        </div>
+      </div>
+
+      <div class="btns">
+        <button class="btn btn-o" onclick="clearCompanyAccountFields()"><i class="fa-solid fa-xmark"></i>Clear fields</button>
+        <button class="btn btn-p" onclick="updateCompanyAccount()"><i class="fa-solid fa-floppy-disk"></i>Save account details</button>
+      </div>
+    </section>
+
+    <!-- ── CHAIRMAN SIGNATURE ── -->
+    <section class="card">
+      <div class="chd">
+        <div class="ic c-cyan"><i class="fa-solid fa-signature"></i></div>
+        <div>
+          <h2>Chairman signature</h2>
+          <p>The signature used on official cooperative documents and statements.</p>
+        </div>
+      </div>
+
+      <% if (chairman && chairman.officialSignature && chairman.officialSignature.url) { %>
+      <div class="sig">
+        <img src="<%= chairman.officialSignature.url %>" alt="Chairman signature">
+        <div>
+          Chairman: <strong><%= chairman.firstName %> <%= chairman.lastName %></strong><br>
+          Uploaded: <strong><%= new Date(chairman.officialSignature.updatedAt).toLocaleString() %></strong>
+        </div>
+      </div>
+      <% } else { %>
+      <div class="note">
+        <i class="fa-solid fa-circle-info"></i>
+        <div>No signature uploaded yet<% if (chairman) { %> for <%= chairman.firstName %> <%= chairman.lastName %><% } %>.</div>
+      </div>
+      <% } %>
+
+      <% if (adm.role && adm.role.name === 'chairman') { %>
+      <div class="field">
+        <label for="signatureFile"><i class="fa-solid fa-upload"></i>Upload new signature</label>
+        <input type="file" class="inp" id="signatureFile" accept=".jpg,.jpeg,.png,.pdf">
+        <div class="hint"><i class="fa-solid fa-circle-info"></i><span>JPEG, PNG or PDF, max 5MB. This replaces your existing signature immediately.</span></div>
+      </div>
+
+      <div class="btns">
+        <button class="btn btn-p" id="signatureUploadBtn" onclick="uploadChairmanSignature()"><i class="fa-solid fa-upload"></i>Upload signature</button>
+      </div>
+      <% } else { %>
+      <div class="hint" style="margin:0"><i class="fa-solid fa-lock"></i><span>Only the chairman can upload this signature.</span></div>
+      <% } %>
+    </section>
+
+    <!-- ── DANGER ZONE ── -->
+    <section class="card danger">
+      <div class="chd" style="border-bottom-color:rgba(224,69,69,.2)">
+        <div class="ic c-red"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <div>
+          <h2 style="color:var(--red)">Danger zone</h2>
+          <p>Actions here permanently change or delete data and cannot be undone.</p>
+          <span class="irrev"><i class="fa-solid fa-biohazard"></i>Irreversible</span>
+        </div>
+      </div>
+
+      <div class="danger-row">
+        <div>
+          <h4><i class="fa-solid fa-database"></i>Clear entire database</h4>
+          <p>Permanently deletes <strong>all data</strong> from every collection: members, accounts, transactions, loans, kiddies accounts, admin logs, the company ledger and more. Settings are reset to factory defaults.</p>
+        </div>
+        <button class="btn btn-d" onclick="openClearDbWarning()"><i class="fa-solid fa-trash-can"></i>Clear database</button>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="powered-by" style="max-width:1100px"><i class="fa-solid fa-bolt" style="color:var(--gold);margin-right:5px"></i>Powered by <strong>JESZ LIMITED</strong></div>
+</main>
+
+<!-- ════ MOBILE TAB BAR ════ -->
+<nav class="tabs" aria-label="Quick navigation">
+  <a href="/admin/dashboard"><i class="fa-solid fa-chart-pie"></i>Overview</a>
+  <a href="/admin/transaction-approvals"><i class="fa-solid fa-list-check"></i>Approvals</a>
+  <a href="/admin/manage-members"><i class="fa-solid fa-users"></i>Members</a>
+  <a href="/admin/manage-loan"><i class="fa-solid fa-hand-holding-dollar"></i>Loans</a>
+  <a class="on" href="#" data-sb-toggle onclick="toggleSidebar();return false"><i class="fa-solid fa-ellipsis"></i>More</a>
+</nav>
+
+<!-- ═══════════ MODALS ═══════════ -->
+
+<!-- Reset registration fees -->
+<div class="mdl" id="resetRegFeesModal" role="dialog" aria-modal="true">
+  <div class="mdl-box sm">
+    <div class="mdl-body">
+      <div class="cic warn"><i class="fa-solid fa-rotate-left"></i></div>
+      <div class="cti">Reset fees?</div>
+      <p class="ctx">Registration fees will be reset to their default values.<br><strong>Adult: ₦5,000 / Kiddies: ₦2,500</strong></p>
+    </div>
+    <div class="mdl-foot">
+      <button class="btn btn-o" onclick="hideModal('resetRegFeesModal')">Cancel</button>
+      <button class="btn btn-w" onclick="doResetRegFees()">Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reset kiddies settings -->
+<div class="mdl" id="resetKiddiesModal" role="dialog" aria-modal="true">
+  <div class="mdl-box sm">
+    <div class="mdl-body">
+      <div class="cic warn"><i class="fa-solid fa-rotate-left"></i></div>
+      <div class="cti">Reset kiddies settings?</div>
+      <p class="ctx">All kiddies account settings will be restored to their system defaults.</p>
+    </div>
+    <div class="mdl-foot">
+      <button class="btn btn-o" onclick="hideModal('resetKiddiesModal')">Cancel</button>
+      <button class="btn btn-w" onclick="doResetKiddiesSettings()">Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reset other fees -->
+<div class="mdl" id="resetOtherFeesModal" role="dialog" aria-modal="true">
+  <div class="mdl-box sm">
+    <div class="mdl-body">
+      <div class="cic warn"><i class="fa-solid fa-rotate-left"></i></div>
+      <div class="cti">Reset fees?</div>
+      <p class="ctx">ROI operating charge will be reset to <strong>10%</strong>.</p>
+    </div>
+    <div class="mdl-foot">
+      <button class="btn btn-o" onclick="hideModal('resetOtherFeesModal')">Cancel</button>
+      <button class="btn btn-w" onclick="doResetOtherFees()">Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reset rollover window -->
+<div class="mdl" id="resetRolloverModal" role="dialog" aria-modal="true">
+  <div class="mdl-box sm">
+    <div class="mdl-body">
+      <div class="cic warn"><i class="fa-solid fa-rotate-left"></i></div>
+      <div class="cti">Reset rollover window?</div>
+      <p class="ctx">Rollover will be enabled, opening <strong>3 days before</strong> the due date and closing <strong>at the due date</strong>. Click Save afterwards to apply.</p>
+    </div>
+    <div class="mdl-foot">
+      <button class="btn btn-o" onclick="hideModal('resetRolloverModal')">Cancel</button>
+      <button class="btn btn-w" onclick="doResetRolloverWindow()">Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- Enable maintenance -->
+<div class="mdl" id="maintenanceEnableModal" role="dialog" aria-modal="true">
+  <div class="mdl-box">
+    <div class="mdl-body">
+      <div class="cic dng"><i class="fa-solid fa-screwdriver-wrench"></i></div>
+      <div class="cti">Take system offline?</div>
+      <p class="ctx">This makes the portal <strong>inaccessible to all members immediately</strong>. They will see the message below until you bring the system back online.</p>
+      <div class="note">
+        <i class="fa-solid fa-eye"></i>
+        <div><strong>Members will see</strong><br><em id="maintenancePreviewText"></em></div>
+      </div>
+    </div>
+    <div class="mdl-foot">
+      <button class="btn btn-o" onclick="hideModal('maintenanceEnableModal')">Cancel</button>
+      <button class="btn btn-d" onclick="doToggleMaintenance(true)"><i class="fa-solid fa-power-off"></i>Take offline</button>
+    </div>
+  </div>
+</div>
+
+<!-- Disable maintenance -->
+<div class="mdl" id="maintenanceDisableModal" role="dialog" aria-modal="true">
+  <div class="mdl-box sm">
+    <div class="mdl-body">
+      <div class="cic ok"><i class="fa-solid fa-circle-check"></i></div>
+      <div class="cti">Bring system online?</div>
+      <p class="ctx">Members will be able to access the portal normally again.</p>
+    </div>
+    <div class="mdl-foot">
+      <button class="btn btn-o" onclick="hideModal('maintenanceDisableModal')">Cancel</button>
+      <button class="btn btn-ok" onclick="doToggleMaintenance(false)"><i class="fa-solid fa-check"></i>Bring online</button>
+    </div>
+  </div>
+</div>
+
+<!-- Clear DB step 1 -->
+<div class="mdl" id="clearDbWarningModal" role="dialog" aria-modal="true">
+  <div class="mdl-box danger">
+    <div class="mdl-head">
+      <h3><i class="fa-solid fa-skull-crossbones"></i>Danger: clear entire database</h3>
+      <button class="mdl-x" onclick="hideModal('clearDbWarningModal')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="mdl-body">
+      <div class="cic dng"><i class="fa-solid fa-database"></i></div>
+      <div class="cti" style="color:var(--red)">This will erase everything</div>
+      <p class="ctx">Clicking <strong>Continue</strong> permanently deletes <strong>all data</strong> from the database, including members, accounts, transactions, loans, reports and settings.</p>
+      <div class="erase">
+        <h5>What will be erased</h5>
+        <div class="erase-grid">
+          <span><i class="fa-solid fa-circle-xmark"></i>All member accounts</span>
+          <span><i class="fa-solid fa-circle-xmark"></i>All transactions</span>
+          <span><i class="fa-solid fa-circle-xmark"></i>All kiddies accounts</span>
+          <span><i class="fa-solid fa-circle-xmark"></i>All loan records</span>
+          <span><i class="fa-solid fa-circle-xmark"></i>All deposit reports</span>
+          <span><i class="fa-solid fa-circle-xmark"></i>All withdrawal records</span>
+          <span><i class="fa-solid fa-circle-xmark"></i>All admin logs</span>
+          <span><i class="fa-solid fa-circle-xmark"></i>All company ledger entries</span>
+        </div>
+      </div>
+      <div class="warnbox"><i class="fa-solid fa-triangle-exclamation"></i><div><strong>This action is irreversible.</strong> There is no undo. Make sure you have a backup before you continue.</div></div>
+    </div>
+    <div class="mdl-foot">
+      <button class="btn btn-o" onclick="hideModal('clearDbWarningModal')">Cancel</button>
+      <button class="btn btn-d" onclick="proceedToClearDbCode()"><i class="fa-solid fa-arrow-right"></i>Continue: enter admin code</button>
+    </div>
+  </div>
+</div>
+
+<!-- Clear DB step 2 -->
+<div class="mdl" id="clearDbCodeModal" role="dialog" aria-modal="true">
+  <div class="mdl-box sm danger">
+    <div class="mdl-head">
+      <h3><i class="fa-solid fa-key"></i>Enter admin code</h3>
+      <button class="mdl-x" onclick="hideModal('clearDbCodeModal')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="mdl-body">
+      <div class="cic dng"><i class="fa-solid fa-lock"></i></div>
+      <div class="cti" style="color:var(--red);font-size:16px">Final confirmation</div>
+      <p class="ctx" style="margin-bottom:16px">Enter the secret admin code to authorise this irreversible action.</p>
+      <input type="password" id="adminClearCode" class="inp code-in" placeholder="••••••••" autocomplete="off" maxlength="32">
+      <div id="clearCodeError" class="code-err"><i class="fa-solid fa-circle-exclamation" style="margin-right:6px"></i><span id="clearCodeErrorText"></span></div>
+    </div>
+    <div class="mdl-foot">
+      <button class="btn btn-o" onclick="hideModal('clearDbCodeModal')">Cancel</button>
+      <button class="btn btn-d" id="clearDbSubmitBtn" onclick="submitClearDatabase()"><i class="fa-solid fa-trash-can"></i>Clear database</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ SCRIPTS ════ -->
+<script>
+(function(){
+  try{ const saved = localStorage.getItem('cds-theme'); if(saved) document.documentElement.setAttribute('data-theme', saved); }catch(e){}
+})();
+function toggleTheme(){
+  const r = document.documentElement;
+  const cur = r.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  r.setAttribute('data-theme', next);
+  try{ localStorage.setItem('cds-theme', next); }catch(e){}
+}
+function toggleSidebar(){
+  const open = document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sbOverlay').classList.toggle('show', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sbOverlay').classList.remove('show');
+  document.body.style.overflow = '';
+}
+document.addEventListener('click', function(e){
+  const sb = document.getElementById('sidebar');
+  if(window.innerWidth<=900 && sb.classList.contains('open') && !sb.contains(e.target) && !e.target.closest('.hamburger,[data-sb-toggle]')) closeSidebar();
+});
+
+// ══════ TOAST ══════
+function showToast(message, type) {
+  type = type || 'success';
+  const icons = { success: 'fa-circle-check', error: 'fa-circle-exclamation', warning: 'fa-triangle-exclamation' };
+  const container = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  const ic = document.createElement('i'); ic.className = 'fa-solid ' + (icons[type] || icons.success) + ' ti';
+  const sp = document.createElement('span'); sp.textContent = message;
+  const x  = document.createElement('i'); x.className = 'fa-solid fa-xmark x'; x.onclick = function(){ t.remove(); };
+  t.appendChild(ic); t.appendChild(sp); t.appendChild(x);
+  container.appendChild(t);
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ t.classList.add('show'); }); });
+  setTimeout(function(){ t.classList.remove('show'); setTimeout(function(){ t.remove(); }, 400); }, 4500);
 }
 
-    // ══════════════════════════════════════════════════════════════
-    // MAINTENANCE MODE
-    // ══════════════════════════════════════════════════════════════
-    function confirmMaintenanceEnable() {
-        const msg = document.getElementById('maintenanceMessage').value.trim()
-                  || 'The system is currently undergoing scheduled maintenance. Please check back shortly.';
-        document.getElementById('maintenancePreviewText').textContent = msg;
-        showModal('maintenanceEnableModal');
-    }
-    function confirmMaintenanceDisable() { showModal('maintenanceDisableModal'); }
+// ══════ MODAL HELPERS ══════
+function showModal(id) {
+  document.getElementById(id).classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+function hideModal(id) {
+  document.getElementById(id).classList.remove('show');
+  if (!document.querySelector('.mdl.show') && !document.getElementById('sidebar').classList.contains('open')) document.body.style.overflow = '';
+}
+document.querySelectorAll('.mdl').forEach(function(m){
+  m.addEventListener('mousedown', function(e){ if (e.target === m) hideModal(m.id); });
+});
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape') document.querySelectorAll('.mdl.show').forEach(function(m){ hideModal(m.id); });
+});
 
-    async function doToggleMaintenance(enable) {
-        hideModal(enable ? 'maintenanceEnableModal' : 'maintenanceDisableModal');
-        const message = document.getElementById('maintenanceMessage').value.trim();
-        try {
-            const res    = await fetch('/admin/settings/maintenance-mode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: enable, message }) });
-            const result = await res.json();
-            if (result.success) {
-                showToast(result.message || (enable ? 'Maintenance mode enabled.' : 'System is back online.'));
-                setTimeout(() => location.reload(), 1600);
-            } else {
-                showToast(result.message || 'Failed to update maintenance mode.', 'error');
-            }
-        } catch { showToast('Error toggling maintenance mode.', 'error'); }
-    }
-
-    // ══════════════════════════════════════════════════════════════
-    // COMPANY BANK ACCOUNT — LIVE VERIFICATION
-    // ══════════════════════════════════════════════════════════════
-    let _verifyTimer = null;
-
-    function _setVerifyState(state, label = '') {
-        const spinner   = document.getElementById('verifySpinner');
-        const okIcon    = document.getElementById('verifyOkIcon');
-        const failIcon  = document.getElementById('verifyFailIcon');
-        const nameInput = document.getElementById('companyAccountName');
-        const badge     = document.getElementById('verifyStatusBadge');
-        spinner.style.display  = 'none';
-        okIcon.style.display   = 'none';
-        failIcon.style.display = 'none';
-        nameInput.classList.remove('account-name-verified', 'account-name-error');
-        badge.innerHTML = '';
-        if (state === 'loading') {
-            spinner.style.display = 'inline-block';
-            badge.innerHTML = `<span class="verify-badge v-loading"><i class="fas fa-circle-notch fa-spin me-1"></i>Verifying account…</span>`;
-        } else if (state === 'success') {
-            okIcon.style.display = 'inline-block';
-            nameInput.classList.add('account-name-verified');
-            badge.innerHTML = `<span class="verify-badge v-success"><i class="fas fa-check-circle me-1"></i>Verified — ${label}</span>`;
-        } else if (state === 'error') {
-            failIcon.style.display = 'inline-block';
-            nameInput.classList.add('account-name-error');
-            nameInput.value = '';
-            badge.innerHTML = `<span class="verify-badge v-error"><i class="fas fa-exclamation-circle me-1"></i>${label || 'Verification failed. Check account number and bank.'}</span>`;
-        }
-    }
-
-    async function _doVerifyCompanyAccount() {
-        const bank   = document.getElementById('companyBankName').value.trim();
-        const accNum = document.getElementById('companyAccountNumber').value.trim();
-        const nameEl = document.getElementById('companyAccountName');
-        if (!bank || accNum.length !== 10) { _setVerifyState('idle'); nameEl.value = ''; return; }
-        _setVerifyState('loading');
-        try {
-            const res  = await fetch(`/club-de-star-cooperative/verifyBankAccount?bank=${encodeURIComponent(bank)}&accountNumber=${accNum}`);
-            const data = await res.json();
-            if (data.success && data.accountName) {
-                nameEl.value = data.accountName;
-                _setVerifyState('success', data.accountName);
-            } else {
-                _setVerifyState('error', data.error || 'Account not found.');
-            }
-        } catch (err) {
-            console.error(err);
-            _setVerifyState('error', 'Network error. Please try again.');
-        }
-    }
-
-    document.addEventListener('DOMContentLoaded', function () {
-        const accInput  = document.getElementById('companyAccountNumber');
-        const bankInput = document.getElementById('companyBankName');
-        accInput.addEventListener('input', function () {
-            this.value = this.value.replace(/\D/g, '').slice(0, 10);
-            clearTimeout(_verifyTimer);
-            if (this.value.length === 10) { _verifyTimer = setTimeout(_doVerifyCompanyAccount, 600); }
-            else { _setVerifyState('idle'); document.getElementById('companyAccountName').value = ''; }
-        });
-        bankInput.addEventListener('change', function () {
-            clearTimeout(_verifyTimer);
-            if (accInput.value.length === 10) { _verifyTimer = setTimeout(_doVerifyCompanyAccount, 400); }
-        });
-        loadSidebarPendingCount();
+// ══════ REFERRAL PROGRAM ══════
+async function toggleReferralProgram(enabled) {
+  const toggle = document.getElementById('referralProgramToggle');
+  toggle.disabled = true;
+  try {
+    const res = await fetch('/admin/settings/referral-program', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled })
     });
-
-    async function updateCompanyAccount() {
-        const bankName      = document.getElementById('companyBankName').value.trim();
-        const accountNumber = document.getElementById('companyAccountNumber').value.trim();
-        const accountName   = document.getElementById('companyAccountName').value.trim();
-        if (!bankName || !accountNumber || !accountName) { showToast('Please fill all fields. Account name must be verified first.', 'error'); return; }
-        const nameEl = document.getElementById('companyAccountName');
-        if (accountNumber.length === 10 && !nameEl.classList.contains('account-name-verified')) {
-            showToast('Please wait for the account verification to complete before saving.', 'warning');
-            return;
-        }
-        try {
-            const res    = await fetch('/admin/settings/company-account', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bankName, accountNumber, accountName }) });
-            const result = await res.json();
-            if (result.success) { showToast('Company account details saved successfully!'); setTimeout(() => location.reload(), 1600); }
-            else { showToast(result.message || 'Failed to save account details.', 'error'); }
-        } catch { showToast('Error saving company account details.', 'error'); }
+    const result = await res.json();
+    if (result.success) {
+      showToast(result.message || (enabled ? 'Referral program enabled.' : 'Referral program disabled.'));
+      setTimeout(() => location.reload(), 1200);
+    } else {
+      toggle.checked = !enabled;
+      showToast(result.message || 'Failed to update referral program.', 'error');
     }
+  } catch {
+    toggle.checked = !enabled;
+    showToast('Error updating referral program.', 'error');
+  } finally {
+    toggle.disabled = false;
+  }
+}
 
-    function clearCompanyAccountFields() {
-        document.getElementById('companyBankName').value      = '';
-        document.getElementById('companyAccountNumber').value = '';
-        document.getElementById('companyAccountName').value   = '';
-        _setVerifyState('idle');
+// ══════ REGISTRATION FEES ══════
+async function updateRegFees() {
+  try {
+    const res    = await fetch('/admin/settings/registration-fees', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ adultFee: document.getElementById('adultRegFee').value, kiddiesFee: document.getElementById('kiddiesRegFee').value }) });
+    const result = await res.json();
+    showToast(result.message || 'Registration fees updated.', result.success ? 'success' : 'error');
+  } catch { showToast('Error updating registration fees.', 'error'); }
+}
+function doResetRegFees() {
+  document.getElementById('adultRegFee').value   = '5000';
+  document.getElementById('kiddiesRegFee').value = '2500';
+  hideModal('resetRegFeesModal');
+  showToast('Registration fees reset to default values.', 'warning');
+}
+
+// ══════ KIDDIES SETTINGS ══════
+async function updateKiddiesSettings() {
+  const payload = {
+    minAge: document.getElementById('minAge').value, maxAge: document.getElementById('maxAge').value,
+    upgradeAge: document.getElementById('upgradeAge').value, monthlyFee: document.getElementById('kiddiesMonthlyFee').value,
+    upgradeFee: document.getElementById('upgradeFee').value, interestRate: document.getElementById('kiddiesInterest').value,
+    notificationDays: document.getElementById('autoUpgradeNotif').value
+  };
+  try {
+    const res    = await fetch('/admin/settings/kiddies-settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const result = await res.json();
+    showToast(result.message || 'Kiddies settings updated.', result.success ? 'success' : 'error');
+  } catch { showToast('Error updating kiddies settings.', 'error'); }
+}
+function doResetKiddiesSettings() {
+  document.getElementById('minAge').value            = '0';
+  document.getElementById('maxAge').value            = '17';
+  document.getElementById('upgradeAge').value        = '18';
+  document.getElementById('kiddiesMonthlyFee').value = '100';
+  document.getElementById('upgradeFee').value        = '1000';
+  document.getElementById('kiddiesInterest').value   = '7.5';
+  document.getElementById('autoUpgradeNotif').value  = '60';
+  hideModal('resetKiddiesModal');
+  showToast('Kiddies settings reset to defaults.', 'warning');
+}
+
+// ══════ OTHER FEES ══════
+async function updateOtherFees() {
+  try {
+    const res    = await fetch('/admin/settings/other-fees', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ roiOperating: document.getElementById('roiOperatingCharge').value }) });
+    const result = await res.json();
+    showToast(result.message || 'Additional fees updated.', result.success ? 'success' : 'error');
+  } catch { showToast('Error updating additional fees.', 'error'); }
+}
+function doResetOtherFees() {
+  document.getElementById('roiOperatingCharge').value = '10';
+  hideModal('resetOtherFeesModal');
+  showToast('Additional fees reset to defaults.', 'warning');
+}
+
+// ══════ ROLLOVER WINDOW ══════
+function updateRolloverPreview() {
+  const enabled = document.getElementById('rolloverEnabled').checked;
+  const before  = parseInt(document.getElementById('rolloverOpensBefore').value, 10);
+  const after   = parseInt(document.getElementById('rolloverClosesAfter').value, 10);
+  const out     = document.getElementById('rolloverPreviewText');
+  const card    = document.getElementById('rolloverStatusCard');
+  const title   = document.getElementById('rolloverStatusTitle');
+
+  card.classList.toggle('online', enabled);
+  card.classList.toggle('offline', !enabled);
+  title.innerHTML = 'Rollover is <strong>' + (enabled ? 'ENABLED' : 'DISABLED') + '</strong>';
+
+  if (!enabled) { out.textContent = 'Rollover is disabled for all members.'; return; }
+  if (isNaN(before) || isNaN(after) || before < 0 || after < 0) {
+    out.textContent = 'Enter whole numbers of 0 or more.';
+    return;
+  }
+
+  const d = n => n + ' day' + (n === 1 ? '' : 's');
+  let txt;
+  if (before === 0 && after === 0) txt = 'Rollover is available on the due date only.';
+  else if (before === 0)           txt = 'Rollover opens on the due date and stays open for ' + d(after) + ' after it.';
+  else if (after === 0)            txt = 'Rollover opens ' + d(before) + ' before the due date and closes at the due date.';
+  else                             txt = 'Rollover opens ' + d(before) + ' before the due date and stays open for ' + d(after) + ' after it.';
+  out.textContent = txt;
+}
+
+async function updateRolloverWindow() {
+  const before = parseInt(document.getElementById('rolloverOpensBefore').value, 10);
+  const after  = parseInt(document.getElementById('rolloverClosesAfter').value, 10);
+  if (isNaN(before) || isNaN(after) || before < 0 || after < 0 || before > 90 || after > 90) {
+    showToast('Days must be whole numbers between 0 and 90.', 'error');
+    return;
+  }
+  const payload = {
+    enabled: document.getElementById('rolloverEnabled').checked,
+    opensDaysBeforeDue: before,
+    closesDaysAfterDue: after
+  };
+  try {
+    const res    = await fetch('/admin/settings/rollover-window', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const result = await res.json();
+    showToast(result.message || 'Rollover window updated.', result.success ? 'success' : 'error');
+    if (result.success) setTimeout(() => location.reload(), 1200);
+  } catch { showToast('Error updating rollover window.', 'error'); }
+}
+
+function doResetRolloverWindow() {
+  document.getElementById('rolloverEnabled').checked   = true;
+  document.getElementById('rolloverOpensBefore').value = '3';
+  document.getElementById('rolloverClosesAfter').value = '0';
+  updateRolloverPreview();
+  hideModal('resetRolloverModal');
+  showToast('Rollover window reset to defaults. Click Save changes to apply.', 'warning');
+}
+
+// ══════ CHAIRMAN SIGNATURE ══════
+async function uploadChairmanSignature() {
+  const fileInput = document.getElementById('signatureFile');
+  const file = fileInput && fileInput.files[0];
+  if (!file) { showToast('Please choose a file first.', 'error'); return; }
+
+  const btn = document.getElementById('signatureUploadBtn');
+  const originalHTML = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>Uploading…';
+
+  try {
+    const formData = new FormData();
+    formData.append('signature', file);
+    const res = await fetch('/admin/settings/chairman-signature', { method: 'POST', body: formData });
+    const result = await res.json();
+
+    if (result.success) {
+      showToast(result.message || 'Signature updated successfully!');
+      setTimeout(() => location.reload(), 1400);
+    } else {
+      showToast(result.message || 'Failed to upload signature.', 'error');
+      btn.disabled = false;
+      btn.innerHTML = originalHTML;
     }
+  } catch (err) {
+    console.error(err);
+    showToast('Error uploading signature.', 'error');
+    btn.disabled = false;
+    btn.innerHTML = originalHTML;
+  }
+}
 
-    // ══════════════════════════════════════════════════════════════
-    // DANGER ZONE — CLEAR DATABASE
-    // ══════════════════════════════════════════════════════════════
-    function openClearDbWarning() { showModal('clearDbWarningModal'); }
+// ══════ MAINTENANCE MODE ══════
+function confirmMaintenanceEnable() {
+  const msg = document.getElementById('maintenanceMessage').value.trim()
+            || 'The system is currently undergoing scheduled maintenance. Please check back shortly.';
+  document.getElementById('maintenancePreviewText').textContent = msg;
+  showModal('maintenanceEnableModal');
+}
+function confirmMaintenanceDisable() { showModal('maintenanceDisableModal'); }
 
-    function proceedToClearDbCode() {
-        hideModal('clearDbWarningModal');
-        setTimeout(() => {
-            document.getElementById('adminClearCode').value = '';
-            document.getElementById('clearCodeError').style.display = 'none';
-            showModal('clearDbCodeModal');
-        }, 350);
+async function doToggleMaintenance(enable) {
+  hideModal(enable ? 'maintenanceEnableModal' : 'maintenanceDisableModal');
+  const message = document.getElementById('maintenanceMessage').value.trim();
+  try {
+    const res    = await fetch('/admin/settings/maintenance-mode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: enable, message }) });
+    const result = await res.json();
+    if (result.success) {
+      showToast(result.message || (enable ? 'Maintenance mode enabled.' : 'System is back online.'));
+      setTimeout(() => location.reload(), 1600);
+    } else {
+      showToast(result.message || 'Failed to update maintenance mode.', 'error');
     }
+  } catch { showToast('Error toggling maintenance mode.', 'error'); }
+}
 
-    async function submitClearDatabase() {
-        const adminCode = document.getElementById('adminClearCode').value.trim();
-        const errorEl   = document.getElementById('clearCodeError');
-        const errorText = document.getElementById('clearCodeErrorText');
-        if (!adminCode) { errorEl.style.display = 'block'; errorText.textContent = 'Please enter the admin code.'; return; }
-        const btn = document.getElementById('clearDbSubmitBtn');
-        const originalHTML = btn.innerHTML;
-        btn.disabled  = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Clearing…';
-        errorEl.style.display = 'none';
-        try {
-            const res    = await fetch('/admin/settings/clear-database', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ adminCode }) });
-            const result = await res.json();
-            if (result.success) {
-                hideModal('clearDbCodeModal');
-                showToast(`✅ ${result.message}`, 'success');
-                setTimeout(() => { window.location.href = '/login'; }, 2500);
-            } else {
-                errorEl.style.display = 'block';
-                errorText.textContent = result.message || 'Incorrect code. Try again.';
-                btn.disabled  = false;
-                btn.innerHTML = originalHTML;
-            }
-        } catch {
-            errorEl.style.display = 'block';
-            errorText.textContent = 'Network error. Please try again.';
-            btn.disabled  = false;
-            btn.innerHTML = originalHTML;
-        }
-    }
+// ══════ COMPANY BANK ACCOUNT: LIVE VERIFICATION ══════
+let _verifyTimer = null;
 
-    // ══════════════════════════════════════════════════════════════
-    // SIDEBAR PENDING BADGE
-    // ══════════════════════════════════════════════════════════════
-    async function loadSidebarPendingCount() {
-        try {
-            const res  = await fetch('/admin/pending-approvals-count');
-            const data = await res.json();
-            const badge = document.getElementById('sidebarPendingBadge');
-            if (!badge) return;
-            data.count > 0
-                ? (badge.style.display = 'inline-block', badge.textContent = data.count)
-                : (badge.style.display = 'none');
-        } catch (e) { console.error('Sidebar badge error:', e); }
+function _setVerifyState(state, label) {
+  label = label || '';
+  const spinner   = document.getElementById('verifySpinner');
+  const okIcon    = document.getElementById('verifyOkIcon');
+  const failIcon  = document.getElementById('verifyFailIcon');
+  const nameInput = document.getElementById('companyAccountName');
+  const badge     = document.getElementById('verifyStatusBadge');
+  spinner.style.display  = 'none';
+  okIcon.style.display   = 'none';
+  failIcon.style.display = 'none';
+  nameInput.classList.remove('account-name-verified', 'account-name-error');
+  badge.textContent = '';
+
+  function mkBadge(cls, icon, text) {
+    const s = document.createElement('span'); s.className = 'vb ' + cls;
+    const i = document.createElement('i'); i.className = 'fa-solid ' + icon;
+    const t = document.createElement('span'); t.textContent = text;
+    s.appendChild(i); s.appendChild(t); badge.appendChild(s);
+  }
+
+  if (state === 'loading') {
+    spinner.style.display = 'inline-block';
+    mkBadge('v-loading', 'fa-circle-notch fa-spin', 'Verifying account…');
+  } else if (state === 'success') {
+    okIcon.style.display = 'inline-block';
+    nameInput.classList.add('account-name-verified');
+    mkBadge('v-success', 'fa-circle-check', 'Verified: ' + label);
+  } else if (state === 'error') {
+    failIcon.style.display = 'inline-block';
+    nameInput.classList.add('account-name-error');
+    nameInput.value = '';
+    mkBadge('v-error', 'fa-circle-exclamation', label || 'Verification failed. Check the account number and bank.');
+  }
+}
+
+async function _doVerifyCompanyAccount() {
+  const bank   = document.getElementById('companyBankName').value.trim();
+  const accNum = document.getElementById('companyAccountNumber').value.trim();
+  const nameEl = document.getElementById('companyAccountName');
+  if (!bank || accNum.length !== 10) { _setVerifyState('idle'); nameEl.value = ''; return; }
+  _setVerifyState('loading');
+  try {
+    const res  = await fetch('/club-de-star-cooperative/verifyBankAccount?bank=' + encodeURIComponent(bank) + '&accountNumber=' + accNum);
+    const data = await res.json();
+    if (data.success && data.accountName) {
+      nameEl.value = data.accountName;
+      _setVerifyState('success', data.accountName);
+    } else {
+      _setVerifyState('error', data.error || 'Account not found.');
     }
-    </script>
+  } catch (err) {
+    console.error(err);
+    _setVerifyState('error', 'Network error. Please try again.');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  const accInput  = document.getElementById('companyAccountNumber');
+  const bankInput = document.getElementById('companyBankName');
+  accInput.addEventListener('input', function () {
+    this.value = this.value.replace(/\D/g, '').slice(0, 10);
+    clearTimeout(_verifyTimer);
+    if (this.value.length === 10) { _verifyTimer = setTimeout(_doVerifyCompanyAccount, 600); }
+    else { _setVerifyState('idle'); document.getElementById('companyAccountName').value = ''; }
+  });
+  bankInput.addEventListener('change', function () {
+    clearTimeout(_verifyTimer);
+    if (accInput.value.length === 10) { _verifyTimer = setTimeout(_doVerifyCompanyAccount, 400); }
+  });
+  updateRolloverPreview();
+  loadSidebarPendingCount();
+});
+
+async function updateCompanyAccount() {
+  const bankName      = document.getElementById('companyBankName').value.trim();
+  const accountNumber = document.getElementById('companyAccountNumber').value.trim();
+  const accountName   = document.getElementById('companyAccountName').value.trim();
+  if (!bankName || !accountNumber || !accountName) { showToast('Please fill all fields. The account name must be verified first.', 'error'); return; }
+  const nameEl = document.getElementById('companyAccountName');
+  if (accountNumber.length === 10 && !nameEl.classList.contains('account-name-verified')) {
+    showToast('Please wait for the account verification to finish before saving.', 'warning');
+    return;
+  }
+  try {
+    const res    = await fetch('/admin/settings/company-account', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bankName, accountNumber, accountName }) });
+    const result = await res.json();
+    if (result.success) { showToast('Company account details saved successfully!'); setTimeout(() => location.reload(), 1600); }
+    else { showToast(result.message || 'Failed to save account details.', 'error'); }
+  } catch { showToast('Error saving company account details.', 'error'); }
+}
+
+function clearCompanyAccountFields() {
+  document.getElementById('companyBankName').value      = '';
+  document.getElementById('companyAccountNumber').value = '';
+  document.getElementById('companyAccountName').value   = '';
+  _setVerifyState('idle');
+}
+
+// ══════ DANGER ZONE: CLEAR DATABASE ══════
+function openClearDbWarning() { showModal('clearDbWarningModal'); }
+
+function proceedToClearDbCode() {
+  hideModal('clearDbWarningModal');
+  setTimeout(() => {
+    document.getElementById('adminClearCode').value = '';
+    document.getElementById('clearCodeError').style.display = 'none';
+    showModal('clearDbCodeModal');
+  }, 250);
+}
+
+async function submitClearDatabase() {
+  const adminCode = document.getElementById('adminClearCode').value.trim();
+  const errorEl   = document.getElementById('clearCodeError');
+  const errorText = document.getElementById('clearCodeErrorText');
+  if (!adminCode) { errorEl.style.display = 'block'; errorText.textContent = 'Please enter the admin code.'; return; }
+  const btn = document.getElementById('clearDbSubmitBtn');
+  const originalHTML = btn.innerHTML;
+  btn.disabled  = true;
+  btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>Clearing…';
+  errorEl.style.display = 'none';
+  try {
+    const res    = await fetch('/admin/settings/clear-database', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ adminCode }) });
+    const result = await res.json();
+    if (result.success) {
+      hideModal('clearDbCodeModal');
+      showToast('✅ ' + result.message, 'success');
+      setTimeout(() => { window.location.href = '/login'; }, 2500);
+    } else {
+      errorEl.style.display = 'block';
+      errorText.textContent = result.message || 'Incorrect code. Try again.';
+      btn.disabled  = false;
+      btn.innerHTML = originalHTML;
+    }
+  } catch {
+    errorEl.style.display = 'block';
+    errorText.textContent = 'Network error. Please try again.';
+    btn.disabled  = false;
+    btn.innerHTML = originalHTML;
+  }
+}
+
+// ══════ SIDEBAR PENDING BADGES (both share the same count) ══════
+async function loadSidebarPendingCount() {
+  try {
+    const res  = await fetch('/admin/pending-approvals-count');
+    const data = await res.json();
+    document.querySelectorAll('.sidebar-pending-badge').forEach(badge => {
+      if (data.count > 0) { badge.hidden = false; badge.textContent = data.count; }
+      else { badge.hidden = true; }
+    });
+  } catch (e) { console.error('Sidebar badge error:', e); }
+}
+
+// ══════ LOADER ══════
+(function(){
+  const c = document.getElementById('ldParticles');
+  for(let i = 0; i < 20; i++){
+    const p = document.createElement('div');
+    p.className = 'ldp';
+    p.style.cssText =
+      'left:' + (Math.random()*100).toFixed(1) + '%;' +
+      'top:'  + (Math.random()*100).toFixed(1) + '%;' +
+      '--tx:' + ((Math.random()-.5)*120).toFixed(0) + 'px;' +
+      '--ty:' + ((Math.random()-.5)*120).toFixed(0) + 'px;' +
+      '--dur:' + (2.5 + Math.random()*3).toFixed(1) + 's;' +
+      '--delay:' + (Math.random()*4).toFixed(1) + 's;';
+    c.appendChild(p);
+  }
+})();
+window.addEventListener('load', function(){
+  const loader = document.getElementById('loader');
+  setTimeout(function(){
+    loader.style.opacity = '0';
+    setTimeout(function(){ loader.style.display = 'none'; }, 500);
+  }, 2800);
+});
+</script>
 </body>
 </html>

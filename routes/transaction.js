@@ -4,9 +4,48 @@ const Payment = require("../models/Payment");
 const Account = require("../models/Account");
 const User = require("../models/User");
 const Transaction = require("../models/Transaction");
+const MemberType = require("../models/MemberType");
 const Loan = require("../models/Loan");
 const CompanyLedger = require("../models/CompanyLedger");
 const ExtraCharge = require("../models/ExtraCharge");
+const { sendDepositSuccessEmail } = require("../utils/depositEmail");
+const {sendAdminDepositAlert } = require("../utils/depositAdmin");
+const Notification = require("../models/Notification");
+
+async function notifyDeposit({ userId, success, amount, reference, transactionId, underpaid = false }) {
+  try {
+    const naira = `₦${Number(amount).toLocaleString("en-NG")}`;
+
+    let title, message, priority;
+    if (success) {
+      title    = "Deposit successful";
+      message  = `Your deposit of ${naira} was successful and has been added to your savings. Ref: ${reference}`;
+      priority = "normal";
+    } else if (underpaid) {
+      title    = "Deposit not credited";
+      message  = `We received a payment for your ${naira} deposit, but it was less than the amount expected, so it was not credited. Please contact support with Ref: ${reference}`;
+      priority = "high";
+    } else {
+      title    = "Deposit unsuccessful";
+      message  = `Your deposit of ${naira} was not completed and no money was added to your savings. Please try again. Ref: ${reference}`;
+      priority = "high";
+    }
+
+    await Notification.create({
+      recipient:    userId,
+      title,
+      message,
+      type:         "deposit",
+      priority,
+      relatedModel: transactionId ? "Transaction" : null,
+      relatedId:    transactionId || null,
+      actionUrl:    "/cds-cooperative/transaction",
+      metadata:     { amount, reference, status: success ? "successful" : "failed" },
+    });
+  } catch (err) {
+    console.error("Deposit notification failed:", err);
+  }
+}
 
 
 router.post("/deposit/init", async (req, res) => {
@@ -18,20 +57,13 @@ router.post("/deposit/init", async (req, res) => {
     const { amount } = req.body;
     const user = req.user;
 
-    if (!amount || Number(amount) <= 0) {
+    const depositAmount = Number(amount);
+    if (!depositAmount || !isFinite(depositAmount) || depositAmount <= 0) {
       return res.status(400).json({ status: false, message: "Invalid amount entered." });
     }
 
-    const depositAmount = Number(amount); // what user wants to save
-
-    // ── Calculate Paystack fee ────────────────────────────────────────────
-    // Paystack: 1.5% + ₦100 flat, capped at ₦2,000, waived below ₦2,500
-    let fee = Math.round(depositAmount * 0.015) + 100;
-    if (depositAmount < 2500) fee = Math.round(depositAmount * 0.015);
-    if (fee > 2000) fee = 2000;
-
-    const chargeAmount = depositAmount + fee; // total user pays
-
+    // No fee added here. Paystack adds its own processing fee at checkout
+    // (dashboard setting: customer bears fees).
     const paystackRes = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST",
       headers: {
@@ -40,22 +72,22 @@ router.post("/deposit/init", async (req, res) => {
       },
       body: JSON.stringify({
         email: user.email,
-        amount: chargeAmount * 100, // Paystack needs kobo
-        metadata: { userId: user._id, type: "deposit", depositAmount, fee },
+        amount: Math.round(depositAmount * 100), // kobo
+        metadata: { userId: user._id, type: "deposit", depositAmount },
         callback_url: `${process.env.BASE_URL}/deposit/verify`,
       }),
     });
 
     const data = await paystackRes.json();
     if (!data.status || !data.data) {
-      console.error("Paystack rejected the request:", data); // <-- add this
+      console.error("Paystack rejected the request:", data);
       throw new Error(data.message || "Failed to initialize payment with Paystack.");
     }
 
     await Payment.create({
       user:        user._id,
       email:       user.email,
-      amount:      depositAmount, // store naira the user intends to save
+      amount:      depositAmount, // naira credited to the member's savings
       reference:   data.data.reference,
       status:      "pending",
       paymentType: "deposit",
@@ -65,8 +97,6 @@ router.post("/deposit/init", async (req, res) => {
       status:            true,
       authorization_url: data.data.authorization_url,
       depositAmount,
-      fee,
-      chargeAmount,
     });
 
   } catch (err) {
@@ -89,7 +119,7 @@ router.get("/deposit/verify", async (req, res) => {
       return res.redirect("/cds-cooperative/dashboard?deposit=success");
     }
 
-    const verifyRes = await fetch(`https://api.paystack.co/transaction/verify/${reference}`, {
+    const verifyRes = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
       headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` },
     });
 
@@ -98,62 +128,123 @@ router.get("/deposit/verify", async (req, res) => {
       return res.redirect("/cds-cooperative/dashboard?deposit=failed");
     }
 
-    const transaction = data.data;
+    const transaction  = data.data;
+    const paidKobo     = Number(transaction.amount || 0);
+    const expectedKobo = Math.round(payment.amount * 100);
 
-    payment.status = transaction.status === "success" ? "paid" : "failed";
-    payment.paystackResponse = transaction;
-    await payment.save();
+    const paystackSuccess = transaction.status === "success";
+    const isSuccess       = paystackSuccess && paidKobo >= expectedKobo;
+    const underpaid       = paystackSuccess && !isSuccess;
 
-    if (payment.status === "paid") {
-      let account = await Account.findOne({ ownerType: "User", ownerId: payment.user._id });
+    if (underpaid) {
+      console.warn(`⚠️ Underpaid deposit ${reference}: paid ${paidKobo} kobo, expected ${expectedKobo}`);
+    }
 
-      if (!account) {
-        const defaultMemberType = await MemberType.findOne({ isDefault: true });
-        account = await Account.create({
-          ownerType:       "User",
-          ownerId:         payment.user._id,
-          accountType:     defaultMemberType?._id,
-          balance:         0,
-          accumulativeROI: 0,
+    // ── FAILED ────────────────────────────────────────────────────────────
+    if (!isSuccess) {
+      const failed = await Payment.findOneAndUpdate(
+        { reference, status: { $nin: ["paid", "failed"] } },
+        { status: "failed", paystackResponse: transaction }
+      );
+
+      // Only log + notify once (not on every page refresh)
+      if (failed) {
+        const failedTx = await Transaction.create({
+          user:        payment.user._id,
+          type:        "deposit",
+          amount:      payment.amount,
+          description: `Deposit Failed (Ref: ${reference})`,
+          reference,
+          method:      "Paystack",
+          status:      "failed",
+        });
+
+        await notifyDeposit({
+          userId:        payment.user._id,
+          success:       false,
+          underpaid,
+          amount:        payment.amount,
+          reference,
+          transactionId: failedTx._id,
         });
       }
 
-      const depositAmount = payment.amount; // already naira — stored correctly in init
-
-      account.balance += depositAmount;
-      await account.save();
-
-      await Transaction.create({
-        user:        payment.user._id,
-        type:        "deposit",
-        amount:      depositAmount,
-        description: `Deposit via Paystack (Ref: ${reference})`,
-        reference,
-        method:      "Paystack",
-        status:      "successful",
-      });
-
-      return res.redirect("/cds-cooperative/dashboard?deposit=success");
-
-    } else {
-      await Transaction.create({
-        user:        payment.user._id,
-        type:        "deposit",
-        amount:      payment.amount,
-        description: `Deposit Failed (Ref: ${reference})`,
-        reference,
-        method:      "Paystack",
-        status:      "failed",
-      });
-
       return res.redirect("/cds-cooperative/dashboard?deposit=failed");
     }
+
+    // ── SUCCESS: atomically claim the payment so it can only be credited once ──
+    const claimed = await Payment.findOneAndUpdate(
+      { reference, status: { $ne: "paid" } },
+      { status: "paid", paystackResponse: transaction },
+      { new: true }
+    );
+
+    if (!claimed) {
+      return res.redirect("/cds-cooperative/dashboard?deposit=success");
+    }
+
+    const depositAmount = payment.amount;
+
+    let account = await Account.findOneAndUpdate(
+      { ownerType: "User", ownerId: payment.user._id },
+      { $inc: { balance: depositAmount } },
+      { new: true }
+    );
+
+    if (!account) {
+      const defaultMemberType = await MemberType.findOne({ isDefault: true });
+      account = await Account.create({
+        ownerType:       "User",
+        ownerId:         payment.user._id,
+        accountType:     defaultMemberType?._id,
+        balance:         depositAmount,
+        accumulativeROI: 0,
+      });
+    }
+
+    const successTx = await Transaction.create({
+      user:        payment.user._id,
+      type:        "deposit",
+      amount:      depositAmount,
+      description: `Deposit via Paystack (Ref: ${reference})`,
+      reference,
+      method:      "Paystack",
+      status:      "successful",
+    });
+
+    // ── In-app notification (never blocks the redirect) ──
+    await notifyDeposit({
+      userId:        payment.user._id,
+      success:       true,
+      amount:        depositAmount,
+      reference,
+      transactionId: successTx._id,
+    });
+
+    // ── Success email (never blocks the redirect) ──
+    try {
+      await sendDepositSuccessEmail({
+        email:        payment.user.email,
+        firstName:    payment.user.firstName,
+        amount:       depositAmount,
+        newBalance:   account.balance,
+        reference,
+        method:       "Paystack",
+        fee:          Math.max(0, parseFloat(((paidKobo - expectedKobo) / 100).toFixed(2))),
+        dashboardUrl: process.env.DASHBOARD_URL || `${process.env.BASE_URL}/cds-cooperative/dashboard`,
+      });
+    } catch (mailErr) {
+      console.error("Deposit success email failed:", mailErr);
+    }
+
+    return res.redirect("/cds-cooperative/dashboard?deposit=success");
 
   } catch (err) {
     console.error("Deposit verification error:", err);
     res.redirect("/cds-cooperative/dashboard?deposit=failed");
   }
 });
+
 
 router.post("/deposit/cooperative", async (req, res) => {
   try {
@@ -193,6 +284,21 @@ router.post("/deposit/cooperative", async (req, res) => {
       method: "Cooperative",
       status: "pending",
     });
+
+    // ── Notify admin inbox (never blocks the request) ──
+    try {
+      await sendAdminDepositAlert({
+        memberName:   `${user.firstName} ${user.lastName}`,
+        membershipID: user.membershipID,
+        memberEmail:  user.email,
+        amount,
+        reference,
+        payerName:    source === "no" ? payeeName.trim() : null,
+        reviewUrl:    `${process.env.BASE_URL}/admin/manage-deposit`,
+      });
+    } catch (mailErr) {
+      console.error("Admin deposit alert failed:", mailErr);
+    }
 
     console.log(`🕒 Cooperative deposit pending: ₦${amount} — ${user.email}`);
 

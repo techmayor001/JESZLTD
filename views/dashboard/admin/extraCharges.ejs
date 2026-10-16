@@ -1,837 +1,842 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Company Revenue | Club De Stars Admin</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
-    <style>
-        :root {
-            --primary: #1e3a8a;
-            --primary-dark: #1e40af;
-            --primary-light: #3b82f6;
-            --success: #10b981;
-            --danger: #ef4444;
-            --warning: #f59e0b;
-            --sidebar-width: 280px;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Company Revenue | Club De Stars Admin</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f7;--card:#fff;--card2:#f5f7fb;--line:rgba(15,23,42,.08);--text:#0f172a;--text2:#334155;--mut:#64748b;
+  --brand:#2f6bff;--brand2:#6d4aff;--gold:#c8902a;--green:#0e9f6e;--red:#e04545;--amber:#d98a0b;--pink:#db2777;--cyan:#0891b2;
+  --hero:linear-gradient(135deg,#12264f 0%,#1d3a7a 55%,#3a2f9e 100%);--shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);
+  --sb:240px;--r:18px;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#080d1a;--card:#101830;--card2:#17213d;--line:rgba(255,255,255,.07);--text:#eef2ff;--text2:#c5cfe8;--mut:#8593b3;
+  --brand:#5b8dff;--brand2:#8b6bff;--gold:#e8b657;--green:#2dd4a0;--red:#ff6b6b;--amber:#f5b041;--pink:#f472b6;--cyan:#22d3ee;
+  --hero:linear-gradient(135deg,#14285a 0%,#1b3478 55%,#35298f 100%);--shadow:0 8px 28px rgba(0,0,0,.35);}}
+:root[data-theme="dark"]{
+  --bg:#080d1a;--card:#101830;--card2:#17213d;--line:rgba(255,255,255,.07);--text:#eef2ff;--text2:#c5cfe8;--mut:#8593b3;
+  --brand:#5b8dff;--brand2:#8b6bff;--gold:#e8b657;--green:#2dd4a0;--red:#ff6b6b;--amber:#f5b041;--pink:#f472b6;--cyan:#22d3ee;
+  --hero:linear-gradient(135deg,#14285a 0%,#1b3478 55%,#35298f 100%);--shadow:0 8px 28px rgba(0,0,0,.35);}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%;overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
+html,body{width:100%;max-width:100%;position:relative}
+main,.stack,.stack>*,.cols>*{min-width:0}
+@media (pointer:coarse){input,select,textarea{font-size:16px!important}}
+@supports (overflow:clip){html,body{overflow-x:clip}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;min-height:100vh;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
+a{text-decoration:none;color:inherit}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+img,svg{max-width:100%}
 
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+/* ═══ SIDEBAR ═══ */
+.sb{position:fixed;inset:0 auto 0 0;width:var(--sb);background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:20px 14px 14px;z-index:30;padding-top:calc(20px + env(safe-area-inset-top,0px))}
+.brand{display:flex;gap:11px;align-items:center;padding:0 8px 14px}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--gold),#f5d58a);display:grid;place-items:center;color:#2a1c00;font-size:16px;overflow:hidden;flex:none}
+.logo img{width:100%;height:100%;object-fit:cover}
+.brand b{display:block;font-size:14px;font-weight:700}.brand small{font-size:10px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase}
+.who{display:flex;gap:10px;align-items:center;background:var(--card2);border:1px solid var(--line);padding:10px;border-radius:14px;margin-bottom:6px}
+.av{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.who>div:last-child{min-width:0}
+.who b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{font-size:10px;font-weight:700;color:var(--red);letter-spacing:.06em;text-transform:uppercase}
+.nav{flex:1;overflow-y:auto;scrollbar-width:thin}
+.nav h6{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);padding:14px 10px 6px;font-weight:600}
+.nav a{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:11px;color:var(--mut);font-weight:500;font-size:13px;margin-bottom:2px}
+.nav a i{width:16px;text-align:center}
+.nav a:hover{background:var(--card2);color:var(--text)}
+.nav a.on{background:linear-gradient(90deg,rgba(47,107,255,.14),rgba(47,107,255,.03));color:var(--brand);font-weight:600}
+.pill{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;border-radius:20px;padding:1px 7px}
+.pill[hidden]{display:none}
+.sb-foot{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+.sb-powered{font-size:10.5px;color:var(--mut);padding:6px 12px 0}
+.sb-powered strong{color:var(--brand)}
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
-            background: linear-gradient(135deg, #f8fafc 0%, #e0e7ff 100%);
-            min-height: 100vh;
-            overflow-x: hidden;
-            color: #1e293b;
-        }
+/* ═══ TOP BAR ═══ */
+.top{position:sticky;top:0;z-index:20;margin-left:var(--sb);display:flex;align-items:center;gap:12px;padding:14px 28px;padding-top:calc(14px + env(safe-area-inset-top,0px));background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top h1{font-size:18px;font-weight:700;letter-spacing:-.3px}.top p{font-size:12px;color:var(--mut)}
+.grow{flex:1;min-width:0}
+.top h1,.top p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:30px;font-size:12px;font-weight:600;background:rgba(14,159,110,.12);color:var(--green)}
+.ib{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--mut);position:relative;flex:none}
+.ib:hover{color:var(--text)}
+.menu-btn{display:none}
+.scrim{display:none}
 
-        /* ══════════ SIDEBAR ══════════ */
-        .sidebar {
-            position: fixed; left: 0; top: 0; bottom: 0;
-            width: var(--sidebar-width);
-            background: linear-gradient(180deg, #0f2357 0%, #1e3a8a 40%, #1e40af 100%);
-            z-index: 1040; overflow-y: auto;
-            transition: transform .3s ease;
-            box-shadow: 4px 0 24px rgba(30,58,138,.25);
-            scrollbar-width: thin;
-            scrollbar-color: rgba(255,255,255,.15) transparent;
-        }
-        .sidebar::-webkit-scrollbar { width: 4px; }
-        .sidebar::-webkit-scrollbar-track { background: transparent; }
-        .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 4px; }
+/* ═══ MAIN ═══ */
+main{margin-left:var(--sb);padding:24px 28px 40px;max-width:1400px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;box-shadow:var(--shadow)}
+.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px 16px;flex-wrap:wrap}
+.ch h3{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);font-weight:700;display:flex;align-items:center;gap:7px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(217,138,11,.14);color:var(--amber);white-space:nowrap}
+.tag.red{background:rgba(224,69,69,.14);color:var(--red)}
+.tag.grn{background:rgba(14,159,110,.13);color:var(--green)}
+.tag.mut{background:var(--card2);color:var(--mut)}
+.empty{text-align:center;padding:26px 10px;color:var(--mut);font-size:12.5px}
+.empty i{display:block;font-size:26px;opacity:.35;margin-bottom:10px}
+.stack{display:flex;flex-direction:column;gap:24px}
+.cols{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;align-items:start}
+.col{display:flex;flex-direction:column;gap:24px;min-width:0}
 
-        .sidebar-header {
-            padding: 1.4rem 1.25rem 1.1rem;
-            border-bottom: 1px solid rgba(255,255,255,.08);
-            background: rgba(0,0,0,.18);
-            position: sticky; top: 0; z-index: 2;
-        }
-        .logo-row { display: flex; align-items: center; gap: 11px; margin-bottom: 10px; }
-        .logo-box {
-            width: 42px; height: 42px; background: white; border-radius: 10px;
-            display: flex; align-items: center; justify-content: center;
-            font-weight: 800; color: var(--primary); font-size: 1.3rem;
-            box-shadow: 0 4px 12px rgba(0,0,0,.25); flex-shrink: 0;
-        }
-        .sidebar-brand { font-size: .95rem; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: .05em; line-height: 1.2; }
-        .sidebar-brand small { font-size: .65rem; font-weight: 500; opacity: .55; display: block; letter-spacing: .08em; }
-        .role-pill {
-            display: inline-flex; align-items: center; gap: 7px;
-            padding: 4px 10px; background: rgba(239,68,68,.2);
-            border-radius: 20px; border: 1px solid rgba(239,68,68,.3);
-            font-weight: 700; font-size: .7rem; color: #fca5a5;
-        }
-        .nav-group { padding: .5rem 0; border-bottom: 1px solid rgba(255,255,255,.06); }
-        .nav-group:last-child { border-bottom: none; }
-        .nav-category {
-            display: flex; align-items: center; gap: 7px;
-            padding: .55rem 1.25rem .3rem;
-            font-size: .62rem; font-weight: 800;
-            color: rgba(255,255,255,.38);
-            text-transform: uppercase; letter-spacing: .1em; user-select: none;
-        }
-        .nav-category::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,.08); margin-left: 4px; }
-        .sidebar-nav a {
-            display: flex; align-items: center; gap: 11px;
-            padding: .62rem 1.25rem; color: rgba(255,255,255,.72);
-            text-decoration: none; font-weight: 500; font-size: .84rem;
-            border-left: 3px solid transparent; transition: all .18s;
-        }
-        .sidebar-nav a:hover  { background: rgba(255,255,255,.09); color: white; border-left-color: rgba(255,255,255,.4); }
-        .sidebar-nav a.active { background: rgba(255,255,255,.15); color: white; border-left-color: white; }
-        .sidebar-nav a i { width: 18px; font-size: .9rem; flex-shrink: 0; opacity: .8; text-align: center; }
-        .sidebar-nav a.active i { opacity: 1; }
-        .nav-badge {
-            margin-left: auto; font-size: .63rem; font-weight: 800;
-            padding: 2px 7px; border-radius: 10px;
-            background: rgba(239,68,68,.9); color: white; flex-shrink: 0; line-height: 1.4;
-        }
-        .nav-back {
-            display: flex; align-items: center; gap: 10px;
-            padding: .7rem 1.25rem .9rem; font-size: .8rem; font-weight: 600;
-            color: rgba(255,255,255,.42); text-decoration: none; transition: color .18s;
-            border-top: 1px solid rgba(255,255,255,.07); margin-top: .25rem;
-        }
-        .nav-back:hover { color: rgba(255,255,255,.7); }
-        .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 1035; }
-        .sidebar-overlay.active { display: block; }
+/* hero */
+.hero{background:var(--hero);color:#fff;border-radius:24px;padding:26px;position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(30,50,130,.35)}
+.hero:before{content:"";position:absolute;right:-70px;top:-70px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 70%)}
+.hero:after{content:"";position:absolute;left:-40px;bottom:-90px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(232,182,87,.18),transparent 70%)}
+.hero>*{position:relative;z-index:1}
+.hl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;display:flex;align-items:center;gap:8px}
+.amt{font-size:clamp(32px,8vw,48px);font-weight:800;letter-spacing:-1.5px;margin:6px 0 10px;overflow-wrap:anywhere;line-height:1.1}
+.amt sup{font-size:.45em;font-weight:600;opacity:.7;margin-right:3px;vertical-align:super}
+.gain{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.14);color:#fff;padding:5px 12px;border-radius:30px;font-size:12px;font-weight:600;max-width:100%}
+.gain.ok{background:rgba(45,212,160,.18);color:#6ff0c4}
+.hero .greet{font-size:13px;font-weight:600;opacity:.85;margin-bottom:14px;display:inline-flex;align-items:center;gap:8px}
+.hs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:24px}
+.hs>div{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px;min-width:0}
+.hs small{display:block;font-size:11px;opacity:.7;margin-bottom:3px}.hs b{font-size:16px;font-weight:700;overflow-wrap:anywhere}
 
-        /* ══════════ TOP NAVBAR ══════════ */
-        .top-navbar {
-            position: fixed; top: 0; left: var(--sidebar-width); right: 0; height: 70px;
-            background: rgba(255,255,255,.95); backdrop-filter: blur(10px);
-            box-shadow: 0 4px 15px rgba(30,58,138,.08); z-index: 1030;
-            display: flex; align-items: center; padding: 0 1.5rem;
-            border-bottom: 1px solid rgba(30,58,138,.1); transition: all .3s;
-        }
-        .main-content {
-            margin-left: var(--sidebar-width); margin-top: 70px;
-            padding: 1.75rem; min-height: calc(100vh - 70px); transition: all .3s;
-        }
+/* colours */
+.c-amber{background:rgba(217,138,11,.14);color:var(--amber)}.c-red{background:rgba(224,69,69,.13);color:var(--red)}
+.c-blue{background:rgba(47,107,255,.14);color:var(--brand)}.c-pink{background:rgba(219,39,119,.13);color:var(--pink)}
+.c-purple{background:rgba(109,74,255,.14);color:var(--brand2)}.c-green{background:rgba(14,159,110,.14);color:var(--green)}
+.c-cyan{background:rgba(8,145,178,.14);color:var(--cyan)}.c-mut{background:var(--card2);color:var(--mut)}
 
-        /* ══════════ PAGE HEADER ══════════ */
-        .page-header {
-            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #3b82f6 100%);
-            color: white; border-radius: 20px; padding: 2rem; margin-bottom: 1.5rem;
-            box-shadow: 0 15px 40px rgba(30,58,138,.25); position: relative; overflow: hidden;
-        }
-        .page-header::before {
-            content: ''; position: absolute; top: -50%; right: -15%;
-            width: 380px; height: 380px; background: rgba(255,255,255,.05); border-radius: 50%;
-        }
-        .page-header::after {
-            content: ''; position: absolute; bottom: -60%; left: -5%;
-            width: 240px; height: 240px; background: rgba(255,255,255,.04); border-radius: 50%;
-        }
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 16px;border-radius:12px;font-weight:600;font-size:13px;transition:.2s;line-height:1.25;white-space:nowrap}
+.btn:hover{opacity:.9}
+.btn-p{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
+.btn-o{background:var(--card2);border:1px solid var(--line);color:var(--text)}
+.btn-sm{padding:7px 12px;font-size:12px;border-radius:10px}
 
-        /* ══════════ KPI CARDS ══════════ */
-        .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.1rem; margin-bottom: 1.5rem; }
-        .kpi-card {
-            background: white; border-radius: 16px; padding: 1.4rem;
-            box-shadow: 0 4px 20px rgba(30,58,138,.08); transition: transform .26s, box-shadow .26s;
-            border: 1px solid rgba(30,58,138,.05);
-        }
-        .kpi-card:hover { transform: translateY(-5px); box-shadow: 0 12px 32px rgba(30,58,138,.14); }
-        .kpi-icon { width: 50px; height: 50px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; margin-bottom: .875rem; }
-        .kpi-label { font-size: .68rem; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: .07em; margin-bottom: .25rem; }
-        .kpi-value { font-size: 1.4rem; font-weight: 900; color: #0f172a; line-height: 1.15; margin-bottom: .35rem; }
-        .kpi-sub { display: inline-flex; align-items: center; gap: 4px; font-size: .7rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
-        .kpi-sub.up      { color: #059669; background: rgba(16,185,129,.1); }
-        .kpi-sub.down    { color: #dc2626; background: rgba(239,68,68,.1); }
-        .kpi-sub.neutral { color: #64748b; background: rgba(100,116,139,.1); }
-        .kpi-sub.blue    { color: var(--primary); background: rgba(30,58,138,.1); }
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:4px;min-width:0;transition:.2s}
+.kpi:hover{transform:translateY(-3px);border-color:var(--brand)}
+.kpi .ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:16px;margin-bottom:10px}
+.kpi small{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--mut)}
+.kpi b{font-size:clamp(19px,2.2vw,22px);font-weight:800;letter-spacing:-.6px;overflow-wrap:anywhere;line-height:1.2}
+.kpi .sub{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;width:fit-content;max-width:100%;margin-top:5px;background:var(--card2);color:var(--mut)}
+.kpi.feat{border-color:color-mix(in srgb,var(--brand) 45%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--brand) 7%,var(--card)),var(--card))}
 
-        /* ══════════ SECTION CARDS ══════════ */
-        .s-card { background: white; border-radius: 18px; box-shadow: 0 4px 20px rgba(30,58,138,.08); overflow: hidden; border: 1px solid rgba(30,58,138,.05); }
-        .s-head {
-            padding: 1rem 1.4rem; border-bottom: 1px solid rgba(30,58,138,.07);
-            display: flex; align-items: center; justify-content: space-between; gap: .75rem;
-            background: linear-gradient(135deg, rgba(30,58,138,.03) 0%, rgba(59,130,246,.03) 100%);
-        }
-        .s-head-title { font-size: .9rem; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 9px; }
-        .s-head-icon { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: .82rem; }
-        .s-body { padding: 1.25rem 1.4rem; }
+/* streams */
+.stream{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.stream:first-child{padding-top:0}.stream:last-child{border:0;padding-bottom:0}
+.stream .ti{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;font-size:14px}
+.stream .sbody{flex:1;min-width:0}
+.stream .sn{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stream .sd{font-size:11.5px;color:var(--mut)}
+.stream .bar{margin-top:7px;height:5px;background:var(--card2);border-radius:4px;overflow:hidden}
+.stream .bar i{display:block;height:100%;border-radius:4px}
+.stream .sr{text-align:right;flex:none;max-width:45%}
+.stream .sa{font-size:13.5px;font-weight:800;overflow-wrap:anywhere}
+.stream .sp{font-size:11px;font-weight:700;color:var(--mut)}
 
-        /* ══════════ REVENUE STREAMS ══════════ */
-        .rev-stream { display: flex; align-items: center; gap: .875rem; padding: .875rem 0; border-bottom: 1px solid rgba(30,58,138,.05); }
-        .rev-stream:last-child { border-bottom: none; }
-        .rev-stream-ico { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: .9rem; }
-        .rev-stream-body { flex: 1; min-width: 0; }
-        .rev-stream-name { font-size: .85rem; font-weight: 700; color: #1f2937; }
-        .rev-stream-desc { font-size: .72rem; color: #9ca3af; margin-top: 2px; }
-        .rev-stream-bar  { margin-top: .4rem; height: 4px; background: rgba(30,58,138,.07); border-radius: 3px; }
-        .rev-stream-fill { height: 100%; border-radius: 3px; }
-        .rev-stream-right { text-align: right; flex-shrink: 0; }
-        .rev-stream-amt  { font-size: .95rem; font-weight: 800; }
-        .rev-stream-pct  { font-size: .7rem; font-weight: 700; color: #94a3b8; margin-top: 2px; }
+/* donut */
+.donut{position:relative;width:170px;height:170px;margin:0 auto 14px}
+.donut svg{width:100%;height:100%;display:block}
+.donut .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.donut .mid b{font-size:20px;font-weight:800;letter-spacing:-.5px;line-height:1.1}
+.donut .mid small{font-size:10px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center}
+.legend div{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--text2);min-width:0}
+.legend i{width:9px;height:9px;border-radius:50%;flex:none}
 
-        /* ══════════ CHARGE TABLE ══════════ */
-        .charge-table { width: 100%; border-collapse: collapse; }
-        .charge-table th {
-            font-size: .69rem; font-weight: 800; color: #94a3b8;
-            text-transform: uppercase; letter-spacing: .07em; padding: .6rem 1rem; border: none;
-            background: linear-gradient(135deg, rgba(30,58,138,.03) 0%, rgba(59,130,246,.03) 100%);
-        }
-        .charge-table td { font-size: .83rem; padding: .85rem 1rem; border-bottom: 1px solid rgba(30,58,138,.05); vertical-align: middle; }
-        .charge-table tbody tr:last-child td { border-bottom: none; }
-        .charge-table tbody tr:hover td { background: rgba(30,58,138,.02); }
+/* summary */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{padding:14px;border-radius:14px;min-width:0}
+.tile small{display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px}
+.tile b{font-size:16px;font-weight:800;overflow-wrap:anywhere;line-height:1.2}
+.trend-h{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;margin:20px 0 12px}
+.mbars{display:flex;align-items:flex-end;gap:8px;height:84px}
+.mbars>div{flex:1;min-width:0;display:flex;align-items:flex-end;height:100%}
+.mbars i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,var(--brand),var(--brand2));opacity:.75;min-height:4px;transition:opacity .2s}
+.mbars i:hover{opacity:1}
+.mlabels{display:flex;gap:8px;margin-top:6px}
+.mlabels span{flex:1;min-width:0;text-align:center;font-size:10.5px;font-weight:600;color:var(--mut)}
 
-        /* ══════════ BADGES ══════════ */
-        .badge-pill { padding: .3rem .75rem; border-radius: 20px; font-size: .72rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
-        .badge-paid    { background: rgba(16,185,129,.1);  color: #059669; border: 1px solid rgba(16,185,129,.25); }
-        .badge-pending { background: rgba(245,158,11,.1);  color: #d97706; border: 1px solid rgba(245,158,11,.25); }
-        .badge-waived  { background: rgba(100,116,139,.1); color: #475569; border: 1px solid rgba(100,116,139,.2); }
-        .type-pill { padding: .28rem .7rem; border-radius: 7px; font-size: .71rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; background: rgba(30,58,138,.08); color: var(--primary); border: 1px solid rgba(30,58,138,.15); }
-        .type-pill.danger  { background: rgba(239,68,68,.08);  color: #dc2626; border-color: rgba(239,68,68,.2); }
-        .type-pill.warning { background: rgba(245,158,11,.08); color: #b45309; border-color: rgba(245,158,11,.2); }
-        .type-pill.success { background: rgba(16,185,129,.08); color: #059669; border-color: rgba(16,185,129,.2); }
-        .type-pill.info    { background: rgba(6,182,212,.08);  color: #0891b2; border-color: rgba(6,182,212,.2); }
-        .type-pill.muted   { background: rgba(100,116,139,.08);color: #475569; border-color: rgba(100,116,139,.2); }
+/* top members */
+.mem{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.mem:first-child{padding-top:0}.mem:last-child{border:0;padding-bottom:0}
+.mem .rk{width:22px;text-align:center;font-size:14px;flex:none;color:var(--mut);font-weight:700}
+.mem .av{width:34px;height:34px;border-radius:50%;font-size:11px}
+.mem>div:nth-child(3){flex:1;min-width:0}
+.mem b{font-size:13px;font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mem small{font-size:11.5px;color:var(--mut);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mem .mv{font-weight:800;font-size:13px;flex:none;color:var(--brand);text-align:right;max-width:38%;overflow-wrap:anywhere}
 
-        /* ══════════ FILTER BAR ══════════ */
-        .filter-bar {
-            background: rgba(30,58,138,.02); border-bottom: 1px solid rgba(30,58,138,.07);
-            padding: 1rem 1.4rem; display: flex; align-items: flex-end; gap: .875rem; flex-wrap: wrap;
-        }
-        .filter-bar .form-label { font-weight: 700; color: var(--primary); font-size: .75rem; margin-bottom: .35rem; }
-        .filter-bar .form-control,
-        .filter-bar .form-select { border-radius: 9px; border: 1.5px solid rgba(30,58,138,.12); padding: .5rem .875rem; font-size: .82rem; }
-        .filter-bar .form-control:focus,
-        .filter-bar .form-select:focus { border-color: var(--primary); box-shadow: 0 0 0 .2rem rgba(30,58,138,.1); }
+/* filters */
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.filters .sw{grid-column:1/-1;position:relative}
+.filters .sw i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:13px;pointer-events:none}
+.fi{width:100%;min-width:0;padding:10px 14px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:13px;font-weight:500;color:var(--text);color-scheme:light dark}
+.sw .fi{padding-left:38px}
+select.fi{font-weight:600;cursor:pointer}
+.fi:focus{outline:none;border-color:var(--brand)}
 
-        /* ══════════ LAYOUT ══════════ */
-        .layout-two { display: grid; grid-template-columns: 1.55fr 1fr; gap: 1.25rem; margin-bottom: 1.5rem; align-items: start; }
+/* records table */
+.tbl-wrap{container-type:inline-size;width:100%}
+.rtable{width:100%;border-collapse:separate;border-spacing:0}
+.rtable thead th{background:var(--card2);font-size:10.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;text-align:left;padding:12px 14px;white-space:nowrap;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.rtable thead th:first-child{border-left:1px solid var(--line);border-radius:12px 0 0 12px}
+.rtable thead th:last-child{border-right:1px solid var(--line);border-radius:0 12px 12px 0;text-align:right}
+.rtable td{padding:14px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:13px}
+.rtable tbody tr:last-child td{border-bottom:0}
+.rtable tbody tr:hover td{background:var(--card2)}
+.rtable td:last-child{text-align:right}
+.rtable .m{max-width:230px;min-width:150px}
+.rtable .m>div{min-width:0}
+.rtable .m b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtable .m small{display:block;font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtable .ra{font-weight:800;font-size:13.5px;white-space:nowrap}
+.rtable .rd{font-size:12px;color:var(--mut);white-space:nowrap}
+.tp{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;white-space:nowrap;max-width:100%}
+.rtable .mo{display:none}
+@container (max-width:700px){
+  .rtable{table-layout:fixed}
+  .rtable thead th,.rtable td{padding:12px 8px}
+  .rtable thead th:first-child{padding-left:12px}
+  .rtable thead th:last-child,.rtable td:last-child{padding-right:12px}
+  .rtable .dk{display:none}
+  .rtable .mo{display:block}
+  .rtable th .mo{display:inline}
+  .rtable .m{max-width:none;min-width:0;width:auto}
+  .rtable .c-a{width:34%;text-align:right}
+  .rtable thead th.c-a{text-align:right}
+  .rtable .c-x{width:52px}
+  .rtable .ra{font-size:13px}
+  .rtable .ra .mo{margin-top:6px}
+  .rtable .mx{margin-top:7px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+  .rtable .mx .d{font-size:11px;color:var(--mut);white-space:nowrap}
+  .rtable .btn .bt{display:none}
+  .rtable .btn{padding:0;width:34px;height:34px;border-radius:10px}
+  .tp,.tag{font-size:10.5px;padding:3px 8px}
+}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.pager .info{font-size:12px;color:var(--mut)}
+.pgs{display:flex;gap:6px;flex-wrap:wrap}
+.pb{min-width:36px;height:36px;padding:0 12px;border-radius:30px;font-size:12px;font-weight:600;background:var(--card2);border:1px solid var(--line);color:var(--mut);transition:.2s;display:inline-grid;place-items:center}
+.pb:hover:not(:disabled){color:var(--brand);border-color:var(--brand)}
+.pb.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}
+.pb:disabled{opacity:.4;cursor:default}
 
-        /* ══════════ DONUT ══════════ */
-        .donut-legend { display: flex; flex-wrap: wrap; gap: .4rem .875rem; margin-top: .75rem; justify-content: center; }
-        .dleg { display: flex; align-items: center; gap: 6px; font-size: .72rem; font-weight: 600; color: #475569; }
-        .dleg-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+/* modal */
+.modal{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.5)}
+.modal.show{display:flex}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:22px;width:100%;max-width:460px;max-height:calc(100dvh - 32px);overflow-y:auto;box-shadow:0 30px 70px rgba(0,0,0,.4)}
+.sh-head{background:var(--hero);color:#fff;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sh-head h4{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px;min-width:0}
+.sh-head button{width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;flex:none}
+.sh-body{padding:20px;display:flex;flex-direction:column;gap:14px}
+.sh-amt{text-align:center;padding:16px;border-radius:16px;background:linear-gradient(135deg,rgba(47,107,255,.1),rgba(109,74,255,.08));border:1px solid var(--line)}
+.sh-amt small,.sh-f small{display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin-bottom:4px}
+.sh-amt b{font-size:clamp(24px,7vw,30px);font-weight:800;letter-spacing:-1px;color:var(--brand);overflow-wrap:anywhere}
+.sh-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sh-f{background:var(--card2);border-radius:14px;padding:12px 14px;min-width:0}
+.sh-f b{font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.sh-f.full{grid-column:1/-1}
+.sh-foot{padding:0 20px 20px}
+.sh-foot .btn{width:100%}
 
-        /* ══════════ SUMMARY TILES ══════════ */
-        .summary-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-bottom: 1rem; }
-        .sum-tile { padding: .9rem 1rem; border-radius: 11px; text-align: center; }
-        .sum-tile-label { font-size: .62rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; margin-bottom: .2rem; }
-        .sum-tile-value { font-size: 1rem; font-weight: 900; }
+.powered-by{text-align:center;font-size:11.5px;color:var(--mut);padding:28px 0 4px}
+.powered-by strong{color:var(--brand);letter-spacing:.04em}
+.tabs{display:none}
 
-        /* ══════════ MONTH BARS ══════════ */
-        .month-bars { display: flex; align-items: flex-end; gap: .35rem; height: 80px; margin-bottom: .5rem; }
-        .month-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; }
-        .month-bar { width: 100%; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #3b82f6, #1e3a8a); opacity: .7; transition: opacity .2s; min-height: 4px; }
-        .month-bar:hover { opacity: 1; }
-
-        /* ══════════ PAGINATION ══════════ */
-        .page-link { color: var(--primary); border-radius: 8px; margin: 0 .2rem; border: 1.5px solid rgba(30,58,138,.12); font-size: .82rem; }
-        .page-link:hover { background: var(--primary); color: white; border-color: var(--primary); }
-        .page-item.active .page-link { background: var(--primary); border-color: var(--primary); }
-
-        .powered-by { position: fixed; bottom: 15px; right: 15px; background: white; padding: 10px 16px; border-radius: 25px; box-shadow: 0 4px 15px rgba(30,58,138,.15); font-size: .8rem; font-weight: 600; color: var(--primary); z-index: 1000; }
-
-        @media (max-width: 1200px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } .layout-two { grid-template-columns: 1fr; } }
-        @media (max-width: 992px) {
-            .sidebar { transform: translateX(-100%); }
-            .sidebar.active { transform: translateX(0); }
-            .top-navbar { left: 0; }
-            .main-content { margin-left: 0; padding: 1rem; }
-        }
-        @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: .65rem; } .main-content { padding: .75rem; } .page-header { padding: 1.25rem; border-radius: 16px; } }
-    </style>
+@media(max-width:1100px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){
+  .sb{transform:translateX(-105%);visibility:hidden;transition:transform .3s,visibility 0s .3s;box-shadow:none;z-index:200;width:min(var(--sb),82vw)}
+  .sb.open{transform:none;visibility:visible;transition:transform .3s,visibility 0s;box-shadow:8px 0 40px rgba(0,0,0,.4)}
+  .top,main{margin-left:0}
+  .top{padding:12px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));padding-top:calc(12px + env(safe-area-inset-top,0px))}
+  main{padding:16px max(16px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left))}
+  .menu-btn{display:grid}.chip span{display:none}.chip{padding:9px}
+  .stack,.col,.cols{gap:16px}
+  .tabs{display:flex;position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:8px;z-index:150;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;border-radius:15px;color:var(--mut);font-size:10.5px;font-weight:600;position:relative}
+  .tabs a.on{background:rgba(47,107,255,.14);color:var(--brand)}.tabs a i{font-size:16px}
+  .tabs .tab-badge{position:absolute;top:3px;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:9px;font-weight:700;border-radius:20px;padding:0 5px;line-height:15px}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:190}.scrim.show{display:block}
+}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.chip{display:none}.card{padding:18px}}
+@media(max-width:600px){
+  .tcard{padding:14px 10px}
+  .tcard .ch,.tcard .filters{padding:0 4px}
+  .ib{width:38px;height:38px}.top{gap:10px}.top h1{font-size:16px}.top p{display:none}
+  .hero{padding:22px 20px;border-radius:22px}
+  .kpis{grid-template-columns:1fr;gap:12px}
+  .kpi{padding:18px}.kpi b{font-size:22px}
+  .ch{flex-direction:column;align-items:stretch;gap:12px}
+  .ch .btn{width:100%}
+  .pager{flex-direction:column;align-items:stretch;text-align:center}
+  .pgs{justify-content:center}
+  .modal{align-items:flex-end;padding:0}
+  .sheet{max-width:none;border-radius:24px 24px 0 0;max-height:90dvh}
+  .sh-body{padding:18px}
+  .sh-foot{padding:0 18px calc(18px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:480px){
+  .tiles{gap:10px}
+  .tile{padding:12px}
+  .stream{gap:12px}
+  .stream .sr{max-width:50%}
+}
+@media(max-width:420px){
+  .hs{grid-template-columns:1fr}
+  .filters{grid-template-columns:1fr}
+  .sh-grid{grid-template-columns:1fr}
+  .donut{width:150px;height:150px}
+}
+@media(max-width:340px){.tabs{left:8px;right:8px}.tabs a{font-size:9.5px}.tabs a i{font-size:15px}}
+@media print{.sb,.top,.tabs,.filters,.pager,.modal{display:none!important}main{margin:0;padding:0}}
+</style>
 </head>
 <body>
+<%
+  const _P = (typeof stats !== 'undefined' && stats && stats.pending) ? stats.pending : {};
+  const _adm = (typeof admin !== 'undefined' && admin) ? admin : {};
+  const roleName = (_adm.role && _adm.role.name) ? _adm.role.name : 'Super Admin';
+  const initials = ((_adm.firstName || 'A').charAt(0) + (_adm.lastName || '').charAt(0)).toUpperCase();
+%>
 
-<!-- ════════════════════════ SIDEBAR ════════════════════════ -->
-<div class="sidebar" id="sidebar">
-    <div class="sidebar-header">
-        <div class="logo-row">
-            <div class="logo-box">C</div>
-            <div><div class="sidebar-brand">Club De Stars<small>Admin Panel</small></div></div>
-        </div>
-        <div class="role-pill">
-            <i class="fas fa-shield-alt" style="font-size:.65rem;"></i>&nbsp;<%= admin.role?.name?.toUpperCase() || 'SUPER ADMIN' %>
-        </div>
+<div class="scrim" id="sbOverlay" onclick="closeSidebar()"></div>
+
+<!-- ════ SIDEBAR ════ -->
+<aside class="sb" id="sidebar">
+  <div class="brand">
+    <div class="logo">
+      <img src="/media/assets/logo/log.png" alt="Logo"
+           onerror="this.style.display='none';this.parentNode.innerHTML='<i class=&quot;fa-solid fa-star&quot;></i>'">
+    </div>
+    <div><b>Club De Stars</b><small>Admin Panel</small></div>
+  </div>
+  <div class="who">
+    <div class="av"><%= initials %></div>
+    <div><b><%= _adm.firstName || 'Admin' %> <%= _adm.lastName || '' %></b><small><i class="fa-solid fa-shield-halved"></i> <%= roleName %></small></div>
+  </div>
+  <nav class="nav">
+    <h6>Main</h6>
+    <a href="/admin/dashboard"><i class="fa-solid fa-chart-pie"></i>Overview</a>
+    <a href="/admin/transaction-approvals"><i class="fa-solid fa-list-check"></i>Approvals<span class="pill" id="sbTxBadge" <%= _P.approvals > 0 ? '' : 'hidden' %>><%= _P.approvals || 0 %></span></a>
+
+    <h6>Members</h6>
+    <a href="/admin/manage-members"><i class="fa-solid fa-users"></i>Manage Members</a>
+    <a href="/admin/kiddies-accounts"><i class="fa-solid fa-baby"></i>Kiddies Accounts</a>
+    <a href="/admin/manage/memberType"><i class="fa-solid fa-id-card"></i>Membership Types</a>
+    <a href="/admin/approvals"><i class="fa-solid fa-user-check"></i>Approval Requests<span class="pill" id="sbApprovalBadge" hidden>0</span></a>
+
+    <h6>Money In &amp; Out</h6>
+    <a href="/admin/manage-payment"><i class="fa-solid fa-credit-card"></i>Payments</a>
+    <a href="/admin/manage-deposit"><i class="fa-solid fa-coins"></i>Deposits<% if (_P.deposits > 0) { %><span class="pill"><%= _P.deposits %></span><% } %></a>
+    <a href="/admin/kiddies-deposits"><i class="fa-solid fa-piggy-bank"></i>Kiddies Deposits</a>
+    <a href="/admin/manage-withdrawals"><i class="fa-solid fa-money-check-dollar"></i>Withdrawals<% if (_P.withdrawals > 0) { %><span class="pill"><%= _P.withdrawals %></span><% } %></a>
+
+    <h6>Loans</h6>
+    <a href="/admin/manage-loan"><i class="fa-solid fa-hand-holding-dollar"></i>Loan Management</a>
+    <a href="/admin/loan-payments"><i class="fa-solid fa-file-invoice-dollar"></i>Loan Payments<% if (_P.loanPayments > 0) { %><span class="pill"><%= _P.loanPayments %></span><% } %></a>
+    <a href="/admin/external-loans"><i class="fa-solid fa-building"></i>External Loans</a>
+    <a href="/admin/loan/settings"><i class="fa-solid fa-sliders"></i>Loan Settings</a>
+
+    <h6>Finance</h6>
+    <a href="/admin/finance"><i class="fa-solid fa-landmark"></i>Company Finance</a>
+    <a href="/admin/operating-earnings"><i class="fa-solid fa-chart-line"></i>Operating Earnings</a>
+    <a class="on" href="/admin/manage-extra-charges"><i class="fa-solid fa-chart-column"></i>Company Revenue</a>
+
+    <h6>Engagement</h6>
+    <a href="/admin/manage-polls"><i class="fa-solid fa-square-poll-vertical"></i>Manage Polls</a>
+
+    <h6>System</h6>
+    <a href="/manage-subscriptions"><i class="fa-solid fa-cube"></i>Subscriptions</a>
+    <a href="/manage-roles"><i class="fa-solid fa-user-shield"></i>Roles &amp; Permissions</a>
+    <a href="/admin/settings"><i class="fa-solid fa-gear"></i>Settings</a>
+
+    <h6>Reporting</h6>
+    <a href="/admin/reports"><i class="fa-solid fa-file-lines"></i>Reports</a>
+    <a href="/admin/logs"><i class="fa-solid fa-clock-rotate-left"></i>Admin Logs</a>
+  </nav>
+  <div class="sb-foot nav" style="flex:none">
+    <a href="/cds-cooperative/dashboard"><i class="fa-solid fa-arrow-left"></i>Member Dashboard</a>
+    <a href="/logout" style="color:var(--red)"><i class="fa-solid fa-arrow-right-from-bracket"></i>Sign Out</a>
+  </div>
+  <div class="sb-powered">Powered by <strong>JESZ LIMITED</strong></div>
+</aside>
+
+<!-- ════ TOP BAR ════ -->
+<header class="top">
+  <button class="ib menu-btn hamburger" onclick="toggleSidebar()" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+  <div class="grow">
+    <h1>Company Revenue</h1>
+    <p>Interest, penalties, fees &amp; charges</p>
+  </div>
+  <span class="chip"><i class="fa-solid fa-shield-halved"></i><span><%= roleName %></span></span>
+  <button class="ib" onclick="location.reload()" aria-label="Refresh"><i class="fa-solid fa-rotate"></i></button>
+  <button class="ib" onclick="toggleTheme()" aria-label="Theme"><i class="fa-solid fa-circle-half-stroke"></i></button>
+</header>
+
+<!-- ════ MAIN ════ -->
+<main>
+  <div class="stack">
+
+    <!-- Hero -->
+    <section class="hero">
+      <div class="greet"><i class="fa-regular fa-calendar"></i><span id="headerDate"></span></div>
+      <div class="hl"><i class="fa-solid fa-chart-column"></i>Total Revenue Collected</div>
+      <div class="amt"><sup>₦</sup><span id="heroTotal">0</span></div>
+      <span class="gain ok" id="heroGain"><i class="fa-solid fa-arrow-trend-up"></i><span>Paid records only</span></span>
+      <div class="hs">
+        <div><small>Pending</small><b id="heroPending">₦0</b></div>
+        <div><small>Waived</small><b id="heroWaived">₦0</b></div>
+        <div><small>Total Records</small><b id="heroCount">0</b></div>
+      </div>
+    </section>
+
+    <!-- KPIs -->
+    <div class="kpis">
+      <div class="kpi feat">
+        <div class="ic c-blue"><i class="fa-solid fa-percent"></i></div>
+        <small>Loan Interest</small>
+        <b id="kpiLoanInterest">₦0</b>
+        <span class="sub"><i class="fa-solid fa-hand-holding-dollar"></i><span id="kpiLoanCount">0 loans</span></span>
+      </div>
+      <div class="kpi">
+        <div class="ic c-red"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <small>Penalties</small>
+        <b id="kpiWdPenalty">₦0</b>
+        <span class="sub"><i class="fa-solid fa-money-check-dollar"></i><span id="kpiWdCount">0 charges</span></span>
+      </div>
+      <div class="kpi">
+        <div class="ic c-green"><i class="fa-solid fa-user-plus"></i></div>
+        <small>Registration Fees</small>
+        <b id="kpiRegFees">₦0</b>
+        <span class="sub"><i class="fa-solid fa-users"></i><span id="kpiRegCount">0 members</span></span>
+      </div>
+      <div class="kpi">
+        <div class="ic c-amber"><i class="fa-solid fa-coins"></i></div>
+        <small>Other Charges</small>
+        <b id="kpiOther">₦0</b>
+        <span class="sub"><i class="fa-solid fa-list"></i><span id="kpiOtherCount">0 items</span></span>
+      </div>
     </div>
 
-    <div class="sidebar-nav">
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-home" style="font-size:.6rem;"></i>Main</div>
-            <a href="/admin/dashboard"><i class="fas fa-chart-pie"></i>Overview</a>
-        </div>
+    <div class="cols">
+      <!-- LEFT -->
+      <div class="col">
 
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-users" style="font-size:.6rem;"></i>Members</div>
-            <a href="/admin/manage-members"><i class="fas fa-users"></i>Manage Members</a>
-            <a href="/admin/kiddies-accounts"><i class="fas fa-baby"></i>Kiddies Accounts</a>
-            <a href="/admin/manage/memberType"><i class="fas fa-id-card"></i>Membership Types</a>
-        </div>
+        <section class="card">
+          <div class="ch">
+            <h3><i class="fa-solid fa-layer-group"></i>Revenue Streams</h3>
+            <button class="btn btn-o btn-sm" onclick="exportRevenue()"><i class="fa-solid fa-download"></i>Export CSV</button>
+          </div>
+          <div id="streamsList"></div>
+        </section>
 
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-exchange-alt" style="font-size:.6rem;"></i>Transactions</div>
-            <a href="/admin/manage-payment"><i class="fas fa-credit-card"></i>Payments</a>
-            <a href="/admin/transaction-approvals"><i class="fas fa-tasks"></i>Approvals<span id="sidebarPendingBadge" class="nav-badge" style="display:none;">0</span></a>
-            <a href="/admin/manage-deposit"><i class="fas fa-coins"></i>Deposits</a>
-            <a href="/admin/kiddies-deposits"><i class="fas fa-piggy-bank"></i>Kiddies Deposits</a>
-            <a href="/admin/manage-withdrawals"><i class="fas fa-money-check-alt"></i>Withdrawals</a>
-        </div>
+        <section class="card tcard">
+          <div class="ch">
+            <h3><i class="fa-solid fa-table-list"></i>All Revenue Records</h3>
+            <span class="tag mut" id="resultTag">0 records</span>
+          </div>
+          <div class="filters">
+            <div class="sw"><i class="fa-solid fa-magnifying-glass"></i><input type="search" class="fi" id="searchInput" placeholder="Member name, ID or reason…" autocomplete="off"></div>
+            <select class="fi" id="statusFilter" aria-label="Status">
+              <option value="">All Status</option>
+              <option value="paid">Paid</option>
+              <option value="pending">Pending</option>
+              <option value="waived">Waived</option>
+            </select>
+            <select class="fi" id="typeFilter" aria-label="Type">
+              <option value="">All Types</option>
+              <option value="registration">Registration</option>
+              <option value="loan-penalty">Loan Penalty</option>
+              <option value="loan-interest">Loan Interest</option>
+              <option value="forceful-withdrawal">Forceful W/D</option>
+              <option value="late-payment">Late Payment</option>
+              <option value="service">Service</option>
+              <option value="other">Other</option>
+            </select>
+            <select class="fi" id="dateFilter" aria-label="Period">
+              <option value="">All Time</option>
+              <option value="today">Today</option>
+              <option value="week">This Week</option>
+              <option value="month">This Month</option>
+              <option value="year">This Year</option>
+            </select>
+            <button class="btn btn-o" onclick="resetFilters()"><i class="fa-solid fa-rotate-left"></i>Reset</button>
+          </div>
 
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-hand-holding-usd" style="font-size:.6rem;"></i>Loans</div>
-            <a href="/admin/manage-loan"><i class="fas fa-hand-holding-usd"></i>Loan Management</a>
-            <a href="/admin/loan-payments"><i class="fas fa-file-invoice-dollar"></i>Loan Payments</a>
-            <a href="/admin/loan/settings"><i class="fas fa-cogs"></i>Loan Settings</a>
-            <a href="/admin/external-loans"><i class="fas fa-building"></i>External Loans</a>
-        </div>
+          <div class="tbl-wrap">
+            <table class="rtable">
+              <thead>
+                <tr><th>Member</th><th class="dk">Type</th><th class="c-a">Amount<span class="mo"> / Status</span></th><th class="dk">Status</th><th class="dk">Date</th><th class="c-x">View</th></tr>
+              </thead>
+              <tbody id="recList"></tbody>
+            </table>
+          </div>
 
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-landmark" style="font-size:.6rem;"></i>Finance</div>
-            <a href="/admin/finance"><i class="fas fa-landmark"></i>Company Finance</a>
-            <a href="/admin/operating-earnings"><i class="fas fa-chart-line"></i>Operating Earnings</a>
-            <a href="/admin/manage-extra-charges" class="active"><i class="fas fa-chart-bar"></i>Company Revenue</a>
-        </div>
+          <div class="pager">
+            <div class="info" id="paginationInfo"></div>
+            <div class="pgs" id="paginationControls"></div>
+          </div>
+        </section>
+      </div>
 
-                <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-bullhorn" style="font-size:.6rem;"></i>Engagement</div>
-            <a href="/admin/manage-polls"><i class="fas fa-poll"></i>Manage Polls</a>
-        </div>
+      <!-- RIGHT -->
+      <div class="col">
 
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-cog" style="font-size:.6rem;"></i>System</div>
-                            <a href="/admin/approvals"><i class="fas fa-user-check"></i>Approval Requests<span id="sidebarPendingBadge" class="nav-badge" style="display:none;">0</span></a>
-            <a href="/manage-subscriptions"><i class="fas fa-cube"></i>Manage Subscriptions</a>
-            <a href="/manage-roles"><i class="fas fa-user-shield"></i>Roles &amp; Permissions</a>
-            <a href="/admin/settings"><i class="fas fa-cog"></i>Settings</a>
-        </div>
+        <section class="card">
+          <div class="ch"><h3><i class="fa-solid fa-chart-pie"></i>Revenue Mix</h3></div>
+          <div class="donut">
+            <svg viewBox="0 0 120 120" id="donutSvg" aria-hidden="true">
+              <circle cx="60" cy="60" r="50" fill="none" style="stroke:var(--card2)" stroke-width="14"/>
+            </svg>
+            <div class="mid"><b id="donutCenter">₦0</b><small>Total</small></div>
+          </div>
+          <div class="legend" id="donutLegend"></div>
+        </section>
 
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-file-alt" style="font-size:.6rem;"></i>Reporting</div>
-            <a href="/admin/reports"><i class="fas fa-file-alt"></i>Reports</a>
-            <a href="/admin/logs"><i class="fas fa-history"></i>Admin Logs</a>
-        </div>
+        <section class="card">
+          <div class="ch"><h3><i class="fa-solid fa-chart-line"></i>Collection Summary</h3></div>
+          <div class="tiles">
+            <div class="tile c-green"><small>Collected</small><b id="sumCollected">₦0</b></div>
+            <div class="tile c-amber"><small>Pending</small><b id="sumPending">₦0</b></div>
+            <div class="tile c-mut"><small>Waived</small><b id="sumWaived">₦0</b></div>
+            <div class="tile c-blue"><small>Records</small><b id="sumCount">0</b></div>
+          </div>
+          <div class="trend-h">Monthly trend · last 6 months</div>
+          <div class="mbars" id="monthBars"></div>
+          <div class="mlabels" id="monthLabels"></div>
+        </section>
+
+        <section class="card">
+          <div class="ch"><h3><i class="fa-solid fa-trophy"></i>Top Revenue Members</h3></div>
+          <div id="topMembersList"></div>
+        </section>
+      </div>
     </div>
 
-    <a href="/cds-cooperative/dashboard" class="nav-back"><i class="fas fa-arrow-left"></i>Back to Dashboard</a>
+  </div>
+
+  <div class="powered-by"><i class="fa-solid fa-bolt" style="color:var(--gold);margin-right:5px"></i>Powered by <strong>JESZ LIMITED</strong></div>
+</main>
+
+<!-- ════ DETAIL MODAL ════ -->
+<div class="modal" id="viewModal" onclick="if(event.target===this)closeModal()">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="vmTitle">
+    <div class="sh-head">
+      <h4 id="vmTitle"><i class="fa-solid fa-receipt"></i>Revenue Record</h4>
+      <button onclick="closeModal()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="sh-body">
+      <div class="sh-amt"><small>Amount</small><b id="viewAmount">₦0</b></div>
+      <div class="sh-grid">
+        <div class="sh-f"><small>Member</small><b id="viewMember">—</b><div style="font-size:11.5px;color:var(--mut);overflow-wrap:anywhere" id="viewMemberId">—</div></div>
+        <div class="sh-f"><small>Type</small><div id="viewChargeType">—</div></div>
+        <div class="sh-f"><small>Status</small><div id="viewStatus"></div></div>
+        <div class="sh-f"><small>Date Applied</small><b id="viewDate">—</b></div>
+        <div class="sh-f full"><small>Reason / Notes</small><b id="viewReason" style="font-weight:500">—</b></div>
+      </div>
+    </div>
+    <div class="sh-foot"><button class="btn btn-o" onclick="closeModal()">Close</button></div>
+  </div>
 </div>
 
-<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+<!-- ════ MOBILE TAB BAR ════ -->
+<nav class="tabs" aria-label="Quick navigation">
+  <a href="/admin/dashboard"><i class="fa-solid fa-chart-pie"></i>Overview</a>
+  <a href="/admin/transaction-approvals"><i class="fa-solid fa-list-check"></i>Approvals<% if (_P.approvals > 0) { %><span class="tab-badge"><%= _P.approvals %></span><% } %></a>
+  <a href="/admin/manage-members"><i class="fa-solid fa-users"></i>Members</a>
+  <a href="/admin/manage-loan"><i class="fa-solid fa-hand-holding-dollar"></i>Loans</a>
+  <a class="on" href="#" data-sb-toggle onclick="toggleSidebar();return false"><i class="fa-solid fa-ellipsis"></i>More</a>
+</nav>
 
-<!-- Top Navbar -->
-<div class="top-navbar">
-    <i class="fas fa-bars d-lg-none me-3" style="cursor:pointer;color:var(--primary);font-size:1.5rem;" onclick="toggleSidebar()"></i>
-    <div class="flex-grow-1 d-none d-lg-block">
-        <h5 class="mb-0 fw-bold" style="color:var(--primary)">Company Revenue</h5>
-        <small class="text-muted">All income streams — charges, interest, fees and penalties</small>
-    </div>
-    <div class="d-lg-none fw-bold" style="color:var(--primary);font-size:.95rem;">Company Revenue</div>
-    <button class="btn btn-sm btn-outline-primary ms-auto" onclick="location.reload()" style="border-radius:8px;font-weight:700;font-size:.78rem;">
-        <i class="fas fa-sync-alt me-1"></i><span class="d-none d-sm-inline">Refresh</span>
-    </button>
-</div>
-
-<!-- Main Content -->
-<div class="main-content">
-
-    <!-- PAGE HEADER -->
-    <div class="page-header">
-        <div class="row align-items-center position-relative" style="z-index:1;">
-            <div class="col-md-7">
-                <div style="display:inline-flex;align-items:center;gap:8px;padding:5px 13px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);border-radius:20px;font-size:.75rem;font-weight:600;margin-bottom:.875rem;">
-                    <i class="fas fa-calendar-alt" style="font-size:.8rem;"></i><span id="headerDate"></span>
-                </div>
-                <h2 class="mb-2 fw-bold"><i class="fas fa-chart-bar me-3"></i>Company Revenue</h2>
-                <p class="mb-0 opacity-90">Total earnings across all revenue streams — interest, penalties, fees &amp; charges</p>
-            </div>
-            <div class="col-md-5 text-md-end mt-3 mt-md-0">
-                <div style="display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:.75rem 1.5rem;text-align:center;">
-                    <div style="font-size:.67rem;font-weight:800;opacity:.7;text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;">Total Revenue Collected</div>
-                    <div style="font-size:2rem;font-weight:900;" id="heroTotal">₦0</div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- KPI GRID -->
-    <div class="kpi-grid">
-        <div class="kpi-card">
-            <div class="kpi-icon" style="background:rgba(30,58,138,.1);color:var(--primary);"><i class="fas fa-percentage"></i></div>
-            <div class="kpi-label">Loan Interest</div>
-            <div class="kpi-value" id="kpiLoanInterest">₦0</div>
-            <div class="kpi-sub blue"><i class="fas fa-hand-holding-usd"></i><span id="kpiLoanCount">0 loans</span></div>
-        </div>
-        <div class="kpi-card">
-            <div class="kpi-icon" style="background:rgba(239,68,68,.1);color:#dc2626;"><i class="fas fa-exclamation-triangle"></i></div>
-            <div class="kpi-label">Withdrawal Penalties</div>
-            <div class="kpi-value" id="kpiWdPenalty">₦0</div>
-            <div class="kpi-sub down"><i class="fas fa-money-check-alt"></i><span id="kpiWdCount">0 charges</span></div>
-        </div>
-        <div class="kpi-card">
-            <div class="kpi-icon" style="background:rgba(16,185,129,.1);color:#059669;"><i class="fas fa-user-plus"></i></div>
-            <div class="kpi-label">Registration Fees</div>
-            <div class="kpi-value" id="kpiRegFees">₦0</div>
-            <div class="kpi-sub up"><i class="fas fa-users"></i><span id="kpiRegCount">0 members</span></div>
-        </div>
-        <div class="kpi-card">
-            <div class="kpi-icon" style="background:rgba(245,158,11,.1);color:#d97706;"><i class="fas fa-coins"></i></div>
-            <div class="kpi-label">Other Charges</div>
-            <div class="kpi-value" id="kpiOther">₦0</div>
-            <div class="kpi-sub neutral"><i class="fas fa-list"></i><span id="kpiOtherCount">0 items</span></div>
-        </div>
-    </div>
-
-    <!-- TWO-COL LAYOUT -->
-    <div class="layout-two">
-
-        <!-- Left column -->
-        <div style="display:flex;flex-direction:column;gap:1.25rem;">
-
-            <!-- Revenue Streams -->
-            <div class="s-card">
-                <div class="s-head">
-                    <div class="s-head-title">
-                        <div class="s-head-icon" style="background:rgba(30,58,138,.1);color:var(--primary);"><i class="fas fa-layer-group"></i></div>
-                        Revenue Streams Breakdown
-                    </div>
-                    <button class="btn btn-sm btn-outline-primary" onclick="exportRevenue()" style="border-radius:8px;font-size:.73rem;font-weight:700;padding:.28rem .875rem;">
-                        <i class="fas fa-download me-1"></i>Export CSV
-                    </button>
-                </div>
-                <div class="s-body" id="streamsList"></div>
-            </div>
-
-            <!-- Records Table -->
-            <div class="s-card">
-                <div class="s-head">
-                    <div class="s-head-title">
-                        <div class="s-head-icon" style="background:rgba(30,58,138,.1);color:var(--primary);"><i class="fas fa-table"></i></div>
-                        All Revenue Records
-                    </div>
-                </div>
-                <div class="filter-bar">
-                    <div style="flex:1;min-width:170px;">
-                        <label class="form-label">Search</label>
-                        <input type="text" class="form-control" id="searchInput" placeholder="Member name, ID or reason…">
-                    </div>
-                    <div style="min-width:125px;">
-                        <label class="form-label">Status</label>
-                        <select class="form-select" id="statusFilter">
-                            <option value="">All Status</option>
-                            <option value="paid">Paid</option>
-                            <option value="pending">Pending</option>
-                            <option value="waived">Waived</option>
-                        </select>
-                    </div>
-                    <div style="min-width:150px;">
-                        <label class="form-label">Type</label>
-                        <select class="form-select" id="typeFilter">
-                            <option value="">All Types</option>
-                            <option value="registration">Registration</option>
-                            <option value="loan-penalty">Loan Penalty</option>
-                            <option value="loan-interest">Loan Interest</option>
-                            <option value="forceful-withdrawal">Forceful W/D</option>
-                            <option value="late-payment">Late Payment</option>
-                            <option value="service">Service</option>
-                            <option value="other">Other</option>
-                        </select>
-                    </div>
-                    <div style="min-width:115px;">
-                        <label class="form-label">Period</label>
-                        <select class="form-select" id="dateFilter">
-                            <option value="">All Time</option>
-                            <option value="today">Today</option>
-                            <option value="week">This Week</option>
-                            <option value="month">This Month</option>
-                            <option value="year">This Year</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="form-label">&nbsp;</label>
-                        <button class="btn btn-outline-secondary w-100" onclick="resetFilters()" style="border-radius:9px;font-size:.82rem;font-weight:600;">
-                            <i class="fas fa-redo me-1"></i>Reset
-                        </button>
-                    </div>
-                </div>
-                <div style="overflow-x:auto;">
-                    <table class="charge-table">
-                        <thead>
-                            <tr>
-                                <th style="padding-left:1.4rem;">Member</th>
-                                <th>Type</th>
-                                <th>Amount</th>
-                                <th>Status</th>
-                                <th>Date</th>
-                                <th style="padding-right:1.4rem;">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody id="chargesTableBody"></tbody>
-                    </table>
-                </div>
-                <div class="p-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <div class="text-muted" style="font-size:.8rem;" id="paginationInfo"></div>
-                    <nav><ul class="pagination mb-0" id="paginationControls"></ul></nav>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- Right column -->
-        <div style="display:flex;flex-direction:column;gap:1.25rem;">
-
-            <!-- Revenue Mix donut -->
-            <div class="s-card">
-                <div class="s-head">
-                    <div class="s-head-title">
-                        <div class="s-head-icon" style="background:rgba(30,58,138,.1);color:var(--primary);"><i class="fas fa-chart-pie"></i></div>
-                        Revenue Mix
-                    </div>
-                </div>
-                <div class="s-body" style="text-align:center;">
-                    <div style="position:relative;display:inline-flex;align-items:center;justify-content:center;margin-bottom:.5rem;">
-                        <svg width="130" height="130" viewBox="0 0 120 120" id="donutSvg">
-                            <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(30,58,138,.07)" stroke-width="14"/>
-                        </svg>
-                        <div style="position:absolute;text-align:center;">
-                            <div style="font-size:1.1rem;font-weight:900;color:#0f172a;line-height:1;" id="donutCenter">₦0</div>
-                            <div style="font-size:.55rem;font-weight:800;color:#9ca3af;text-transform:uppercase;letter-spacing:.06em;">Total</div>
-                        </div>
-                    </div>
-                    <div class="donut-legend" id="donutLegend"></div>
-                </div>
-            </div>
-
-            <!-- Collection Summary -->
-            <div class="s-card">
-                <div class="s-head">
-                    <div class="s-head-title">
-                        <div class="s-head-icon" style="background:rgba(16,185,129,.1);color:#059669;"><i class="fas fa-chart-line"></i></div>
-                        Collection Summary
-                    </div>
-                </div>
-                <div class="s-body">
-                    <div class="summary-tiles">
-                        <div class="sum-tile" style="background:rgba(16,185,129,.07);">
-                            <div class="sum-tile-label" style="color:#059669;">Collected</div>
-                            <div class="sum-tile-value" style="color:#065f46;" id="sumCollected">₦0</div>
-                        </div>
-                        <div class="sum-tile" style="background:rgba(245,158,11,.07);">
-                            <div class="sum-tile-label" style="color:#d97706;">Pending</div>
-                            <div class="sum-tile-value" style="color:#78350f;" id="sumPending">₦0</div>
-                        </div>
-                        <div class="sum-tile" style="background:rgba(100,116,139,.07);">
-                            <div class="sum-tile-label" style="color:#475569;">Waived</div>
-                            <div class="sum-tile-value" style="color:#1e293b;" id="sumWaived">₦0</div>
-                        </div>
-                        <div class="sum-tile" style="background:rgba(30,58,138,.07);">
-                            <div class="sum-tile-label" style="color:var(--primary);">Total Records</div>
-                            <div class="sum-tile-value" style="color:#0f172a;" id="sumCount">0</div>
-                        </div>
-                    </div>
-                    <div style="margin-top:.875rem;">
-                        <div style="font-size:.7rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:.07em;margin-bottom:.6rem;">Monthly Trend (Last 6 months)</div>
-                        <div class="month-bars" id="monthBars"></div>
-                        <div style="display:flex;gap:.35rem;" id="monthLabels"></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Top Revenue Members -->
-            <div class="s-card">
-                <div class="s-head">
-                    <div class="s-head-title">
-                        <div class="s-head-icon" style="background:rgba(245,158,11,.1);color:#d97706;"><i class="fas fa-trophy"></i></div>
-                        Top Revenue Members
-                    </div>
-                </div>
-                <div class="s-body" id="topMembersList"></div>
-            </div>
-
-        </div>
-    </div>
-
-</div>
-
-<!-- VIEW MODAL -->
-<div class="modal fade" id="viewChargeModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content" style="border-radius:18px;border:none;overflow:hidden;">
-            <div class="modal-header" style="background:linear-gradient(135deg,#1e3a8a 0%,#3b82f6 100%);color:white;border:none;">
-                <h5 class="modal-title"><i class="fas fa-receipt me-2"></i>Revenue Record Details</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row g-3">
-                    <div class="col-6">
-                        <div style="background:rgba(30,58,138,.04);border-radius:10px;padding:.875rem;">
-                            <div style="font-size:.65rem;font-weight:800;text-transform:uppercase;color:#9ca3af;margin-bottom:.35rem;">Member</div>
-                            <div class="fw-bold" id="viewMember">—</div>
-                            <div class="text-muted" style="font-size:.75rem;" id="viewMemberId">—</div>
-                        </div>
-                    </div>
-                    <div class="col-6">
-                        <div style="background:rgba(30,58,138,.04);border-radius:10px;padding:.875rem;">
-                            <div style="font-size:.65rem;font-weight:800;text-transform:uppercase;color:#9ca3af;margin-bottom:.35rem;">Revenue Type</div>
-                            <div id="viewChargeType">—</div>
-                        </div>
-                    </div>
-                    <div class="col-12">
-                        <div style="background:linear-gradient(135deg,rgba(30,58,138,.07),rgba(59,130,246,.05));border-radius:12px;padding:1rem;text-align:center;border:1.5px solid rgba(30,58,138,.12);">
-                            <div style="font-size:.67rem;font-weight:800;text-transform:uppercase;color:var(--primary);letter-spacing:.07em;margin-bottom:.25rem;">Amount</div>
-                            <div style="font-size:2rem;font-weight:900;color:var(--primary);" id="viewAmount">₦0</div>
-                        </div>
-                    </div>
-                    <div class="col-6">
-                        <div style="font-size:.67rem;font-weight:800;text-transform:uppercase;color:#9ca3af;margin-bottom:.3rem;">Status</div>
-                        <div id="viewStatus"></div>
-                    </div>
-                    <div class="col-6">
-                        <div style="font-size:.67rem;font-weight:800;text-transform:uppercase;color:#9ca3af;margin-bottom:.3rem;">Date Applied</div>
-                        <div class="fw-bold" id="viewDate">—</div>
-                    </div>
-                    <div class="col-12">
-                        <div style="font-size:.67rem;font-weight:800;text-transform:uppercase;color:#9ca3af;margin-bottom:.3rem;">Reason / Notes</div>
-                        <div style="background:rgba(30,58,138,.03);border-radius:9px;padding:.75rem;font-size:.85rem;" id="viewReason">—</div>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer" style="border-top:1px solid rgba(30,58,138,.07);">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="powered-by"><strong style="color:var(--primary);">Cloudbaam</strong> · <strong style="color:var(--primary);">JESZ LIMITED</strong></div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
 <script>
-let charges = <%- JSON.stringify(charges || []) %>;
+(function(){
+  try{ const saved = localStorage.getItem('cds-theme'); if(saved) document.documentElement.setAttribute('data-theme', saved); }catch(e){}
+})();
+function toggleTheme(){
+  const r = document.documentElement;
+  const cur = r.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  r.setAttribute('data-theme', next);
+  try{ localStorage.setItem('cds-theme', next); }catch(e){}
+}
+function toggleSidebar(){
+  const open = document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sbOverlay').classList.toggle('show', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sbOverlay').classList.remove('show');
+  document.body.style.overflow = '';
+}
+document.addEventListener('click', function(e){
+  const sb = document.getElementById('sidebar');
+  if(window.innerWidth<=900 && sb.classList.contains('open') && !sb.contains(e.target) && !e.target.closest('.hamburger,[data-sb-toggle]')) closeSidebar();
+});
+
+/* Approval-requests sidebar badge */
+(async function(){
+  try{
+    const data = await (await fetch('/admin/pending-approvals-count')).json();
+    const b = document.getElementById('sbApprovalBadge');
+    if(b && data.count > 0){ b.hidden = false; b.textContent = data.count; }
+  }catch(_){}
+})();
+
+/* ═══════════ PAGE LOGIC ═══════════ */
+let charges = <%- JSON.stringify(charges || []).replace(/</g,'\\u003c') %>;
 let currentPage = 1;
-const pageSize  = 10;
+const pageSize = 10;
 let currentData = [...charges];
 
-const STREAM_CONFIG = [
-    { key: 'loan-interest',       label: 'Loan Interest',        color: '#1e3a8a', icon: 'fa-percentage',         variant: '' },
-    { key: 'loan-penalty',        label: 'Loan Penalties',       color: '#ef4444', icon: 'fa-exclamation-circle', variant: 'danger' },
-    { key: 'forceful-withdrawal', label: 'Withdrawal Penalties', color: '#f59e0b', icon: 'fa-money-check-alt',    variant: 'warning' },
-    { key: 'registration',        label: 'Registration Fees',    color: '#10b981', icon: 'fa-user-plus',          variant: 'success' },
-    { key: 'late-payment',        label: 'Late Payment Fees',    color: '#3b82f6', icon: 'fa-clock',              variant: '' },
-    { key: 'service',             label: 'Service Charges',      color: '#06b6d4', icon: 'fa-cog',                variant: 'info' },
-    { key: 'other',               label: 'Other',                color: '#94a3b8', icon: 'fa-ellipsis-h',         variant: 'muted' },
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => '₦' + Number(n || 0).toLocaleString();
+const sumPaid = (list) => list.filter(c => c.status === 'paid').reduce((s, c) => s + (Number(c.amount) || 0), 0);
+
+const STREAMS = [
+  { key:'loan-interest',       label:'Loan Interest',        color:'#2f6bff', cls:'c-blue',   icon:'fa-percent' },
+  { key:'loan-penalty',        label:'Loan Penalties',       color:'#e04545', cls:'c-red',    icon:'fa-circle-exclamation' },
+  { key:'forceful-withdrawal', label:'Withdrawal Penalties', color:'#d98a0b', cls:'c-amber',  icon:'fa-money-check-dollar' },
+  { key:'registration',        label:'Registration Fees',    color:'#0e9f6e', cls:'c-green',  icon:'fa-user-plus' },
+  { key:'late-payment',        label:'Late Payment Fees',    color:'#6d4aff', cls:'c-purple', icon:'fa-clock' },
+  { key:'service',             label:'Service Charges',      color:'#0891b2', cls:'c-cyan',   icon:'fa-gear' },
+  { key:'other',               label:'Other',                color:'#8593b3', cls:'c-mut',    icon:'fa-ellipsis' },
 ];
-
-const TYPE_BADGE_HTML = (type) => {
-    const map = {
-        'registration':        ['fa-user-plus',         '',        'Registration'],
-        'loan-penalty':        ['fa-exclamation-circle','danger',  'Loan Penalty'],
-        'loan-interest':       ['fa-percentage',        '',        'Loan Interest'],
-        'forceful-withdrawal': ['fa-money-check-alt',   'warning', 'W/D Penalty'],
-        'late-payment':        ['fa-clock',             '',        'Late Payment'],
-        'service':             ['fa-cog',               'info',    'Service'],
-        'other':               ['fa-ellipsis-h',        'muted',   'Other'],
-    };
-    const [icon, variant, label] = map[type] || ['fa-circle','muted', type || 'Unknown'];
-    return `<span class="type-pill ${variant}"><i class="fas ${icon}" style="font-size:.65em;"></i>${label}</span>`;
+const TYPE_LABEL = {
+  'registration':'Registration','loan-penalty':'Loan Penalty','loan-interest':'Loan Interest',
+  'forceful-withdrawal':'W/D Penalty','late-payment':'Late Payment','service':'Service','other':'Other'
 };
-
-const STATUS_BADGE_HTML = (status) => ({
-    paid:    '<span class="badge-pill badge-paid"><i class="fas fa-check-circle" style="font-size:.65em;"></i>Paid</span>',
-    pending: '<span class="badge-pill badge-pending"><i class="fas fa-clock" style="font-size:.65em;"></i>Pending</span>',
-    waived:  '<span class="badge-pill badge-waived"><i class="fas fa-minus-circle" style="font-size:.65em;"></i>Waived</span>',
-})[status] || `<span class="badge-pill badge-waived">${status}</span>`;
-
-function fmt(n) { return '₦' + Number(n || 0).toLocaleString(); }
+function typePill(type){
+  const s = STREAMS.find(x => x.key === type);
+  const cls = s ? s.cls : 'c-mut', icon = s ? s.icon : 'fa-circle';
+  return `<span class="tp ${cls}"><i class="fa-solid ${icon}" style="font-size:.85em"></i>${esc(TYPE_LABEL[type] || type || 'Unknown')}</span>`;
+}
+function statusPill(st){
+  const m = {
+    paid:    '<span class="tag grn"><i class="fa-solid fa-circle-check"></i>Paid</span>',
+    pending: '<span class="tag"><i class="fa-solid fa-clock"></i>Pending</span>',
+    waived:  '<span class="tag mut"><i class="fa-solid fa-circle-minus"></i>Waived</span>'
+  };
+  return m[st] || `<span class="tag mut">${esc(st)}</span>`;
+}
+const fmtDate = (d, long) => d ? new Date(d).toLocaleDateString('en-US', {month: long ? 'long' : 'short', day:'numeric', year:'numeric'}) : '—';
 
 document.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('headerDate').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-    buildKPIs(); buildStreams(); buildDonut(); buildSummaryTiles(); buildMonthBars(); buildTopMembers(); renderCharges(charges, 1);
+  document.getElementById('headerDate').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  buildKPIs(); buildStreams(); buildDonut(); buildSummary(); buildMonthBars(); buildTopMembers(); renderCharges(charges, 1);
 });
 
-function buildKPIs() {
-    const paid = (type) => charges.filter(c => c.chargeType === type && c.status === 'paid').reduce((s, c) => s + c.amount, 0);
-    const wdPenalty = ['forceful-withdrawal','loan-penalty'].reduce((s, t) => s + paid(t), 0);
-    const other = charges.filter(c => !['loan-interest','forceful-withdrawal','loan-penalty','registration'].includes(c.chargeType) && c.status === 'paid').reduce((s, c) => s + c.amount, 0);
-    const total = charges.filter(c => c.status === 'paid').reduce((s, c) => s + c.amount, 0);
-    document.getElementById('heroTotal').textContent       = fmt(total);
-    document.getElementById('kpiLoanInterest').textContent = fmt(paid('loan-interest'));
-    document.getElementById('kpiWdPenalty').textContent    = fmt(wdPenalty);
-    document.getElementById('kpiRegFees').textContent      = fmt(paid('registration'));
-    document.getElementById('kpiOther').textContent        = fmt(other);
-    document.getElementById('kpiLoanCount').textContent    = charges.filter(c => c.chargeType === 'loan-interest').length + ' loans';
-    document.getElementById('kpiWdCount').textContent      = charges.filter(c => ['forceful-withdrawal','loan-penalty'].includes(c.chargeType)).length + ' charges';
-    document.getElementById('kpiRegCount').textContent     = charges.filter(c => c.chargeType === 'registration').length + ' members';
-    document.getElementById('kpiOtherCount').textContent   = charges.filter(c => !['loan-interest','forceful-withdrawal','loan-penalty','registration'].includes(c.chargeType)).length + ' items';
+function buildKPIs(){
+  const paid = t => sumPaid(charges.filter(c => c.chargeType === t));
+  const penTypes = ['forceful-withdrawal','loan-penalty'];
+  const mainTypes = ['loan-interest','forceful-withdrawal','loan-penalty','registration'];
+  const set = (id, v) => document.getElementById(id).textContent = v;
+  set('kpiLoanInterest', fmt(paid('loan-interest')));
+  set('kpiWdPenalty',    fmt(penTypes.reduce((s,t) => s + paid(t), 0)));
+  set('kpiRegFees',      fmt(paid('registration')));
+  set('kpiOther',        fmt(sumPaid(charges.filter(c => !mainTypes.includes(c.chargeType)))));
+  set('kpiLoanCount',    charges.filter(c => c.chargeType === 'loan-interest').length + ' loans');
+  set('kpiWdCount',      charges.filter(c => penTypes.includes(c.chargeType)).length + ' charges');
+  set('kpiRegCount',     charges.filter(c => c.chargeType === 'registration').length + ' members');
+  set('kpiOtherCount',   charges.filter(c => !mainTypes.includes(c.chargeType)).length + ' items');
 }
 
-function buildStreams() {
-    const total = charges.filter(c => c.status === 'paid').reduce((s, c) => s + c.amount, 0) || 1;
-    const el = document.getElementById('streamsList');
-    el.innerHTML = '';
-    STREAM_CONFIG.forEach(stream => {
-        const amt = charges.filter(c => c.chargeType === stream.key && c.status === 'paid').reduce((s, c) => s + c.amount, 0);
-        if (!amt) return;
-        const pct = Math.round((amt / total) * 100);
-        el.insertAdjacentHTML('beforeend', `
-            <div class="rev-stream">
-                <div class="rev-stream-ico type-pill ${stream.variant}" style="width:40px;height:40px;border-radius:10px;flex-shrink:0;justify-content:center;">
-                    <i class="fas ${stream.icon}"></i>
-                </div>
-                <div class="rev-stream-body">
-                    <div class="rev-stream-name">${stream.label}</div>
-                    <div class="rev-stream-desc">${charges.filter(c => c.chargeType === stream.key).length} records</div>
-                    <div class="rev-stream-bar"><div class="rev-stream-fill" style="width:${pct}%;background:${stream.color};"></div></div>
-                </div>
-                <div class="rev-stream-right">
-                    <div class="rev-stream-amt" style="color:${stream.color};">${fmt(amt)}</div>
-                    <div class="rev-stream-pct">${pct}%</div>
-                </div>
-            </div>`);
-    });
-    if (!el.innerHTML) el.innerHTML = '<div style="text-align:center;padding:2rem;color:#9ca3af;font-size:.85rem;"><i class="fas fa-inbox d-block mb-2" style="font-size:2rem;opacity:.2;"></i>No revenue data available</div>';
+function buildStreams(){
+  const total = sumPaid(charges) || 1;
+  const el = document.getElementById('streamsList');
+  let html = '';
+  STREAMS.forEach(s => {
+    const list = charges.filter(c => c.chargeType === s.key);
+    const amt = sumPaid(list);
+    if(!amt) return;
+    const pct = Math.round((amt / total) * 100);
+    html += `
+      <div class="stream">
+        <div class="ti ${s.cls}"><i class="fa-solid ${s.icon}"></i></div>
+        <div class="sbody">
+          <div class="sn">${s.label}</div>
+          <div class="sd">${list.length} record${list.length === 1 ? '' : 's'}</div>
+          <div class="bar"><i style="width:${pct}%;background:${s.color}"></i></div>
+        </div>
+        <div class="sr"><div class="sa" style="color:${s.color}">${fmt(amt)}</div><div class="sp">${pct}%</div></div>
+      </div>`;
+  });
+  el.innerHTML = html || '<div class="empty"><i class="fa-solid fa-inbox"></i>No revenue data available</div>';
 }
 
-function buildDonut() {
-    const total = charges.filter(c => c.status === 'paid').reduce((s, c) => s + c.amount, 0);
-    document.getElementById('donutCenter').textContent = total >= 1000000 ? '₦' + (total/1000000).toFixed(1)+'M' : total >= 1000 ? '₦'+Math.round(total/1000)+'K' : fmt(total);
-    const svg = document.getElementById('donutSvg');
-    const legend = document.getElementById('donutLegend');
-    const C = 314; let offset = 0; const used = [];
-    STREAM_CONFIG.forEach(stream => {
-        const amt = charges.filter(c => c.chargeType === stream.key && c.status === 'paid').reduce((s, c) => s + c.amount, 0);
-        if (!amt || !total) return;
-        const arc = (amt / total) * C;
-        const circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
-        ['cx','cy','r'].forEach((a,i)=>circle.setAttribute(a,[60,60,50][i]));
-        circle.setAttribute('fill','none'); circle.setAttribute('stroke',stream.color); circle.setAttribute('stroke-width',14);
-        circle.setAttribute('stroke-dasharray',`${arc} ${C}`); circle.setAttribute('stroke-dashoffset',-offset);
-        circle.setAttribute('transform','rotate(-90 60 60)');
-        svg.appendChild(circle); offset += arc;
-        used.push({ label: stream.label, color: stream.color, pct: Math.round((amt/total)*100) });
-    });
-    legend.innerHTML = used.map(u => `<div class="dleg"><div class="dleg-dot" style="background:${u.color};"></div>${u.label} (${u.pct}%)</div>`).join('');
+function buildDonut(){
+  const total = sumPaid(charges);
+  document.getElementById('donutCenter').textContent =
+    total >= 1e6 ? '₦' + (total/1e6).toFixed(1) + 'M' : total >= 1e3 ? '₦' + Math.round(total/1e3) + 'K' : fmt(total);
+  const svg = document.getElementById('donutSvg');
+  const C = 2 * Math.PI * 50;
+  let offset = 0, legend = '';
+  STREAMS.forEach(s => {
+    const amt = sumPaid(charges.filter(c => c.chargeType === s.key));
+    if(!amt || !total) return;
+    const arc = (amt / total) * C;
+    const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('cx',60); c.setAttribute('cy',60); c.setAttribute('r',50);
+    c.setAttribute('fill','none'); c.setAttribute('stroke',s.color); c.setAttribute('stroke-width',14);
+    c.setAttribute('stroke-dasharray', `${arc} ${C}`); c.setAttribute('stroke-dashoffset', -offset);
+    c.setAttribute('transform','rotate(-90 60 60)');
+    svg.appendChild(c); offset += arc;
+    legend += `<div><i style="background:${s.color}"></i>${s.label} (${Math.round((amt/total)*100)}%)</div>`;
+  });
+  document.getElementById('donutLegend').innerHTML = legend || '<div class="empty" style="padding:6px">No data</div>';
 }
 
-function buildSummaryTiles() {
-    const get = (s) => charges.filter(c => c.status === s).reduce((sum, c) => sum + c.amount, 0);
-    document.getElementById('sumCollected').textContent = fmt(get('paid'));
-    document.getElementById('sumPending').textContent   = fmt(get('pending'));
-    document.getElementById('sumWaived').textContent    = fmt(get('waived'));
-    document.getElementById('sumCount').textContent     = charges.length;
+function buildSummary(){
+  const by = st => charges.filter(c => c.status === st).reduce((s,c) => s + (Number(c.amount)||0), 0);
+  const set = (id, v) => document.getElementById(id).textContent = v;
+  const paid = by('paid'), pend = by('pending'), waived = by('waived');
+  set('sumCollected', fmt(paid)); set('sumPending', fmt(pend)); set('sumWaived', fmt(waived)); set('sumCount', charges.length);
+  set('heroTotal', Number(paid).toLocaleString()); set('heroPending', fmt(pend)); set('heroWaived', fmt(waived)); set('heroCount', charges.length);
 }
 
-function buildMonthBars() {
-    const now = new Date();
-    const months = [];
-    for (let i = 5; i >= 0; i--) {
-        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-        const total = charges.filter(c => { const cd = new Date(c.appliedAt); return cd.getFullYear()===d.getFullYear() && cd.getMonth()===d.getMonth() && c.status==='paid'; }).reduce((s,c)=>s+c.amount,0);
-        months.push({ label: d.toLocaleDateString('en-US',{month:'short'}), total });
-    }
-    const max = Math.max(...months.map(m=>m.total),1);
-    document.getElementById('monthBars').innerHTML = months.map(m => {
-        const h = Math.max(Math.round((m.total/max)*70),4);
-        return `<div class="month-bar-wrap"><div class="month-bar" style="height:${h}px;" title="${m.label}: ${fmt(m.total)}"></div></div>`;
-    }).join('');
-    document.getElementById('monthLabels').innerHTML = months.map(m =>
-        `<div style="flex:1;text-align:center;font-size:.58rem;font-weight:700;color:#94a3b8;">${m.label}</div>`
-    ).join('');
+function buildMonthBars(){
+  const now = new Date(), months = [];
+  for(let i = 5; i >= 0; i--){
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const total = charges.filter(c => {
+      const cd = new Date(c.appliedAt);
+      return c.status === 'paid' && cd.getFullYear() === d.getFullYear() && cd.getMonth() === d.getMonth();
+    }).reduce((s,c) => s + (Number(c.amount)||0), 0);
+    months.push({ label: d.toLocaleDateString('en-US',{month:'short'}), total });
+  }
+  const max = Math.max(...months.map(m => m.total), 1);
+  document.getElementById('monthBars').innerHTML = months.map(m =>
+    `<div><i style="height:${Math.max(Math.round((m.total/max)*100),5)}%" title="${m.label}: ${fmt(m.total)}"></i></div>`).join('');
+  document.getElementById('monthLabels').innerHTML = months.map(m => `<span>${m.label}</span>`).join('');
 }
 
-function buildTopMembers() {
-    const map = {};
-    charges.filter(c=>c.status==='paid').forEach(c=>{ if(!map[c.memberId]) map[c.memberId]={name:c.memberName,id:c.memberId,total:0}; map[c.memberId].total+=c.amount; });
-    const top = Object.values(map).sort((a,b)=>b.total-a.total).slice(0,6);
-    const el  = document.getElementById('topMembersList');
-    if (!top.length) { el.innerHTML='<div style="text-align:center;padding:1.5rem;color:#9ca3af;font-size:.83rem;">No data available</div>'; return; }
-    const medals = ['🥇','🥈','🥉'];
-    el.innerHTML = top.map((m,i)=>`
-        <div style="display:flex;align-items:center;gap:.75rem;padding:.6rem 0;border-bottom:1px solid rgba(30,58,138,.05);">
-            <div style="font-size:.85rem;width:22px;text-align:center;">${medals[i]||(i+1)}</div>
-            <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#1e3a8a,#3b82f6);display:flex;align-items:center;justify-content:center;color:white;font-weight:800;font-size:.65rem;flex-shrink:0;">${m.name.slice(0,2).toUpperCase()}</div>
-            <div style="flex:1;min-width:0;">
-                <div style="font-size:.82rem;font-weight:700;color:#1f2937;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${m.name}</div>
-                <div style="font-size:.67rem;color:#9ca3af;">${m.id}</div>
-            </div>
-            <div style="font-size:.85rem;font-weight:800;color:var(--primary);">${fmt(m.total)}</div>
-        </div>`).join('');
+function buildTopMembers(){
+  const map = {};
+  charges.filter(c => c.status === 'paid').forEach(c => {
+    if(!map[c.memberId]) map[c.memberId] = { name: c.memberName || '—', id: c.memberId, total: 0 };
+    map[c.memberId].total += Number(c.amount) || 0;
+  });
+  const top = Object.values(map).sort((a,b) => b.total - a.total).slice(0,6);
+  const el = document.getElementById('topMembersList');
+  if(!top.length){ el.innerHTML = '<div class="empty"><i class="fa-solid fa-inbox"></i>No data available</div>'; return; }
+  const medals = ['🥇','🥈','🥉'];
+  el.innerHTML = top.map((m,i) => `
+    <div class="mem">
+      <div class="rk">${medals[i] || (i+1)}</div>
+      <div class="av">${esc(String(m.name).slice(0,2).toUpperCase())}</div>
+      <div><b>${esc(m.name)}</b><small>${esc(m.id)}</small></div>
+      <div class="mv">${fmt(m.total)}</div>
+    </div>`).join('');
 }
 
-function renderCharges(data, page) {
-    currentData = data; currentPage = page;
-    const tbody = document.getElementById('chargesTableBody');
-    const total = data.length; const pages = Math.ceil(total/pageSize);
-    const start = (page-1)*pageSize; const slice = data.slice(start,start+pageSize);
-    tbody.innerHTML = '';
-    if (!slice.length) { tbody.innerHTML='<tr><td colspan="6" style="text-align:center;padding:3rem;color:#9ca3af;"><i class="fas fa-inbox d-block mb-2" style="font-size:2rem;opacity:.2;"></i>No records found</td></tr>'; updatePagination(0,0,0,0); return; }
-    slice.forEach(c => {
-        const date = c.appliedAt ? new Date(c.appliedAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '—';
-        tbody.insertAdjacentHTML('beforeend', `
-            <tr>
-                <td style="padding-left:1.4rem;"><div style="font-weight:700;font-size:.84rem;color:#1f2937;">${c.memberName}</div><div style="font-size:.7rem;color:#9ca3af;">${c.memberId}</div></td>
-                <td>${TYPE_BADGE_HTML(c.chargeType)}</td>
-                <td style="font-weight:800;font-size:.88rem;color:var(--primary);">${fmt(c.amount)}</td>
-                <td>${STATUS_BADGE_HTML(c.status)}</td>
-                <td style="font-size:.78rem;color:#64748b;">${date}</td>
-                <td style="padding-right:1.4rem;"><button class="btn btn-sm btn-outline-primary" onclick="viewCharge('${c.id}')" style="border-radius:8px;font-size:.8rem;font-weight:600;padding:.3rem .75rem;"><i class="fas fa-eye me-1"></i>View</button></td>
-            </tr>`);
-    });
-    updatePagination(start+1, Math.min(start+pageSize,total), total, pages);
+function renderCharges(data, page){
+  currentData = data; currentPage = page;
+  const list = document.getElementById('recList');
+  const total = data.length, pages = Math.ceil(total / pageSize);
+  const start = (page - 1) * pageSize, slice = data.slice(start, start + pageSize);
+  document.getElementById('resultTag').textContent = total + ' record' + (total === 1 ? '' : 's');
+  if(!slice.length){
+    list.innerHTML = '<tr><td colspan="6" style="text-align:center"><div class="empty"><i class="fa-solid fa-inbox"></i>No records found</div></td></tr>';
+    updatePagination(0,0,0,0); return;
+  }
+  list.innerHTML = slice.map(c => `
+    <tr>
+      <td class="m"><div><b>${esc(c.memberName)}</b><small>${esc(c.memberId)}</small><div class="mo mx">${typePill(c.chargeType)}<span class="d">${fmtDate(c.appliedAt)}</span></div></div></td>
+      <td class="dk">${typePill(c.chargeType)}</td>
+      <td class="ra c-a">${fmt(c.amount)}<div class="mo">${statusPill(c.status)}</div></td>
+      <td class="dk">${statusPill(c.status)}</td>
+      <td class="rd dk">${fmtDate(c.appliedAt)}</td>
+      <td class="c-x"><button class="btn btn-o btn-sm rv" data-id="${esc(c.id)}" aria-label="View"><i class="fa-solid fa-eye"></i><span class="bt">View</span></button></td>
+    </tr>`).join('');
+  updatePagination(start + 1, Math.min(start + pageSize, total), total, pages);
 }
+document.getElementById('recList').addEventListener('click', e => {
+  const b = e.target.closest('.rv'); if(b) viewCharge(b.dataset.id);
+});
 
-function updatePagination(from, to, total, pages) {
-    const info = document.getElementById('paginationInfo');
-    const ctrl = document.getElementById('paginationControls');
-    info.textContent = total ? `Showing ${from}–${to} of ${total} records` : 'No records';
-    ctrl.innerHTML = '';
-    if (pages<=1) return;
-    const li = (label,page,disabled,active) => ctrl.insertAdjacentHTML('beforeend',`<li class="page-item ${disabled?'disabled':''} ${active?'active':''}"><a class="page-link" href="#" onclick="goToPage(${page});return false;">${label}</a></li>`);
-    li('<i class="fas fa-chevron-left"></i>',currentPage-1,currentPage===1,false);
-    for(let i=1;i<=pages;i++){ if(pages>7&&i>2&&i<pages-1&&Math.abs(i-currentPage)>1){if(i===3||i===pages-2)ctrl.insertAdjacentHTML('beforeend','<li class="page-item disabled"><a class="page-link">…</a></li>');}else{li(i,i,false,i===currentPage);} }
-    li('<i class="fas fa-chevron-right"></i>',currentPage+1,currentPage===pages,false);
+function updatePagination(from, to, total, pages){
+  document.getElementById('paginationInfo').textContent = total ? `Showing ${from}–${to} of ${total}` : 'No records';
+  const ctrl = document.getElementById('paginationControls');
+  if(pages <= 1){ ctrl.innerHTML = ''; return; }
+  const btn = (label, p, dis, on) => `<button class="pb ${on ? 'on' : ''}" ${dis ? 'disabled' : ''} onclick="goToPage(${p})">${label}</button>`;
+  let h = btn('<i class="fa-solid fa-chevron-left"></i>', currentPage - 1, currentPage === 1, false);
+  const show = new Set([1, pages, currentPage - 1, currentPage, currentPage + 1]);
+  let last = 0;
+  for(let i = 1; i <= pages; i++){
+    if(!show.has(i)) continue;
+    if(i - last > 1) h += '<span class="pb" style="border:0;background:none;min-width:20px;padding:0">…</span>';
+    h += btn(i, i, false, i === currentPage); last = i;
+  }
+  h += btn('<i class="fa-solid fa-chevron-right"></i>', currentPage + 1, currentPage === pages, false);
+  ctrl.innerHTML = h;
 }
-function goToPage(p){ const pages=Math.ceil(currentData.length/pageSize); if(p<1||p>pages)return; renderCharges(currentData,p); }
+function goToPage(p){
+  const pages = Math.ceil(currentData.length / pageSize);
+  if(p < 1 || p > pages) return;
+  renderCharges(currentData, p);
+  document.getElementById('recList').scrollIntoView({behavior:'smooth', block:'start'});
+}
 
 ['searchInput','statusFilter','typeFilter','dateFilter'].forEach(id => {
-    document.getElementById(id).addEventListener(id==='searchInput'?'input':'change', applyFilters);
+  document.getElementById(id).addEventListener(id === 'searchInput' ? 'input' : 'change', applyFilters);
 });
-function applyFilters() {
-    let f = [...charges];
-    const srch = document.getElementById('searchInput').value.toLowerCase();
-    const stat = document.getElementById('statusFilter').value;
-    const type = document.getElementById('typeFilter').value;
-    const dt   = document.getElementById('dateFilter').value;
-    if(srch) f=f.filter(c=>(c.memberName+c.memberId+(c.reason||'')).toLowerCase().includes(srch));
-    if(stat) f=f.filter(c=>c.status===stat);
-    if(type) f=f.filter(c=>c.chargeType===type);
-    if(dt){ const now=new Date(); f=f.filter(c=>{ const d=new Date(c.appliedAt); if(dt==='today')return d.toDateString()===now.toDateString(); if(dt==='week')return d>=new Date(now-7*86400000); if(dt==='month')return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear(); if(dt==='year')return d.getFullYear()===now.getFullYear(); return true; }); }
-    renderCharges(f,1);
+function applyFilters(){
+  let f = [...charges];
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const st = document.getElementById('statusFilter').value;
+  const ty = document.getElementById('typeFilter').value;
+  const dt = document.getElementById('dateFilter').value;
+  if(q)  f = f.filter(c => ((c.memberName||'') + ' ' + (c.memberId||'') + ' ' + (c.reason||'')).toLowerCase().includes(q));
+  if(st) f = f.filter(c => c.status === st);
+  if(ty) f = f.filter(c => c.chargeType === ty);
+  if(dt){
+    const now = new Date();
+    f = f.filter(c => {
+      const d = new Date(c.appliedAt);
+      if(dt === 'today') return d.toDateString() === now.toDateString();
+      if(dt === 'week')  return d >= new Date(now - 7 * 86400000);
+      if(dt === 'month') return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      if(dt === 'year')  return d.getFullYear() === now.getFullYear();
+      return true;
+    });
+  }
+  renderCharges(f, 1);
 }
-function resetFilters(){ ['searchInput','statusFilter','typeFilter','dateFilter'].forEach(id=>document.getElementById(id).value=''); renderCharges(charges,1); }
-
-function viewCharge(id) {
-    const c=charges.find(x=>x.id===id); if(!c)return;
-    document.getElementById('viewMember').textContent   = c.memberName;
-    document.getElementById('viewMemberId').textContent = c.memberId;
-    document.getElementById('viewChargeType').innerHTML = TYPE_BADGE_HTML(c.chargeType);
-    document.getElementById('viewAmount').textContent   = fmt(c.amount);
-    document.getElementById('viewStatus').innerHTML     = STATUS_BADGE_HTML(c.status);
-    document.getElementById('viewDate').textContent     = c.appliedAt ? new Date(c.appliedAt).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}) : '—';
-    document.getElementById('viewReason').textContent   = c.reason || '—';
-    new bootstrap.Modal(document.getElementById('viewChargeModal')).show();
-}
-
-function exportRevenue() {
-    const rows=[['Member','Member ID','Type','Amount','Status','Date','Reason']];
-    charges.forEach(c=>rows.push([c.memberName,c.memberId,c.chargeType,c.amount,c.status,c.appliedAt,c.reason||'']));
-    const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
-    const a=document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
-    a.download='company-revenue-'+new Date().toISOString().slice(0,10)+'.csv'; a.click();
+function resetFilters(){
+  ['searchInput','statusFilter','typeFilter','dateFilter'].forEach(id => document.getElementById(id).value = '');
+  renderCharges(charges, 1);
 }
 
-function toggleSidebar(){ document.getElementById('sidebar').classList.toggle('active'); document.getElementById('sidebarOverlay').classList.toggle('active'); }
-function closeSidebar(){ document.getElementById('sidebar').classList.remove('active'); document.getElementById('sidebarOverlay').classList.remove('active'); }
-
-async function loadSidebarPendingCount(){
-    try{ const res=await fetch('/admin/pending-approvals-count'); const data=await res.json(); const badge=document.getElementById('sidebarPendingBadge'); if(!badge)return; if(data.count>0){badge.style.display='inline-block';badge.textContent=data.count;}else badge.style.display='none'; }catch(e){ console.error('Sidebar count error:',e); }
+/* Modal */
+function viewCharge(id){
+  const c = charges.find(x => String(x.id) === String(id)); if(!c) return;
+  document.getElementById('viewMember').textContent   = c.memberName || '—';
+  document.getElementById('viewMemberId').textContent = c.memberId || '—';
+  document.getElementById('viewChargeType').innerHTML = typePill(c.chargeType);
+  document.getElementById('viewAmount').textContent   = fmt(c.amount);
+  document.getElementById('viewStatus').innerHTML     = statusPill(c.status);
+  document.getElementById('viewDate').textContent     = fmtDate(c.appliedAt, true);
+  document.getElementById('viewReason').textContent   = c.reason || '—';
+  document.getElementById('viewModal').classList.add('show');
+  document.body.style.overflow = 'hidden';
 }
-document.addEventListener('DOMContentLoaded',loadSidebarPendingCount);
+function closeModal(){
+  document.getElementById('viewModal').classList.remove('show');
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeModal(); });
+
+function exportRevenue(){
+  const rows = [['Member','Member ID','Type','Amount','Status','Date','Reason']];
+  charges.forEach(c => rows.push([c.memberName, c.memberId, c.chargeType, c.amount, c.status, c.appliedAt, c.reason || '']));
+  const csv = rows.map(r => r.map(v => '"' + String(v == null ? '' : v).replace(/"/g,'""') + '"').join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'company-revenue-' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+}
 </script>
 </body>
 </html>

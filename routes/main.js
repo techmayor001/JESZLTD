@@ -6,16 +6,28 @@ const Account = require("../models/Account");
 const Transaction = require("../models/Transaction");
 const Settings = require("../models/Settings");
 const Loan = require("../models/Loan");
-const LoanSettings = require("../models/LoanSettings");
 const CompanyROI = require("../models/companyRoiSchema");
 const Withdrawal = require("../models/Withdrawal");
 const Role = require("../models/Role");
-const Permission = require("../models/Permission");
-const CompanyLedger = require("../models/CompanyLedger");
-const ExtraCharge = require("../models/ExtraCharge");
 const Poll = require("../models/Poll");
-const crypto = require("crypto");
+const { sendAdminWithdrawalAlert } = require("../utils/withdrawalAdmin");
 
+const Notification = require("../models/Notification");
+const mongoose     = require("mongoose");
+const crypto = require("crypto");
+const { computeDueDate } = require("../utils/loanTime");
+const { computeRolloverWindow } = require("../utils/rolloverWindow");
+
+// Same helper as the loan page (better: export it from utils/loanTime.js and import it in both files)
+function daysUntil(due, from = new Date()) {
+  const day = d => {
+    const [y, m, dd] = new Date(d)
+      .toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" })
+      .split("-").map(Number);
+    return Date.UTC(y, m - 1, dd);
+  };
+  return Math.round((day(due) - day(from)) / 86400000);
+}
 
 
 
@@ -187,14 +199,27 @@ router.get("/cds-cooperative/dashboard", async (req, res) => {
     const loanOutstanding  = Number(
       activeLoan?.outstandingBalance || activeLoan?.totalRepay    || 0
     );
-    const loanPenaltyRate  = Number(activeLoan?.penaltyPercentage || 0);
- 
-    // console.log("Active Loan:",        activeLoan?._id || "none");
-    // console.log("Loan Is Overdue:",    loanIsOverdue);
-    // console.log("Loan Outstanding:",   loanOutstanding);
-    // console.log("Loan Total Penalty:", loanTotalPenalty);
-    // console.log("Loan Penalty Rate:",  loanPenaltyRate);
- 
+    const loanPenaltyRate  = Number(
+      activeLoan?.duration?.penaltyPercentage ?? activeLoan?.penaltyPercentage ?? 0
+    );
+
+    // ── Due date / days left / rollover window (same logic as loan page) ──
+    let dueDate = null, daysUntilDue = null, rolloverWindow = null;
+    if (activeLoan) {
+      const loanObj = activeLoan.toObject();
+      if (loanObj.dueDate) {
+        dueDate = new Date(loanObj.dueDate);
+      } else if (loanObj.duration) {
+        dueDate = computeDueDate(
+          loanObj.createdAt,
+          loanObj.duration.duration,
+          loanObj.duration.durationUnit || "months"
+        );
+      }
+      if (dueDate) daysUntilDue = Math.max(0, daysUntil(dueDate));
+      rolloverWindow = computeRolloverWindow(loanObj, settings);
+    }
+
     // ── Rollover pending check ──
     let rolloverPending = false;
     if (activeLoan) {
@@ -243,10 +268,20 @@ router.get("/cds-cooperative/dashboard", async (req, res) => {
         userVote: voteEntry ? voteEntry.choice : null,
       };
     });
+
+    // ── Latest 5 transactions for the Recent Activity card ──
+    const recentTransactions = await Transaction.find({ user: user._id })
+      .sort({ createdAt: -1 })
+      .limit(5)
+      .lean();
  
     res.render("dashboard/user/user-dashboard", {
       user,
       users,
+      recentTransactions, 
+      dueDate,
+      daysUntilDue,
+      rolloverWindow,
  
       accountBalance:  memberSavings,
       accumulativeROI,
@@ -298,6 +333,9 @@ const MIN_BALANCE = 10_000; // ₦10,000 floor
 
 
 router.post("/withdraw", async (req, res) => {
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
   try {
     const userId = req.user._id;
     const { type, amount: rawAmount, source: rawSource } = req.body;
@@ -556,6 +594,29 @@ router.post("/withdraw", async (req, res) => {
       reference,
       description,
     });
+
+        // ── Notify admin inbox (never blocks the request) ──
+    try {
+      await sendAdminWithdrawalAlert({
+        memberName:    `${user.firstName} ${user.lastName}`,
+        membershipID:  user.membershipID,
+        memberEmail:   user.email,
+        amount,
+        netAmount,
+        penaltyAmount,
+        penaltyRate,
+        type,
+        source,
+        bankName:      user.bankDetails.bankName,
+        accountName:   user.bankDetails.accountName,
+        accountNumber: user.bankDetails.accountNumber,
+        willDeactivate,
+        reference,
+        reviewUrl:     `${process.env.BASE_URL}/admin/manage-withdrawals`,
+      });
+    } catch (mailErr) {
+      console.error("Admin withdrawal alert failed:", mailErr);
+    }
 
     return res.status(201).json({
       success:       true,
@@ -908,7 +969,7 @@ router.post('/update-next-of-kin', async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
     if (!user) {
-      return res.redirect('/club-de-star-cooperative/profile');
+      return res.redirect('/cds-cooperative/profile');
     }
 
     // Ensure nextOfKin exists
@@ -924,11 +985,11 @@ router.post('/update-next-of-kin', async (req, res) => {
     user.updatedAt = new Date();
     await user.save();
 
-    return res.redirect('/club-de-star-cooperative/profile');
+    return res.redirect('/cds-cooperative/profile');
 
   } catch (err) {
     console.error("Update Next of Kin error:", err);
-    return res.redirect('/club-de-star-cooperative/profile');
+    return res.redirect('/cds-cooperative/profile');
   }
 });
 
@@ -1052,14 +1113,6 @@ router.get('/cds-cooperative/loan-report', async (req, res) => {
   }
 });
 
-
-
-
-/* ============================================================
-   GET /cds-cooperative/polls/active
-   Returns active polls with the current user's vote (if any)
-   attached, so the dashboard can render "already voted" state.
-============================================================ */
 router.get("/cds-cooperative/polls/active", async (req, res) => {
   if (!req.isAuthenticated()) return res.status(401).json({ message: "Not authenticated." });
 
@@ -1093,13 +1146,6 @@ router.get("/cds-cooperative/polls/active", async (req, res) => {
   }
 });
 
-/* ============================================================
-   POST /cds-cooperative/polls/:id/vote
-   Body: { choice: "support" | "against" }
-   NOTE: Poll.js is a fields-only schema (no instance methods),
-   so the vote logic lives here in the route instead of a
-   poll.castVote() call.
-============================================================ */
 router.post("/cds-cooperative/polls/:id/vote", async (req, res) => {
   if (!req.isAuthenticated()) return res.status(401).json({ message: "Not authenticated." });
 
@@ -1148,4 +1194,87 @@ router.post("/cds-cooperative/polls/:id/vote", async (req, res) => {
     res.status(400).json({ message: err.message || "Vote failed." });
   }
 });
+
+function notifAuth(req, res, next) {
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ success: false, message: "Not authenticated." });
+  }
+  next();
+}
+
+// Only notifications that belong to this member and haven't expired
+function notifScope(userId) {
+  return {
+    recipient: userId,
+    $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }],
+  };
+}
+
+router.get("/api/notifications", notifAuth, async (req, res) => {
+  try {
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 50);
+    const filter = notifScope(req.user._id);
+
+    // Cursor paging: only items older than the last one the client already has
+    if (req.query.before) {
+      const before = new Date(req.query.before);
+      if (!isNaN(before)) filter.createdAt = { $lt: before };
+    }
+
+    const [rows, unreadCount] = await Promise.all([
+      Notification.find(filter)
+        .select("title message type priority isRead readAt actionUrl createdAt")
+        .sort({ createdAt: -1 })
+        .limit(limit + 1)            // one extra row tells us if there is more
+        .lean(),
+      Notification.countDocuments({ ...notifScope(req.user._id), isRead: false }),
+    ]);
+
+    const hasMore = rows.length > limit;
+    res.json({
+      success: true,
+      notifications: hasMore ? rows.slice(0, limit) : rows,
+      unreadCount,
+      hasMore,
+    });
+  } catch (err) {
+    console.error("Notifications list error:", err);
+    res.status(500).json({ success: false, message: "Could not load notifications." });
+  }
+});
+
+// Declared before "/:id/read" so "read-all" is never mistaken for an id
+router.patch("/api/notifications/read-all", notifAuth, async (req, res) => {
+  try {
+    const result = await Notification.updateMany(
+      { recipient: req.user._id, isRead: false },
+      { $set: { isRead: true, readAt: new Date() } }
+    );
+    res.json({ success: true, modified: result.modifiedCount });
+  } catch (err) {
+    console.error("Notifications read-all error:", err);
+    res.status(500).json({ success: false, message: "Could not update notifications." });
+  }
+});
+
+router.patch("/api/notifications/:id/read", notifAuth, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: "Invalid id." });
+    }
+    // Scoped to the owner, so one member can never touch another's notifications.
+    // Idempotent: already-read or missing both return success.
+    const updated = await Notification.findOneAndUpdate(
+      { _id: req.params.id, recipient: req.user._id, isRead: false },
+      { $set: { isRead: true, readAt: new Date() } },
+      { new: true }
+    ).select("_id");
+    res.json({ success: true, updated: !!updated });
+  } catch (err) {
+    console.error("Notification read error:", err);
+    res.status(500).json({ success: false, message: "Could not update notification." });
+  }
+});
+
+
 module.exports = router;

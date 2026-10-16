@@ -13,8 +13,23 @@ const CompanyAccount = require("../../models/companyRoiSchema");
 const Role = require("../../models/Role");
 const Account = require("../../models/Account");
 const Withdrawal = require("../../models/Withdrawal");
+const {
+  computeRolloverWindow,
+  rolloverClosedMessage,
+} = require("../../utils/rolloverWindow");
 
+const { sendAdminLoanRequestAlert, sendAdminRolloverRequestAlert } = require("../../utils/loanAdmin");
+const { computeDueDate } = require("../../utils/loanTime");
 
+function daysUntil(due, from = new Date()) {
+  const day = d => {
+    const [y, m, dd] = new Date(d)
+      .toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" })
+      .split("-").map(Number);
+    return Date.UTC(y, m - 1, dd);
+  };
+  return Math.round((day(due) - day(from)) / 86400000);
+}
 
 // LOAN ROUTE 
 router.get("/cds-cooperative/loan", async (req, res) => {
@@ -57,16 +72,14 @@ router.get("/cds-cooperative/loan", async (req, res) => {
     if (activeLoan) {
       if (activeLoan.dueDate) {
         dueDate = new Date(activeLoan.dueDate);
-        const msDiff = dueDate - new Date();
-        daysUntilDue = Math.max(0, Math.ceil(msDiff / (1000 * 60 * 60 * 24)));
       } else if (activeLoan.duration) {
-        const createdAt   = new Date(activeLoan.createdAt);
-        const monthsToAdd = activeLoan.duration.duration;
-        dueDate = new Date(createdAt);
-        dueDate.setMonth(dueDate.getMonth() + monthsToAdd);
-        const msDiff = dueDate - new Date();
-        daysUntilDue = Math.max(0, Math.ceil(msDiff / (1000 * 60 * 60 * 24)));
+        dueDate = computeDueDate(
+          activeLoan.createdAt,
+          activeLoan.duration.duration,
+          activeLoan.duration.durationUnit || "months"
+        );
       }
+      if (dueDate) daysUntilDue = Math.max(0, daysUntil(dueDate));
     }
 
     const interestRate = user.account?.accountType?.interestRate || 0;
@@ -93,6 +106,9 @@ router.get("/cds-cooperative/loan", async (req, res) => {
       rolloverPending = !!pendingRollover;
     }
 
+    // ── Rollover window (locks the button until 3 days before due date) ──
+    const rolloverWindow = activeLoan ? computeRolloverWindow(activeLoan, settings) : null;
+
     // ── Fetch chairman's official signature, same as admin loan offer letter ──
     const chairmanRole = await Role.findOne({ name: /^chairman$/i }).select("_id");
     const chairman = chairmanRole
@@ -111,6 +127,7 @@ router.get("/cds-cooperative/loan", async (req, res) => {
       companyAccount,
       pendingGuarantorCount,
       rolloverPending,
+      rolloverWindow,
       chairman,
     });
 
@@ -119,6 +136,9 @@ router.get("/cds-cooperative/loan", async (req, res) => {
     res.redirect("/cds-cooperative/dashboard");
   }
 });
+
+
+
 // LOAN APPLICATION ROUTE
 router.post("/club-de-star-cooperative/apply-loan", async (req, res) => {
   if (!req.isAuthenticated()) {
@@ -190,9 +210,9 @@ router.post("/club-de-star-cooperative/apply-loan", async (req, res) => {
     });
 
     // Create guarantor requests
-    await Promise.all([guarantor1, guarantor2].map(async gid => {
+    const guarantorDocs = await Promise.all([guarantor1, guarantor2].map(async gid => {
       const gUser = await User.findById(gid);
-      if (!gUser) return;
+      if (!gUser) return null;
       gUser.guarantorRequests.push({
         borrower: user._id,
         loan: loan._id,
@@ -200,7 +220,27 @@ router.post("/club-de-star-cooperative/apply-loan", async (req, res) => {
       });
       gUser.guarantorRequestStats.totalReceived += 1;
       await gUser.save();
+      return gUser;
     }));
+
+    // ── Notify admin inbox (never blocks the request) ──
+    try {
+      await sendAdminLoanRequestAlert({
+        memberName:     `${user.firstName} ${user.lastName}`,
+        membershipID:   user.membershipID,
+        memberEmail:    user.email,
+        amount,
+        interestRate,
+        interestAmount,
+        totalRepay,
+        durationLabel:  `${loanSetting.loanName || "Loan"} — ${durationValue} ${durationUnit}`,
+        guarantorNames: guarantorDocs.filter(Boolean).map(g => `${g.firstName} ${g.lastName} (${g.membershipID || "N/A"})`),
+        loanId:         loan._id,
+        reviewUrl:      `${process.env.BASE_URL}/admin/manage-loan`,
+      });
+    } catch (mailErr) {
+      console.error("Admin loan request alert failed:", mailErr);
+    }
 
     return res.status(200).json({
       message: "Loan application submitted successfully.",
@@ -223,6 +263,36 @@ router.post("/club-de-star-cooperative/apply-loan", async (req, res) => {
 // LOAN ROLLOVER ROUTES
 // ═════════════════════════════════════════════════════════════════════════════
 // GET /club-de-star-cooperative/rollover-status
+
+
+function getRolloverTerms(loan, payPenalty) {
+  const rolloverPct   = loan.duration?.rolloverPercentage ?? loan.rolloverPercentage ?? 0;
+  const durationValue = Number(loan.duration?.duration ?? loan.externalDuration ?? 1);
+
+  const alreadyRolledOver  = (loan.rolloverCount || 0) > 0;
+  const baseRate           = Number.isFinite(loan.interestRate) ? loan.interestRate : 0;
+  const rolloverPctApplied = alreadyRolledOver ? 0 : rolloverPct;      // +% once only
+  const newInterestRate    = parseFloat((baseRate + rolloverPctApplied).toFixed(4));
+
+  const penalty      = loan.totalPenalty || 0;
+  const newPrincipal = payPenalty
+    ? loan.amount
+    : parseFloat((loan.amount + penalty).toFixed(2));                  // unpaid penalty joins principal
+
+  const newInterestAmount = parseFloat((newPrincipal * (newInterestRate / 100) * durationValue).toFixed(2));
+  const newTotalRepay     = parseFloat((newPrincipal + newInterestAmount).toFixed(2));
+
+  // Interest the member must pay now (the old interest being cleared)
+  const interestDue = Math.round(
+    loan.interestAmount ?? loan.amount * (baseRate / 100) * durationValue
+  );
+
+  return {
+    baseRate, newInterestRate, rolloverPctApplied, alreadyRolledOver,
+    penalty, interestDue, newPrincipal, newInterestAmount, newTotalRepay
+  };
+}
+
 router.get("/club-de-star-cooperative/rollover-status", async (req, res) => {
   if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
 
@@ -234,15 +304,12 @@ router.get("/club-de-star-cooperative/rollover-status", async (req, res) => {
 
     if (!loan) return res.status(404).json({ message: "No active loan found." });
 
-    const user = await User.findById(req.user._id).populate({
-      path:     "account",
-      populate: { path: "accountType", model: "MemberType" }
-    });
-
-    const memberType     = user?.account?.accountType;
-    const memberInterest = memberType?.interestRate || 0; // e.g. 5%
-
-    const companyAccount = await CompanyAccount.findOne({ status: "active" });
+    // ── Admin-controlled rollover window ──
+    const settings = await Settings.getSettings();
+    const win = computeRolloverWindow(loan, settings);
+    if (!win.open) {
+      return res.status(403).json({ status: false, message: rolloverClosedMessage(win) });
+    }
 
     const existingRollover = await Payment.findOne({
       loanId: loan._id,
@@ -250,327 +317,170 @@ router.get("/club-de-star-cooperative/rollover-status", async (req, res) => {
       status: { $in: ["pending", "approved", "success"] }
     });
 
-    const rolloverPct     = loan.duration?.rolloverPercentage ?? loan.rolloverPercentage ?? 0; // e.g. 1%
-    const newInterestRate = parseFloat((memberInterest + rolloverPct).toFixed(4));              // e.g. 6%
+    const companyAccount = await CompanyAccount.findOne({ status: "active" });
 
-    const principal   = loan.amount;
-    const interest    = loan.interestAmount
-                        || Math.round(loan.amount * (memberInterest / 100));
-    const penalty     = loan.totalPenalty || 0;
-    const outstanding = loan.outstandingBalance || loan.totalRepay;
+    // Same logic the rollover-request route uses
+    const keep = getRolloverTerms(loan, false); // penalty carries into the new principal
+    const paid = getRolloverTerms(loan, true);  // member pays the penalty now
 
-    // ⭐ New total = principal + (principal × newInterestRate%)
-    // e.g. 1000 + (1000 × 6%) = 1000 + 60 = 1060
-    const newInterestAmount = parseFloat((principal * (newInterestRate / 100)).toFixed(2));
-    const newTotalRepay     = parseFloat((principal + newInterestAmount).toFixed(2));
+    const preview = (t) => ({
+      newBase:           t.newPrincipal,
+      newInterestAmount: t.newInterestAmount,
+      newTotalRepay:     t.newTotalRepay,
+    });
 
     return res.json({
       loanId:             loan._id,
       rolloverPending:    !!existingRollover,
-      principalAmount:    principal,
-      interestOwed:       interest,
-      totalPenalty:       penalty,
-      outstandingBalance: outstanding,
-      memberInterestRate: memberInterest,  // 5%
-      rolloverPct,                         // 1%
-      newInterestRate,                     // 6%
-      newInterestAmount,                   // ₦60 — interest at new rate
-      newTotalRepay,                       // ₦1,060
       loanName:           loan.duration?.loanName || "Current Loan",
+
+      principalAmount:    loan.amount,
+      interestOwed:       keep.interestDue,       // what the member must pay now
+      totalPenalty:       keep.penalty,
+      outstandingBalance: loan.outstandingBalance || loan.totalRepay,
+
+      memberInterestRate: keep.baseRate,          // the loan's current rate
+      rolloverPct:        keep.rolloverPctApplied, // 0 if already rolled over once
+      newInterestRate:    keep.newInterestRate,
+      alreadyRolledOver:  keep.alreadyRolledOver,
+
+      previewKeepPenalty: preview(keep),          // checkbox unticked
+      previewPayPenalty:  preview(paid),          // checkbox ticked
+
+      window: {
+        opensAt:  win.opensAt,
+        closesAt: win.closesAt,
+      },
       companyAccount,
     });
-
   } catch (err) {
     console.error("Rollover status error:", err);
     return res.status(500).json({ message: "Server error." });
   }
 });
 // ═════════════════════════════════════════════════════════════════════════════
-// POST /club-de-star-cooperative/rollover-interest-payment
+// GET /club-de-star-cooperative/rollover-status
 router.post("/club-de-star-cooperative/rollover-request", async (req, res) => {
-  if (!req.isAuthenticated()) {
-    return res.status(401).json({ message: "Unauthorized" });
-  }
+  if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
 
   try {
-    const {
-      loanId, interestAmount, penaltyAmount,
-      payerName, payPenalty, paymentMethod, paystackRef
-    } = req.body;
-
-    if (!loanId || !interestAmount) {
-      return res.status(400).json({ message: "Loan ID and interest amount are required." });
-    }
+    const { loanId, payerName, payPenalty, paymentMethod, paystackRef } = req.body;
+    if (!loanId) return res.status(400).json({ message: "Loan ID is required." });
 
     const loan = await Loan.findOne({
-      _id:    loanId,
-      user:   req.user._id,
-      status: { $in: ["approved", "overdue"] }
+      _id: loanId, user: req.user._id, status: { $in: ["approved", "overdue"] }
     }).populate("duration");
+    if (!loan) return res.status(404).json({ message: "Loan not found or not active." });
 
-    if (!loan) {
-      return res.status(404).json({ message: "Loan not found or not active." });
+    // ── Rollover window: only open within 3 days of the due date ──
+    const settings = await Settings.getSettings();
+    const win = computeRolloverWindow(loan, settings);
+    if (!win.open) {
+      return res.status(403).json({ status: false, message: rolloverClosedMessage(win) });
     }
 
-    // Block if a rollover request already exists
+    const user = await User.findById(req.user._id).select("rolloverBlocked");
+    if (user?.rolloverBlocked)
+      return res.status(403).json({ message: "Rollover is blocked on your account. Contact admin." });
+
     const existingRollover = await Payment.findOne({
-      loanId: loan._id,
-      type:   "rollover_request",
+      loanId: loan._id, type: "rollover_request",
       status: { $in: ["pending", "approved", "success"] }
     });
-
     if (existingRollover) {
       return res.status(400).json({
-        message: existingRollover.status === "pending"
-          ? "A rollover request is already pending admin approval."
-          : "This loan has already been rolled over."
+        message: existingRollover.status === "approved"
+          ? "This loan has already been rolled over."
+          : "A rollover request is already pending admin approval."
       });
     }
 
-    // Fetch member type for rate calculation
-    const user = await User.findById(req.user._id).populate({
-      path:     "account",
-      populate: { path: "accountType", model: "MemberType" }
-    });
+    const wantsPenalty = !!payPenalty;
+    const t = getRolloverTerms(loan, wantsPenalty);
 
-    const memberType      = user?.account?.accountType;
-    const memberInterest  = memberType?.interestRate || 0;
-    const rolloverPct     = loan.duration?.rolloverPercentage ?? loan.rolloverPercentage ?? 0;
-    const newInterestRate = parseFloat((memberInterest + rolloverPct).toFixed(4));
-
-    const parsedInterest = Math.round(Number(interestAmount));
-    const parsedPenalty  = payPenalty ? Math.round(Number(penaltyAmount || 0)) : 0;
+    // Amounts come from the server, never from the client
+    const parsedInterest = t.interestDue;
+    const parsedPenalty  = wantsPenalty ? Math.round(t.penalty) : 0;
     const totalPaid      = parsedInterest + parsedPenalty;
+    if (parsedInterest <= 0) return res.status(400).json({ message: "Invalid interest amount." });
 
-    if (isNaN(parsedInterest) || parsedInterest <= 0) {
-      return res.status(400).json({ message: "Invalid interest amount." });
-    }
-
-    const principal = loan.amount;
-
-    // New base: penalty cleared if paid now, otherwise carries forward
-    const newBase = payPenalty
-      ? principal
-      : parseFloat((principal + (loan.totalPenalty || 0)).toFixed(2));
-
-    // New total = newBase + (newBase × newInterestRate%)
-    const newInterestAmt = parseFloat((newBase * (newInterestRate / 100)).toFixed(2));
-    const newTotalRepay  = parseFloat((newBase + newInterestAmt).toFixed(2));
-
-    const reference = paymentMethod === "paystack" && paystackRef
+    const isPaystack = paymentMethod === "paystack" && !!paystackRef;
+    // TODO: verify paystackRef with Paystack before trusting it
+    const reference = isPaystack
       ? paystackRef
       : `ROLLOVER-${Date.now()}-${Math.floor(Math.random() * 100000)}`;
 
     await Payment.create({
-      user:        req.user._id,
-      email:       req.user.email,
-      loan:        loan._id,
-      loanId:      loan._id,
-      amount:      totalPaid,
-      reference,
-      type:        "rollover_request",       // ← primary field
-      paymentType: "rollover_request",       // ← backwards compat
-      payeeName:   payerName?.trim() || null,
-      status:      paymentMethod === "paystack" ? "success" : "pending",
+      user: req.user._id, email: req.user.email,
+      loan: loan._id, loanId: loan._id,
+      amount: totalPaid, reference,
+      type: "rollover_request", paymentType: "rollover_request",
+      payeeName: payerName?.trim() || null,
+      status: isPaystack ? "success" : "pending",
       meta: {
         interestPaid:         parsedInterest,
         penaltyPaid:          parsedPenalty,
-        payPenalty:           !!payPenalty,
+        payPenalty:           wantsPenalty,
         paymentMethod:        paymentMethod || "manual",
-        newInterestRate,
-        newTotalRepay,
-        newBase,
-        newInterestAmt,
-        principalAtRequest:   principal,
+        newInterestRate:      t.newInterestRate,
+        newTotalRepay:        t.newTotalRepay,
+        newBase:              t.newPrincipal,
+        newInterestAmt:       t.newInterestAmount,
+        principalAtRequest:   loan.amount,
         outstandingAtRequest: loan.outstandingBalance || loan.totalRepay,
       }
     });
 
     await Transaction.create({
-      user:        req.user._id,
-      type:        "loan_payment",
-      amount:      totalPaid,
+      user: req.user._id, type: "loan_payment", amount: totalPaid, reference,
       description: `Loan rollover payment — interest: ₦${parsedInterest.toLocaleString()}` +
                    `${parsedPenalty > 0 ? `, penalty: ₦${parsedPenalty.toLocaleString()}` : ""}` +
-                   ` (${paymentMethod === "paystack" ? "Paystack" : "Pending admin approval"})`,
-      reference,
-      method:      paymentMethod === "paystack" ? "Paystack" : "Manual",
-      status:      paymentMethod === "paystack" ? "successful" : "pending"
+                   ` (${isPaystack ? "Paystack" : "Pending admin approval"})`,
+      method: isPaystack ? "Paystack" : "Manual",
+      status: isPaystack ? "successful" : "pending"
     });
 
+        // ── Notify admin inbox (never blocks the request) ──
+    try {
+      await sendAdminRolloverRequestAlert({
+        memberName:      `${req.user.firstName} ${req.user.lastName}`,
+        membershipID:    req.user.membershipID,
+        memberEmail:     req.user.email,
+        loanId:          loan._id,
+        principal:       loan.amount,
+        outstanding:     loan.outstandingBalance || loan.totalRepay,
+        interestPaid:    parsedInterest,
+        penaltyPaid:     parsedPenalty,
+        totalPaid,
+        paymentMethod:   isPaystack ? "Paystack" : "Manual transfer",
+        payerName:       payerName?.trim() || null,
+        reference,
+        newInterestRate: t.newInterestRate,
+        newTotalRepay:   t.newTotalRepay,
+        reviewUrl:       `${process.env.BASE_URL}/admin/loan-payments`,
+      });
+    } catch (mailErr) {
+      console.error("Admin rollover alert failed:", mailErr);
+    }
+
     return res.status(200).json({
-      status:  true,
-      message: paymentMethod === "paystack"
+      status: true,
+      message: isPaystack
         ? "Rollover payment confirmed. Admin will complete your rollover shortly."
         : "Rollover request submitted. Admin will complete your rollover once payment is confirmed.",
       reference,
       summary: {
-        interestPaid:    parsedInterest,
-        penaltyPaid:     parsedPenalty,
-        totalPaid,
-        newInterestAmt,
-        newTotalRepay,
-        newBase,
-        newInterestRate,
+        interestPaid: parsedInterest, penaltyPaid: parsedPenalty, totalPaid,
+        newInterestAmt: t.newInterestAmount, newTotalRepay: t.newTotalRepay,
+        newBase: t.newPrincipal, newInterestRate: t.newInterestRate,
       }
     });
-
   } catch (err) {
     console.error("Rollover request error:", err);
     return res.status(500).json({ message: "Server error." });
   }
 });
 
-
-// ═════════════════════════════════════════════════════════════════════════════
-// POST /club-de-star-cooperative/rollover-loan
-// CHANGED: duration is no longer taken from req.body — always reuses old loan's type
-router.post("/club-de-star-cooperative/rollover-loan", async (req, res) => {
-  if (!req.isAuthenticated()) {
-    return res.status(401).json({ message: "Unauthorized" });
-  }
-
-  try {
-    // ── 1. Load user ──────────────────────────────────────────────────────────
-    const user = await User.findById(req.user._id).populate({
-      path:     "account",
-      populate: { path: "accountType" }
-    });
-    if (!user) return res.status(404).json({ message: "User not found." });
-
-    // ── 2. Load active loan ───────────────────────────────────────────────────
-    const oldLoan = await Loan.findOne({
-      user:   user._id,
-      status: { $in: ["approved", "overdue"] }
-    }).populate("duration");
-
-    if (!oldLoan) {
-      return res.status(400).json({ message: "No active loan eligible for rollover." });
-    }
-
-    // ── 3. Guard: interest must be paid before rollover ───────────────────────
-    const interestPayment = await Payment.findOne({
-      loanId: oldLoan._id,
-      type:   "interest",
-      status: { $in: ["success", "paid", "approved"] }
-    });
-
-    if (!interestPayment) {
-      const durationMonths = oldLoan.duration?.duration ?? oldLoan.externalDuration ?? 1;
-      const interestOwed   = parseFloat(
-        (oldLoan.amount * (oldLoan.interestRate / 100) * durationMonths).toFixed(2)
-      );
-      const settings = await Settings.getSettings();
-
-      return res.status(402).json({
-        code:           "INTEREST_UNPAID",
-        message:        "Interest must be paid before rollover.",
-        interestOwed,
-        loanId:         oldLoan._id,
-        companyAccount: settings.companyAccount
-      });
-    }
-
-    // ── 4. CHANGED: Reuse old loan's duration — user cannot switch loan type ──
-    const loanSetting = await LoanSettings.findById(
-      oldLoan.duration?._id || oldLoan.duration
-    );
-    if (!loanSetting) {
-      return res.status(400).json({ message: "Original loan duration setting not found." });
-    }
-
-    // ── 5. Compute rollover fee and new totalRepay ────────────────────────────
-    const outstandingBalance = parseFloat(
-      (oldLoan.outstandingBalance || oldLoan.totalRepay).toFixed(2)
-    );
-    const rolloverPct   = oldLoan.duration?.rolloverPercentage ?? oldLoan.rolloverPercentage ?? 0;
-    const rolloverFee   = parseFloat((outstandingBalance * (rolloverPct / 100)).toFixed(2));
-    const newTotalRepay = parseFloat((outstandingBalance + rolloverFee).toFixed(2));
-    const newInterestRate = oldLoan.interestRate;
-
-    // ── 6. Create new rollover loan ───────────────────────────────────────────
-    const newGuarantors = oldLoan.guarantors.map(g => ({
-      guarantor:   g.guarantor,
-      status:      "accepted",
-      respondedAt: new Date()
-    }));
-
-    const newLoan = await Loan.create({
-      user:               user._id,
-      amount:             outstandingBalance,
-      totalRepay:         newTotalRepay,
-      outstandingBalance: newTotalRepay,
-      interestRate:       newInterestRate,
-      duration:           loanSetting._id,
-      penaltyPercentage:  oldLoan.penaltyPercentage,
-      rolloverPercentage: rolloverPct,
-      rolloverCount:      (oldLoan.rolloverCount || 0) + 1,
-      totalPenalty:       0,
-      guarantors:         newGuarantors,
-      status:             "pending",
-      penaltyHistory:     oldLoan.penaltyHistory || [],
-      rolloverHistory: [
-        ...(oldLoan.rolloverHistory || []),
-        {
-          rolledOverAt:  new Date(),
-          rolloverFee,
-          balanceBefore: outstandingBalance,
-          balanceAfter:  newTotalRepay,
-          processedBy:   user._id
-        }
-      ]
-    });
-
-    // ── 7. Close old loan ─────────────────────────────────────────────────────
-    oldLoan.status         = "rolled_over";
-    oldLoan.paidAt         = new Date();
-    oldLoan.updatedAt      = new Date();
-    oldLoan.rolledIntoLoan = newLoan._id;
-    await oldLoan.save();
-
-    // ── 8. Company Ledger — rollover_income (FEE ONLY) ────────────────────────
-    if (rolloverFee > 0) {
-      await CompanyLedger.create({
-        type:        "rollover_income",
-        direction:   "in",
-        amount:      rolloverFee,
-        relatedUser: user._id,
-        relatedLoan: newLoan._id,
-        description: `Rollover fee (${rolloverPct}%) – ${user.firstName} ${user.lastName}`,
-        recordedBy:  user._id,
-        meta: {
-          oldLoanId:          oldLoan._id,
-          newLoanId:          newLoan._id,
-          outstandingCarried: outstandingBalance,
-          rolloverPct,
-          newTotalRepay
-        }
-      });
-    }
-
-    // ── 9. Transaction record ─────────────────────────────────────────────────
-    await Transaction.create({
-      user:        user._id,
-      type:        "loan_payment",
-      amount:      outstandingBalance,
-      status:      "successful",
-      method:      "Rollover",
-      description: `Loan rolled over — ₦${outstandingBalance.toLocaleString()} carried + ₦${rolloverFee.toLocaleString()} rollover fee`
-    });
-
-    return res.status(200).json({
-      message:      "Rollover request submitted. Awaiting admin approval.",
-      newLoanId:    newLoan._id,
-      oldLoanId:    oldLoan._id,
-      rolloverFee,
-      newTotalRepay
-    });
-
-  } catch (err) {
-    console.error("Rollover error:", err);
-    return res.status(500).json({ message: "An error occurred while processing rollover." });
-  }
-});
 
 router.get("/api/user/loans/active", async (req, res) => {
   if (!req.isAuthenticated()) return res.redirect("/login");
@@ -731,11 +641,6 @@ router.post('/club-de-star-cooperative/guarantorRequest/decline', async (req, re
         res.status(500).send("Server error.");
     }
 });
-
-
-
-
-
 
 
 

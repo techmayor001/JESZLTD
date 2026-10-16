@@ -79,6 +79,40 @@ const SettingsSchema = new mongoose.Schema(
     },
 
     // ============================
+    // LOAN ROLLOVER WINDOW
+    // ============================
+    rolloverWindow: {
+      // Master switch: when false, no member can roll over any loan
+      enabled: {
+        type: Boolean,
+        default: true,
+      },
+      // Days BEFORE the due date that rollover opens (0 = opens on the due date)
+      opensDaysBeforeDue: {
+        type: Number,
+        default: 3,
+        min: 0,
+        max: 90,
+      },
+      // Days AFTER the due date that rollover stays open (0 = closes at the due date)
+      closesDaysAfterDue: {
+        type: Number,
+        default: 0,
+        min: 0,
+        max: 90,
+      },
+      updatedAt: {
+        type: Date,
+        default: null,
+      },
+      updatedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        default: null,
+      },
+    },
+
+    // ============================
     // REFERRAL PROGRAM
     // ============================
     referralProgram: {

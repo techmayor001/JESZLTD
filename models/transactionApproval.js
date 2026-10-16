@@ -111,6 +111,7 @@ const transactionApprovalSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    fundingSource: { type: String, enum: ["account", "deposit", null], default: null },
 
     /* ── Approval votes recorded ── */
     approvals: [approvalSchema],

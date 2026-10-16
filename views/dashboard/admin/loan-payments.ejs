@@ -1,911 +1,950 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Loan Payments | Club De Stars Admin</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <style>
-        :root {
-            --primary: #1e3a8a;
-            --primary-dark: #1e40af;
-            --primary-light: #3b82f6;
-            --secondary: #64748b;
-            --success: #10b981;
-            --danger: #ef4444;
-            --warning: #f59e0b;
-            --info: #06b6d4;
-            --purple: #8b5cf6;
-            --sidebar-width: 280px;
-        }
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: linear-gradient(135deg, #f8fafc 0%, #e0e7ff 100%);
-            min-height: 100vh; overflow-x: hidden;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Loan Payments | Club De Stars Admin</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#eef1f7;--card:#fff;--card2:#f5f7fb;--line:rgba(15,23,42,.08);--text:#0f172a;--text2:#334155;--mut:#64748b;
+  --brand:#2f6bff;--brand2:#6d4aff;--gold:#c8902a;--green:#0e9f6e;--red:#e04545;--amber:#d98a0b;--pink:#db2777;--cyan:#0891b2;--violet:#7c3aed;
+  --hero:linear-gradient(135deg,#12264f 0%,#1d3a7a 55%,#3a2f9e 100%);--shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);
+  --sb:240px;--r:18px;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#080d1a;--card:#101830;--card2:#17213d;--line:rgba(255,255,255,.07);--text:#eef2ff;--text2:#c5cfe8;--mut:#8593b3;
+  --brand:#5b8dff;--brand2:#8b6bff;--gold:#e8b657;--green:#2dd4a0;--red:#ff6b6b;--amber:#f5b041;--pink:#f472b6;--cyan:#22d3ee;--violet:#a78bfa;
+  --hero:linear-gradient(135deg,#14285a 0%,#1b3478 55%,#35298f 100%);--shadow:0 8px 28px rgba(0,0,0,.35);}}
+:root[data-theme="dark"]{
+  --bg:#080d1a;--card:#101830;--card2:#17213d;--line:rgba(255,255,255,.07);--text:#eef2ff;--text2:#c5cfe8;--mut:#8593b3;
+  --brand:#5b8dff;--brand2:#8b6bff;--gold:#e8b657;--green:#2dd4a0;--red:#ff6b6b;--amber:#f5b041;--pink:#f472b6;--cyan:#22d3ee;--violet:#a78bfa;
+  --hero:linear-gradient(135deg,#14285a 0%,#1b3478 55%,#35298f 100%);--shadow:0 8px 28px rgba(0,0,0,.35);}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%;overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
+html,body{width:100%;max-width:100%;position:relative}
+main,.stack,.stack>*{min-width:0}
+@media (pointer:coarse){input,select,textarea{font-size:16px!important}}
+@supports (overflow:clip){html,body{overflow-x:clip}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;min-height:100vh;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
+body.mo{overflow:hidden}
+a{text-decoration:none;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+img,svg{max-width:100%}
+.text-ok{color:var(--green)}.text-bad{color:var(--red)}.text-mut{color:var(--mut)}.text-brand{color:var(--brand)}.text-warn{color:var(--amber)}
 
-        /* ══════════ SIDEBAR ══════════ */
-        .sidebar {
-            position: fixed; left: 0; top: 0; bottom: 0;
-            width: var(--sidebar-width);
-            background: linear-gradient(180deg, #0f2357 0%, #1e3a8a 40%, #1e40af 100%);
-            z-index: 1040; overflow-y: auto;
-            transition: transform .3s ease;
-            box-shadow: 4px 0 24px rgba(30,58,138,.25);
-            scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.15) transparent;
-        }
-        .sidebar::-webkit-scrollbar { width: 4px; }
-        .sidebar::-webkit-scrollbar-track { background: transparent; }
-        .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 4px; }
-        .sidebar-header {
-            padding: 1.4rem 1.25rem 1.1rem;
-            border-bottom: 1px solid rgba(255,255,255,.08);
-            background: rgba(0,0,0,.18); position: sticky; top: 0; z-index: 2;
-        }
-        .logo-row { display: flex; align-items: center; gap: 11px; margin-bottom: 10px; }
-        .logo-box {
-            width: 42px; height: 42px; background: white; border-radius: 10px;
-            display: flex; align-items: center; justify-content: center;
-            font-weight: 800; color: var(--primary); font-size: 1.3rem;
-            box-shadow: 0 4px 12px rgba(0,0,0,.25); flex-shrink: 0;
-        }
-        .sidebar-brand { font-size: .95rem; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: .05em; line-height: 1.2; }
-        .sidebar-brand small { font-size: .65rem; font-weight: 500; opacity: .55; display: block; letter-spacing: .08em; }
-        .role-pill {
-            display: inline-flex; align-items: center; gap: 7px;
-            padding: 4px 10px; background: rgba(239,68,68,.2);
-            border-radius: 20px; border: 1px solid rgba(239,68,68,.3);
-            font-weight: 700; font-size: .7rem; color: #fca5a5;
-        }
-        .nav-group { padding: .5rem 0; border-bottom: 1px solid rgba(255,255,255,.06); }
-        .nav-group:last-child { border-bottom: none; }
-        .nav-category {
-            display: flex; align-items: center; gap: 7px;
-            padding: .55rem 1.25rem .3rem; font-size: .62rem; font-weight: 800;
-            color: rgba(255,255,255,.38); text-transform: uppercase; letter-spacing: .1em; user-select: none;
-        }
-        .nav-category::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,.08); margin-left: 4px; }
-        .sidebar-nav a {
-            display: flex; align-items: center; gap: 11px;
-            padding: .62rem 1.25rem; color: rgba(255,255,255,.72);
-            text-decoration: none; font-weight: 500; font-size: .84rem;
-            border-left: 3px solid transparent; transition: all .18s;
-        }
-        .sidebar-nav a:hover  { background: rgba(255,255,255,.09); color: white; border-left-color: rgba(255,255,255,.4); }
-        .sidebar-nav a.active { background: rgba(255,255,255,.15); color: white; border-left-color: white; }
-        .sidebar-nav a i { width: 18px; font-size: .9rem; flex-shrink: 0; opacity: .8; text-align: center; }
-        .sidebar-nav a.active i { opacity: 1; }
-        .nav-badge {
-            margin-left: auto; font-size: .63rem; font-weight: 800;
-            padding: 2px 7px; border-radius: 10px;
-            background: rgba(239,68,68,.9); color: white; flex-shrink: 0; line-height: 1.4;
-        }
-        .nav-back {
-            display: flex; align-items: center; gap: 10px;
-            padding: .7rem 1.25rem .9rem; font-size: .8rem; font-weight: 600;
-            color: rgba(255,255,255,.42); text-decoration: none; transition: color .18s;
-            border-top: 1px solid rgba(255,255,255,.07); margin-top: .25rem;
-        }
-        .nav-back:hover { color: rgba(255,255,255,.7); }
-        .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 1035; }
-        .sidebar-overlay.active { display: block; }
+/* ═══ SIDEBAR ═══ */
+.sb{position:fixed;inset:0 auto 0 0;width:var(--sb);background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:20px 14px 14px;z-index:30;padding-top:calc(20px + env(safe-area-inset-top,0px))}
+.brand{display:flex;gap:11px;align-items:center;padding:0 8px 14px}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--gold),#f5d58a);display:grid;place-items:center;color:#2a1c00;font-size:16px;overflow:hidden;flex:none}
+.logo img{width:100%;height:100%;object-fit:cover}
+.brand b{display:block;font-size:14px;font-weight:700}.brand small{font-size:10px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase}
+.who{display:flex;gap:10px;align-items:center;background:var(--card2);border:1px solid var(--line);padding:10px;border-radius:14px;margin-bottom:6px}
+.av{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.who>div:last-child{min-width:0}
+.who b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{font-size:10px;font-weight:700;color:var(--red);letter-spacing:.06em;text-transform:uppercase}
+.nav{flex:1;overflow-y:auto;scrollbar-width:thin}
+.nav h6{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);padding:14px 10px 6px;font-weight:600}
+.nav a{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:11px;color:var(--mut);font-weight:500;font-size:13px;margin-bottom:2px}
+.nav a i{width:16px;text-align:center}
+.nav a:hover{background:var(--card2);color:var(--text)}
+.nav a.on{background:linear-gradient(90deg,rgba(47,107,255,.14),rgba(47,107,255,.03));color:var(--brand);font-weight:600}
+.pill{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;border-radius:20px;padding:1px 7px}
+.pill[hidden]{display:none}
+.sb-foot{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+.sb-powered{font-size:10.5px;color:var(--mut);padding:6px 12px 0}
+.sb-powered strong{color:var(--brand)}
 
-        /* ══════════ TOPBAR ══════════ */
-        .top-navbar {
-            position: fixed; top: 0; left: var(--sidebar-width); right: 0; height: 70px;
-            background: rgba(255,255,255,.95); backdrop-filter: blur(10px);
-            box-shadow: 0 4px 15px rgba(30,58,138,.08); z-index: 1030;
-            display: flex; align-items: center; padding: 0 1.5rem;
-            border-bottom: 1px solid rgba(30,58,138,.1); transition: all .3s;
-        }
-        .main-content {
-            margin-left: var(--sidebar-width); margin-top: 70px;
-            padding: 1.5rem; min-height: calc(100vh - 70px); transition: all .3s;
-        }
+/* ═══ TOP BAR ═══ */
+.top{position:sticky;top:0;z-index:20;margin-left:var(--sb);display:flex;align-items:center;gap:12px;padding:14px 28px;padding-top:calc(14px + env(safe-area-inset-top,0px));background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top h1{font-size:18px;font-weight:700;letter-spacing:-.3px}.top p{font-size:12px;color:var(--mut)}
+.grow{flex:1;min-width:0}
+.top h1,.top p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:30px;font-size:12px;font-weight:600;background:rgba(14,159,110,.12);color:var(--green)}
+.ib{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--mut);position:relative;flex:none}
+.ib:hover{color:var(--text)}
+.menu-btn{display:none}
+.scrim{display:none}
 
-        /* ══════════ PAGE HEADER — no overflow:hidden ══════════ */
-        .page-header {
-            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #3b82f6 100%);
-            color: white; border-radius: 20px; padding: 2rem; margin-bottom: 1.5rem;
-            box-shadow: 0 15px 40px rgba(30,58,138,.25); position: relative;
-            /* NO overflow:hidden — keeps export dropdown visible */
-        }
-        .page-header::before {
-            content: ''; position: absolute; top: -50%; right: -20%;
-            width: 400px; height: 400px; background: rgba(255,255,255,.05); border-radius: 50%;
-            pointer-events: none;
-        }
+/* export */
+.exp{position:relative;flex:none}
+.exp-btn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:12px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;font-weight:600;font-size:12.5px;white-space:nowrap}
+.exp-btn .caret{font-size:10px;transition:transform .2s}
+.exp-btn.open .caret{transform:rotate(180deg)}
+.exp-menu{display:none;position:absolute;top:calc(100% + 8px);right:0;width:250px;max-width:calc(100vw - 24px);background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:8px;z-index:400}
+.exp-menu.show{display:block}
+.exp-menu h6{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);padding:8px 10px 4px;font-weight:700}
+.exp-menu a{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;font-size:13px;font-weight:600}
+.exp-menu a:hover{background:var(--card2)}
+.exp-menu hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
 
-        /* ══════════ EXPORT DROPDOWN — custom, always visible ══════════ */
-        .export-wrapper { position: relative; z-index: 200; display: inline-block; }
-        .btn-export {
-            background: white; color: var(--primary); border: none;
-            font-weight: 700; border-radius: 10px; padding: .55rem 1.1rem;
-            font-size: .88rem; display: inline-flex; align-items: center; gap: .5rem;
-            box-shadow: 0 2px 8px rgba(0,0,0,.12); transition: all .2s; cursor: pointer;
-        }
-        .btn-export:hover { background: rgba(255,255,255,.92); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0,0,0,.15); }
-        .btn-export .caret { font-size: .7rem; transition: transform .2s; }
-        .btn-export.open .caret { transform: rotate(180deg); }
-        .export-dropdown-menu {
-            position: absolute; top: calc(100% + 6px); right: 0; left: auto;
-            min-width: 230px; background: white; border-radius: 14px; border: none;
-            box-shadow: 0 20px 50px rgba(30,58,138,.22), 0 4px 16px rgba(0,0,0,.1);
-            padding: .5rem; z-index: 99999;
-        }
-        .export-dropdown-menu .drop-header {
-            font-size: .68rem; font-weight: 800; text-transform: uppercase;
-            letter-spacing: .08em; color: #94a3b8; padding: .5rem .75rem .25rem;
-        }
-        .export-dropdown-menu .drop-item {
-            border-radius: 9px; padding: .6rem .875rem;
-            font-weight: 600; font-size: .85rem; color: #1e293b;
-            display: flex; align-items: center; gap: .6rem;
-            transition: background .15s; text-decoration: none; cursor: pointer;
-        }
-        .export-dropdown-menu .drop-item:hover { background: rgba(30,58,138,.06); }
-        .export-dropdown-menu .drop-divider { margin: .35rem .5rem; border-top: 1px solid rgba(30,58,138,.1); }
-        @media (max-width: 576px) { .export-dropdown-menu { right: auto; left: 0; } }
+/* ═══ MAIN ═══ */
+main{margin-left:var(--sb);padding:24px 28px 40px;max-width:1500px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;box-shadow:var(--shadow);min-width:0}
+.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px 16px;flex-wrap:wrap}
+.ch h3{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);font-weight:700;display:flex;align-items:center;gap:7px}
+.ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.stack{display:flex;flex-direction:column;gap:24px}
+.empty{text-align:center;padding:30px 10px;color:var(--mut);font-size:12.5px}
+.empty i{display:block;font-size:26px;opacity:.35;margin-bottom:10px}
 
-        /* ══════════ STATS ══════════ */
-        .stats-card {
-            background: white; border-radius: 16px; padding: 1.5rem;
-            box-shadow: 0 8px 20px rgba(30,58,138,.08); transition: all .3s;
-            border: 2px solid transparent; height: 100%; position: relative; overflow: hidden;
-        }
-        .stats-card::before {
-            content: ''; position: absolute; top: 0; right: 0;
-            width: 100px; height: 100px; background: rgba(30,58,138,.03);
-            border-radius: 0 16px 0 100%;
-        }
-        .stats-card:hover { transform: translateY(-5px); box-shadow: 0 15px 35px rgba(30,58,138,.15); border-color: var(--primary); }
-        .stats-icon { width: 60px; height: 60px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; margin-bottom: 1rem; }
-        .stats-value { font-size: 1.6rem; font-weight: bold; margin-bottom: .5rem; }
-        .stats-label { color: var(--secondary); font-size: .9rem; font-weight: 500; }
+/* hero */
+.hero{background:var(--hero);color:#fff;border-radius:24px;padding:26px;position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(30,50,130,.35)}
+.hero:before{content:"";position:absolute;right:-70px;top:-70px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 70%)}
+.hero:after{content:"";position:absolute;left:-40px;bottom:-90px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(232,182,87,.18),transparent 70%)}
+.hero>*{position:relative;z-index:1}
+.hl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;display:flex;align-items:center;gap:8px}
+.hero h2{font-size:clamp(20px,5vw,28px);font-weight:800;letter-spacing:-.6px;margin:8px 0 12px;line-height:1.2}
+.gain{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.14);color:#fff;padding:5px 12px;border-radius:30px;font-size:12px;font-weight:600}
 
-        /* ══════════ CARDS ══════════ */
-        .card { border: none; border-radius: 16px; box-shadow: 0 8px 20px rgba(30,58,138,.08); background: white; border: 1px solid rgba(30,58,138,.05); }
-        .card-header { background: linear-gradient(135deg,rgba(30,58,138,.03) 0%,rgba(59,130,246,.03) 100%); border-bottom: 2px solid rgba(30,58,138,.1); padding: 1.25rem; border-radius: 16px 16px 0 0 !important; }
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:4px;min-width:0;transition:.2s}
+.kpi:hover{transform:translateY(-3px);border-color:var(--brand)}
+.kpi .ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:16px;margin-bottom:10px}
+.kpi small{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--mut)}
+.kpi b{font-size:clamp(19px,2.2vw,24px);font-weight:800;letter-spacing:-.6px;overflow-wrap:anywhere;line-height:1.2}
+.kpi .sub{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;width:fit-content;margin-top:5px;max-width:100%;overflow-wrap:anywhere}
+.sub.up{background:rgba(14,159,110,.13);color:var(--green)}.sub.dn{background:rgba(224,69,69,.12);color:var(--red)}.sub.am{background:rgba(217,138,11,.14);color:var(--amber)}.sub.pu{background:rgba(109,74,255,.14);color:var(--brand2)}
+.c-amber{background:rgba(217,138,11,.14);color:var(--amber)}.c-red{background:rgba(224,69,69,.13);color:var(--red)}
+.c-blue{background:rgba(47,107,255,.14);color:var(--brand)}.c-purple{background:rgba(109,74,255,.14);color:var(--brand2)}.c-green{background:rgba(14,159,110,.14);color:var(--green)}
 
-        /* ══════════ TYPE / STATUS BADGES ══════════ */
-        .type-badge { padding: 4px 10px; border-radius: 20px; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; display: inline-flex; align-items: center; gap: 4px; }
-        .type-repayment   { background: rgba(16,185,129,.1);  color: #059669; border: 1px solid rgba(16,185,129,.3); }
-        .type-rollover    { background: rgba(139,92,246,.1);  color: #7c3aed; border: 1px solid rgba(139,92,246,.3); }
-        .type-interest    { background: rgba(6,182,212,.1);   color: #0891b2; border: 1px solid rgba(6,182,212,.3); }
-        .type-penalty     { background: rgba(239,68,68,.1);   color: #dc2626; border: 1px solid rgba(239,68,68,.3); }
-        .type-disbursement{ background: rgba(245,158,11,.1);  color: #d97706; border: 1px solid rgba(245,158,11,.3); }
-        .status-badge { padding: 6px 12px; border-radius: 20px; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
-        .status-pending  { background: rgba(245,158,11,.1); color: var(--warning); border: 1px solid rgba(245,158,11,.3); }
-        .status-approved { background: rgba(16,185,129,.1); color: var(--success); border: 1px solid rgba(16,185,129,.3); }
-        .status-rejected { background: rgba(239,68,68,.1);  color: var(--danger);  border: 1px solid rgba(239,68,68,.3); }
+/* filter pills */
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pb{padding:8px 14px;border-radius:30px;font-size:12px;font-weight:600;background:var(--card);border:1px solid var(--line);color:var(--mut);white-space:nowrap;transition:.2s;display:inline-flex;align-items:center;gap:6px}
+.pb:hover{color:var(--brand);border-color:var(--brand)}
+.pb.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}
+.pb .n{font-weight:800;opacity:.85}
 
-        /* ══════════ ACTION BUTTONS ══════════ */
-        .action-btn { padding: 6px 12px; border-radius: 8px; font-size: .85rem; font-weight: 600; transition: all .3s; border: none; cursor: pointer; }
-        .btn-approve { background: linear-gradient(135deg,#10b981,#059669); color: white; }
-        .btn-approve:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(16,185,129,.3); }
-        .btn-reject  { background: linear-gradient(135deg,#ef4444,#dc2626); color: white; }
-        .btn-reject:hover  { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(239,68,68,.3); }
-        .btn-view    { background: linear-gradient(135deg,#3b82f6,#2563eb); color: white; }
-        .btn-view:hover    { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(59,130,246,.3); }
+/* inputs & buttons */
+.inp{width:100%;padding:10px 14px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:13px;min-width:0;color:var(--text);color-scheme:light dark}
+.inp:focus{outline:none;border-color:var(--brand)}
+textarea.inp{resize:vertical}
+.search{position:relative;flex:1 1 200px;min-width:0}
+.search i{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:12px}
+.search .inp{padding-left:34px}
+select.inp{cursor:pointer;font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:12px;font-weight:600;font-size:13px;transition:.2s;line-height:1.25}
+.btn:hover{opacity:.9}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-p{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
+.btn-g{background:var(--green);color:#fff}
+.btn-d{background:var(--red);color:#fff}
+.btn-v{background:linear-gradient(135deg,var(--violet),#8b5cf6);color:#fff}
+.btn-o{background:var(--card2);border:1px solid var(--line);color:var(--text)}
+.btn-og{background:rgba(14,159,110,.1);border:1px solid rgba(14,159,110,.35);color:var(--green)}
+.btn-sm{padding:7px 12px;font-size:12px;border-radius:10px}
 
-        /* ══════════ FILTER ══════════ */
-        .filter-section { background: white; border-radius: 12px; padding: 1rem; margin-bottom: 1rem; box-shadow: 0 4px 12px rgba(30,58,138,.06); }
-        .filter-btn { padding: 8px 16px; border-radius: 8px; border: 2px solid rgba(30,58,138,.1); background: white; color: var(--primary); font-weight: 600; transition: all .3s; cursor: pointer; font-size: .85rem; }
-        .filter-btn:hover, .filter-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
-        .filter-btn.filter-type { border-color: rgba(139,92,246,.2); color: var(--purple); }
-        .filter-btn.filter-type:hover, .filter-btn.filter-type.active { background: var(--purple); color: white; border-color: var(--purple); }
+/* table */
+.tw{width:100%}
+.tbl{width:100%;border-collapse:collapse;table-layout:auto}
+.loan-row{cursor:pointer}
+.st-mobile{display:none}
+.tbl td.num{white-space:nowrap}
+.tbl .msub+.msub{margin-top:1px}
+.tbl .sub-bd{margin-top:5px}
+.tbl th.r{text-align:right}
+.tbl td.act-c .acts{justify-content:flex-end}
+.tbl td{overflow-wrap:anywhere}
+.tbl th{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-weight:700;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:13px 12px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:13px}
+.tbl tbody tr:hover{background:var(--card2)}
+.tbl tbody tr:last-child td{border-bottom:0}
+.nw{white-space:nowrap}
+.mname{font-weight:700;font-size:13.5px}
+.msub{font-size:11.5px;color:var(--mut)}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
 
-        /* ══════════ TABLE ══════════ */
-        .table-responsive { border-radius: 0 0 16px 16px; overflow: hidden; }
-        .table { margin: 0; }
-        .table thead { background: linear-gradient(135deg,rgba(30,58,138,.05) 0%,rgba(59,130,246,.05) 100%); }
-        .table thead th { border: none; padding: 1rem; font-weight: 600; color: var(--primary); white-space: nowrap; }
-        .table tbody td { padding: .85rem 1rem; vertical-align: middle; border-bottom: 1px solid rgba(30,58,138,.05); }
-        .table tbody tr:last-child td { border-bottom: none; }
-        .table tbody tr:hover { background: rgba(30,58,138,.02); }
+/* badges */
+.bd{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:10.5px;font-weight:700;letter-spacing:.03em;white-space:nowrap}
+.b-warn{background:rgba(217,138,11,.15);color:var(--amber)}
+.b-ok{background:rgba(14,159,110,.14);color:var(--green)}
+.b-bad{background:rgba(224,69,69,.14);color:var(--red)}
+.b-blue{background:rgba(47,107,255,.14);color:var(--brand)}
+.b-pu{background:rgba(124,58,237,.15);color:var(--violet)}
+.b-gray{background:var(--card2);color:var(--mut)}
+.b-cyan{background:rgba(8,145,178,.14);color:var(--cyan)}
+.gl{display:flex;flex-direction:column;gap:4px;min-width:150px}
+.gl .bd{white-space:normal;font-size:10px}
 
-        /* Breakdown bar */
-        .breakdown-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; gap: 1px; margin-top: 6px; }
-        .breakdown-bar .seg-principal { background: #10b981; }
-        .breakdown-bar .seg-interest  { background: #06b6d4; }
-        .breakdown-bar .seg-penalty   { background: #ef4444; }
+/* row actions */
+.acts{display:flex;gap:6px}
+.ab{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:13px;transition:.2s}
+.ab:hover{transform:translateY(-1px)}
+.ab:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.ab.v{background:rgba(47,107,255,.14);color:var(--brand)}
+.ab.r{background:rgba(217,138,11,.14);color:var(--amber)}
+.ab.o{background:rgba(124,58,237,.15);color:var(--violet)}
 
-        /* Detail modal */
-        .breakdown-row { display: flex; justify-content: space-between; align-items: center; padding: .6rem 0; border-bottom: 1px dashed rgba(30,58,138,.1); }
-        .breakdown-row:last-child { border-bottom: none; }
+.tfoot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mut)}
 
-        /* Alert modal */
-        #alertModal .modal-content { border: none; border-radius: 18px; overflow: hidden; box-shadow: 0 20px 60px rgba(30,58,138,.2); }
-        #alertModal .modal-header  { padding: 1.25rem 1.5rem; border-bottom: none; }
-        #alertModal .modal-body    { padding: 1.5rem; text-align: center; }
-        #alertModal .alert-icon-wrapper { width: 72px; height: 72px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; font-size: 2rem; }
-        #alertModal .modal-footer  { border-top: none; padding: 0 1.5rem 1.5rem; justify-content: center; }
+/* ═══ MODALS ═══ */
+.modal{position:fixed;inset:0;background:rgba(5,10,25,.6);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:16px;z-index:300;overscroll-behavior:contain}
+.modal.show{display:flex}
+.mbox{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:22px;width:100%;max-width:560px;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.4);animation:mIn .22s ease}
+.mbox.lg{max-width:780px}
+@keyframes mIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.mh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);flex:none}
+.mh h5{font-size:15px;font-weight:800;display:flex;align-items:center;gap:9px;min-width:0}
+.mh.grad{background:var(--hero);color:#fff;border-bottom:0}
+.mh.grad-v{background:linear-gradient(135deg,#6d28d9,#8b5cf6);color:#fff;border-bottom:0}
+.mx{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(127,127,127,.15);color:inherit;flex:none}
+.mb{padding:20px;overflow-y:auto;overflow-x:hidden;flex:1;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-width:0}
+.mf{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:14px 20px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);flex:none;background:var(--card)}
+.sec-t{font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;margin:20px 0 10px;display:flex;align-items:center;gap:7px}
+.sec-t:first-child{margin-top:0}
+.dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.di{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 13px;min-width:0}
+.dl{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);margin-bottom:3px}
+.dv{font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.al{border-radius:14px;padding:12px 14px;font-size:12.5px;border:1px solid transparent;overflow-wrap:anywhere}
+.al-info{background:rgba(47,107,255,.1);border-color:rgba(47,107,255,.25);color:var(--brand)}
+.al-warn{background:rgba(217,138,11,.12);border-color:rgba(217,138,11,.3);color:var(--amber)}
+.al-ok{background:rgba(14,159,110,.1);border-color:rgba(14,159,110,.28);color:var(--green)}
+.al-bad{background:rgba(224,69,69,.1);border-color:rgba(224,69,69,.28);color:var(--red)}
+.mt8{margin-top:8px}.mt12{margin-top:12px}.mb12{margin-bottom:12px}
+.fld{margin-bottom:14px}
+.fld label.l{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;margin-bottom:6px;flex-wrap:wrap}
+.hint{font-size:11.5px;color:var(--mut);margin-top:5px}
+.adj{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:800;padding:2px 8px;border-radius:8px;background:rgba(217,138,11,.15);color:var(--amber);text-transform:uppercase;letter-spacing:.04em}
+.adj[hidden]{display:none}
+.sumbox{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.sumbox h6{font-size:12px;font-weight:800;margin-bottom:8px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g2 small{color:var(--mut);display:block;font-size:11px}
+.g2 strong{overflow-wrap:anywhere}
+.pv{background:rgba(47,107,255,.07);border:1px solid rgba(47,107,255,.2);border-radius:12px;padding:10px 14px;margin-top:10px;font-size:12.5px}
+.pv.v{background:rgba(124,58,237,.08);border-color:rgba(124,58,237,.25)}
+.pv .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:3px 0;flex-wrap:wrap}
+.pv .row span:first-child{color:var(--mut);font-weight:600}
+.pv .row span:last-child{font-weight:800;overflow-wrap:anywhere;text-align:right}
+.hcard,.gcard{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:8px;font-size:12.5px;overflow-wrap:anywhere}
+.gcard .gh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.waive-box{background:rgba(14,159,110,.08);border:1px solid rgba(14,159,110,.28);border-radius:12px;padding:11px 14px;margin-top:10px;font-size:12.5px}
+.rb-box{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card2);margin-top:12px}
+.rb-box.blocked{border-color:rgba(224,69,69,.35);background:rgba(224,69,69,.07)}
+.rb-label{font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+.rb-box.blocked .rb-label{color:var(--red)}
+.rb-sub{font-size:11px;color:var(--mut);margin-top:2px}
+.sw{position:relative;display:inline-block;width:46px;height:26px;flex:none}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:#94a3b8;border-radius:26px;transition:.25s;cursor:pointer}
+.sw span:before{content:"";position:absolute;height:20px;width:20px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.25s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw input:checked+span{background:var(--red)}
+.sw input:checked+span:before{transform:translateX(20px)}
+.sw input:disabled+span{opacity:.55;cursor:not-allowed}
 
-        .powered-by { position: fixed; bottom: 15px; right: 15px; background: white; padding: 10px 16px; border-radius: 25px; box-shadow: 0 4px 15px rgba(30,58,138,.15); font-size: .8rem; font-weight: 600; color: var(--primary); z-index: 1000; }
+/* toast */
+#appToast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);z-index:99999;width:max-content;max-width:calc(100vw - 32px);padding:12px 16px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:#fff;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}
+#appToast.show{opacity:1;transform:translate(-50%,0)}
 
-        @media (max-width: 992px) {
-            .sidebar { transform: translateX(-100%); }
-            .sidebar.active { transform: translateX(0); }
-            .top-navbar { left: 0; }
-            .main-content { margin-left: 0; padding: 1rem; }
-            .table thead { display: none; }
-            .table tbody tr { display: block; margin-bottom: 1rem; border: 2px solid rgba(30,58,138,.1); border-radius: 12px; overflow: hidden; background: white; }
-            .table tbody td { display: flex; justify-content: space-between; align-items: center; padding: .75rem 1rem; border-bottom: 1px solid rgba(30,58,138,.05); }
-            .table tbody td:last-child { border-bottom: none; }
-            .table tbody td::before { content: attr(data-label); font-weight: 600; color: var(--primary); margin-right: 1rem; }
-        }
+.powered-by{text-align:center;font-size:11.5px;color:var(--mut);padding:28px 0 4px}
+.powered-by strong{color:var(--brand);letter-spacing:.04em}
 
-        @keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
-        .fade-in { animation: fadeIn .5s ease; }
-    </style>
+/* bottom nav */
+.tabs{display:none}
+
+/* ═══ RESPONSIVE ═══ */
+@media(max-width:900px){
+  .sb{transform:translateX(-105%);visibility:hidden;transition:transform .3s,visibility 0s .3s;box-shadow:none;z-index:200;width:min(var(--sb),82vw)}
+  .sb.open{transform:none;visibility:visible;transition:transform .3s,visibility 0s;box-shadow:8px 0 40px rgba(0,0,0,.4)}
+  .top,main{margin-left:0}
+  .top{padding:12px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));padding-top:calc(12px + env(safe-area-inset-top,0px))}
+  main{padding:16px max(16px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left))}
+  .menu-btn{display:grid}.chip span{display:none}.chip{padding:9px}
+  .stack{gap:16px}
+  .tabs{display:flex;position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:8px;z-index:150;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;border-radius:15px;color:var(--mut);font-size:10.5px;font-weight:600;position:relative}
+  .tabs a.on{background:rgba(47,107,255,.14);color:var(--brand)}.tabs a i{font-size:16px}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:190}.scrim.show{display:block}
+}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+  .chip{display:none}
+  .card{padding:16px}
+  .tw{margin:0;padding:0;overflow:visible}
+  .tbl{min-width:0}
+  .tbl,.tbl tbody{display:block;width:100%}
+  .tbl thead{display:none}
+  .tbl tr{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+  .tbl tbody tr:hover{background:var(--card2)}
+  .tbl td{display:block;padding:0;border:0;min-width:0;overflow-wrap:anywhere}
+  .tbl td[data-label]:before{content:attr(data-label);display:block;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin-bottom:2px}
+  .tbl td.full{grid-column:1/-1}
+  .tbl td.hd{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .tbl td.hd:before{display:none}
+  .tbl td.st-desktop{display:none}
+  .st-mobile{display:inline-flex}
+  .tbl td.act-c .acts{justify-content:stretch}
+  .tbl td.act-c{grid-column:1/-1;padding-top:10px;border-top:1px solid var(--line)}
+  .tbl td.act-c:before{display:none}
+  .tbl td.act-c .acts{width:100%}
+  .tbl td.act-c .ab{flex:1;width:auto;height:40px}
+  .gl{min-width:0}
+}
+@media(max-width:600px){
+  .ib{width:38px;height:38px}.top{gap:10px}.top h1{font-size:16px}.top p{display:none}
+  .exp-btn span.t{display:none}.exp-btn{width:38px;padding:0;justify-content:center}.exp-btn .caret{display:none}
+  .hero{padding:22px 20px;border-radius:22px}
+  .kpis{gap:10px}
+  .kpi{padding:14px 13px}
+  .kpi .ic{width:36px;height:36px;font-size:14px;margin-bottom:6px}
+  .kpi b{font-size:18px}
+  .kpi small{font-size:9.5px}
+  .kpi .sub{font-size:10px;padding:3px 7px}
+  .ch{flex-direction:column;align-items:stretch}
+  .ctl{width:100%}
+  .ctl .search{flex:1 1 100%}
+  .ctl select{flex:1}
+  .pills{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;margin:0 -16px;padding:0 16px 4px}
+  .pills::-webkit-scrollbar{display:none}
+  .pb{flex:none;padding:8px 12px}
+  /* bottom-sheet modals */
+  .modal{align-items:flex-end;padding:0}
+  .mbox,.mbox.lg{max-width:100%;border-radius:22px 22px 0 0;max-height:92dvh;animation:sheet .28s ease}
+  @keyframes sheet{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+  .mf .btn{flex:1 1 calc(50% - 8px)}
+  .mb{padding:16px}
+  .mh{padding:14px 16px}
+  .dg{grid-template-columns:1fr 1fr}
+  .g2{grid-template-columns:1fr 1fr}
+  .mf{padding-left:16px;padding-right:16px}
+}
+@media(max-width:340px){.tabs{left:8px;right:8px}.tabs a{font-size:9.5px}.tabs a i{font-size:15px}.kpis{grid-template-columns:1fr}}
+@media print{.sb,.top,.tabs{display:none!important}main{margin:0;padding:0}}
+
+/* ── loan-payments extras ── */
+.ab.g{background:rgba(14,159,110,.14);color:var(--green)}
+.ab.d{background:rgba(224,69,69,.13);color:var(--red)}
+.bar{display:flex;height:5px;border-radius:3px;overflow:hidden;gap:1px;margin-top:6px;width:100%;max-width:130px;background:var(--card2)}
+.bar i{display:block;height:100%}
+.bar .p{background:#10b981}.bar .i{background:#06b6d4}.bar .n{background:#ef4444}
+.flabel{font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin-bottom:8px}
+.fgrp{min-width:0}
+.fgrp+.fgrp{margin-top:14px}
+.note-box{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-size:13px;overflow-wrap:anywhere}
+.brow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.brow:last-child{border-bottom:0}
+.brow span:first-child{color:var(--mut)}
+.bigamt{text-align:center;padding:6px 0 12px}
+.bigamt b{display:block;font-size:clamp(24px,7vw,32px);font-weight:800;letter-spacing:-1px;color:var(--green);overflow-wrap:anywhere}
+.tbl td.num{white-space:nowrap}
+.tbl th.r{text-align:right}
+.tbl td.act-c .acts{justify-content:flex-end}
+.loan-row{cursor:pointer}
+.st-mobile{display:none}
+.tbl td{overflow-wrap:anywhere}
+@media(max-width:760px){
+  .tbl td.st-desktop{display:none}
+  .st-mobile{display:inline-flex}
+  .tbl td.act-c .acts{justify-content:stretch}
+  .bar{max-width:none}
+}
+</style>
 </head>
 <body>
 
-<!-- ════════════════════════ SIDEBAR ════════════════════════ -->
-<div class="sidebar" id="sidebar">
-    <div class="sidebar-header">
-        <div class="logo-row">
-            <div class="logo-box">C</div>
-            <div><div class="sidebar-brand">Club De Stars<small>Admin Panel</small></div></div>
-        </div>
-        <div class="role-pill">
-            <i class="fas fa-shield-alt" style="font-size:.65rem;"></i>&nbsp;<%= admin.role?.name?.toUpperCase() || 'SUPER ADMIN' %>
-        </div>
+<%
+  const initials = ((admin.firstName || 'A').charAt(0) + (admin.lastName || '').charAt(0)).toUpperCase();
+  const roleName = (admin.role && admin.role.name ? admin.role.name : 'Super Admin');
+%>
+
+<div class="scrim" id="sbOverlay" onclick="closeSidebar()"></div>
+
+<!-- ════ SIDEBAR ════ -->
+<aside class="sb" id="sidebar">
+  <div class="brand">
+    <div class="logo">
+      <img src="/media/assets/logo/log.png" alt="Logo"
+           onerror="this.style.display='none';this.parentNode.innerHTML='<i class=&quot;fa-solid fa-star&quot;></i>'">
+    </div>
+    <div><b>Club De Stars</b><small>Admin Panel</small></div>
+  </div>
+  <div class="who">
+    <div class="av"><%= initials %></div>
+    <div><b><%= admin.firstName %> <%= admin.lastName || '' %></b><small><i class="fa-solid fa-shield-halved"></i> <%= roleName %></small></div>
+  </div>
+  <nav class="nav">
+    <h6>Main</h6>
+    <a href="/admin/dashboard"><i class="fa-solid fa-chart-pie"></i>Overview</a>
+    <a href="/admin/transaction-approvals"><i class="fa-solid fa-list-check"></i>Approvals</a>
+
+    <h6>Members</h6>
+    <a href="/admin/manage-members"><i class="fa-solid fa-users"></i>Manage Members</a>
+    <a href="/admin/kiddies-accounts"><i class="fa-solid fa-baby"></i>Kiddies Accounts</a>
+    <a href="/admin/manage/memberType"><i class="fa-solid fa-id-card"></i>Membership Types</a>
+    <a href="/admin/approvals"><i class="fa-solid fa-user-check"></i>Approval Requests<span class="pill" id="sbApprovalBadge" hidden>0</span></a>
+
+    <h6>Money In &amp; Out</h6>
+    <a href="/admin/manage-payment"><i class="fa-solid fa-credit-card"></i>Payments</a>
+    <a href="/admin/manage-deposit"><i class="fa-solid fa-coins"></i>Deposits</a>
+    <a href="/admin/kiddies-deposits"><i class="fa-solid fa-piggy-bank"></i>Kiddies Deposits</a>
+    <a href="/admin/manage-withdrawals"><i class="fa-solid fa-money-check-dollar"></i>Withdrawals</a>
+
+    <h6>Loans</h6>
+    <a href="/admin/manage-loan"><i class="fa-solid fa-hand-holding-dollar"></i>Loan Management</a>
+    <a class="on" href="/admin/loan-payments"><i class="fa-solid fa-file-invoice-dollar"></i>Loan Payments</a>
+    <a href="/admin/external-loans"><i class="fa-solid fa-building"></i>External Loans</a>
+    <a href="/admin/loan/settings"><i class="fa-solid fa-sliders"></i>Loan Settings</a>
+
+    <h6>Finance</h6>
+    <a href="/admin/finance"><i class="fa-solid fa-landmark"></i>Company Finance</a>
+    <a href="/admin/operating-earnings"><i class="fa-solid fa-chart-line"></i>Operating Earnings</a>
+    <a href="/admin/manage-extra-charges"><i class="fa-solid fa-chart-column"></i>Company Revenue</a>
+
+    <h6>Engagement</h6>
+    <a href="/admin/manage-polls"><i class="fa-solid fa-square-poll-vertical"></i>Manage Polls</a>
+
+    <h6>System</h6>
+    <a href="/manage-subscriptions"><i class="fa-solid fa-cube"></i>Subscriptions</a>
+    <a href="/manage-roles"><i class="fa-solid fa-user-shield"></i>Roles &amp; Permissions</a>
+    <a href="/admin/settings"><i class="fa-solid fa-gear"></i>Settings</a>
+
+    <h6>Reporting</h6>
+    <a href="/admin/reports"><i class="fa-solid fa-file-lines"></i>Reports</a>
+    <a href="/admin/logs"><i class="fa-solid fa-clock-rotate-left"></i>Admin Logs</a>
+  </nav>
+  <div class="sb-foot nav" style="flex:none">
+    <a href="/cds-cooperative/dashboard"><i class="fa-solid fa-arrow-left"></i>Member Dashboard</a>
+    <a href="/logout" style="color:var(--red)"><i class="fa-solid fa-arrow-right-from-bracket"></i>Sign Out</a>
+  </div>
+  <div class="sb-powered">Powered by <strong>JESZ LIMITED</strong></div>
+</aside>
+
+<!-- ════ TOP BAR ════ -->
+<header class="top">
+  <button class="ib menu-btn hamburger" onclick="toggleSidebar()" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+  <div class="grow">
+    <h1>Loan Payments</h1>
+    <p>Review, approve and track all loan repayments</p>
+  </div>
+  <span class="chip"><i class="fa-solid fa-shield-halved"></i><span><%= roleName %></span></span>
+  <div class="exp">
+    <button class="exp-btn" id="exportBtn" onclick="toggleExportMenu(event)" aria-label="Export payments">
+      <i class="fa-solid fa-download"></i><span class="t">Export</span><i class="fa-solid fa-chevron-down caret"></i>
+    </button>
+    <div class="exp-menu" id="exportMenu">
+      <h6>Export All</h6>
+      <a href="#" onclick="exportToExcel(false);closeExportMenu();return false;"><i class="fa-solid fa-file-excel" style="color:var(--green)"></i>Excel — All Payments</a>
+      <a href="#" onclick="exportToPDF(false);closeExportMenu();return false;"><i class="fa-solid fa-file-pdf" style="color:var(--red)"></i>PDF — All Payments</a>
+      <hr>
+      <h6>Export Current Filter</h6>
+      <a href="#" onclick="exportToExcel(true);closeExportMenu();return false;"><i class="fa-solid fa-file-excel" style="color:var(--green)"></i>Excel — Filtered View</a>
+      <a href="#" onclick="exportToPDF(true);closeExportMenu();return false;"><i class="fa-solid fa-file-pdf" style="color:var(--red)"></i>PDF — Filtered View</a>
+    </div>
+  </div>
+  <button class="ib" onclick="location.reload()" aria-label="Refresh"><i class="fa-solid fa-rotate"></i></button>
+  <button class="ib" onclick="toggleTheme()" aria-label="Theme"><i class="fa-solid fa-circle-half-stroke"></i></button>
+</header>
+
+<!-- ════ MAIN ════ -->
+<main>
+  <div class="stack">
+
+    <section class="hero">
+      <div class="hl"><i class="fa-solid fa-file-invoice-dollar"></i>Loan Payment Management</div>
+      <h2>Monitor repayments, rollovers, interest &amp; penalty settlements</h2>
+      <span class="gain"><i class="fa-regular fa-calendar"></i><span id="currentDate"></span></span>
+    </section>
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="ic c-green"><i class="fa-solid fa-hand-holding-dollar"></i></div>
+        <small>Total Repaid</small>
+        <b>₦<%= Number(stats.totalRepaid || 0).toLocaleString() %></b>
+        <span class="sub up">All approved</span>
+      </div>
+      <div class="kpi">
+        <div class="ic c-amber"><i class="fa-regular fa-clock"></i></div>
+        <small>Pending Approvals</small>
+        <b id="kpi-pending"><%= stats.pendingCount || 0 %></b>
+        <span class="sub am">Needs review</span>
+      </div>
+      <div class="kpi">
+        <div class="ic c-red"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <small>Penalties Collected</small>
+        <b>₦<%= Number(stats.totalPenalties || 0).toLocaleString() %></b>
+        <span class="sub dn">Total</span>
+      </div>
+      <div class="kpi">
+        <div class="ic c-purple"><i class="fa-solid fa-rotate"></i></div>
+        <small>Rollovers This Month</small>
+        <b><%= stats.rolloversCount || 0 %></b>
+        <span class="sub pu">This month</span>
+      </div>
     </div>
 
-      <div class="sidebar-nav">
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-home" style="font-size:.6rem;"></i>Main</div>
-            <a href="/admin/dashboard"><i class="fas fa-chart-pie"></i>Overview</a>
+    <!-- Filters -->
+    <div>
+      <div class="fgrp">
+        <div class="flabel">Status</div>
+        <div class="pills" id="statusPills">
+          <button class="pb on" onclick="applyFilter('status','all',this)"><i class="fa-solid fa-list"></i>All</button>
+          <button class="pb" onclick="applyFilter('status','pending',this)"><i class="fa-regular fa-clock"></i>Pending</button>
+          <button class="pb" onclick="applyFilter('status','approved',this)"><i class="fa-solid fa-check"></i>Approved</button>
+          <button class="pb" onclick="applyFilter('status','rejected',this)"><i class="fa-solid fa-xmark"></i>Rejected</button>
         </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-users" style="font-size:.6rem;"></i>Members</div>
-            <a href="/admin/manage-members"><i class="fas fa-users"></i>Manage Members</a>
-            <a href="/admin/kiddies-accounts"><i class="fas fa-baby"></i>Kiddies Accounts</a>
-            <a href="/admin/manage/memberType"><i class="fas fa-id-card"></i>Membership Types</a>
+      </div>
+      <div class="fgrp">
+        <div class="flabel">Type</div>
+        <div class="pills" id="typePills">
+          <button class="pb on" onclick="applyFilter('type','all',this)"><i class="fa-solid fa-table-cells-large"></i>All Types</button>
+          <button class="pb" onclick="applyFilter('type','repayment',this)"><i class="fa-solid fa-hand-holding-dollar"></i>Repayment</button>
+          <button class="pb" onclick="applyFilter('type','rollover',this)"><i class="fa-solid fa-rotate"></i>Rollover</button>
+          <button class="pb" onclick="applyFilter('type','interest',this)"><i class="fa-solid fa-percent"></i>Interest</button>
+          <button class="pb" onclick="applyFilter('type','penalty',this)"><i class="fa-solid fa-triangle-exclamation"></i>Penalty</button>
         </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-exchange-alt" style="font-size:.6rem;"></i>Transactions</div>
-            <a href="/admin/manage-payment"><i class="fas fa-credit-card"></i>Payments</a>
-            <a href="/admin/transaction-approvals"><i class="fas fa-tasks"></i>Approvals<span id="sidebarPendingBadge" class="nav-badge" style="display:none;">0</span></a>
-            <a href="/admin/manage-deposit"><i class="fas fa-coins"></i>Deposits</a>
-            <a href="/admin/kiddies-deposits"><i class="fas fa-piggy-bank"></i>Kiddies Deposits</a>
-            <a href="/admin/manage-withdrawals"><i class="fas fa-money-check-alt"></i>Withdrawals</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-hand-holding-usd" style="font-size:.6rem;"></i>Loans</div>
-            <a href="/admin/manage-loan"><i class="fas fa-hand-holding-usd"></i>Loan Management</a>
-            <a href="/admin/loan-payments" class="active"><i class="fas fa-file-invoice-dollar"></i>Loan Payments</a>
-            <a href="/admin/loan/settings"><i class="fas fa-cogs"></i>Loan Settings</a>
-            <a href="/admin/external-loans"><i class="fas fa-building"></i>External Loans</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-landmark" style="font-size:.6rem;"></i>Finance</div>
-            <a href="/admin/finance"><i class="fas fa-landmark"></i>Company Finance</a>
-            <a href="/admin/operating-earnings"><i class="fas fa-chart-line"></i>Operating Earnings</a>
-            <a href="/admin/manage-extra-charges"><i class="fas fa-chart-bar"></i>Company Revenue</a>
-        </div>
-
-                <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-bullhorn" style="font-size:.6rem;"></i>Engagement</div>
-            <a href="/admin/manage-polls"><i class="fas fa-poll"></i>Manage Polls</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-cog" style="font-size:.6rem;"></i>System</div>
-                            <a href="/admin/approvals"><i class="fas fa-user-check"></i>Approval Requests<span id="sidebarPendingBadge" class="nav-badge" style="display:none;">0</span></a>
-            <a href="/manage-subscriptions"><i class="fas fa-cube"></i>Manage Subscriptions</a>
-            <a href="/manage-roles"><i class="fas fa-user-shield"></i>Roles &amp; Permissions</a>
-            <a href="/admin/settings"><i class="fas fa-cog"></i>Settings</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-file-alt" style="font-size:.6rem;"></i>Reporting</div>
-            <a href="/admin/reports"><i class="fas fa-file-alt"></i>Reports</a>
-            <a href="/admin/logs"><i class="fas fa-history"></i>Admin Logs</a>
-        </div>
+      </div>
     </div>
 
-    <a href="/cds-cooperative/dashboard" class="nav-back"><i class="fas fa-arrow-left"></i>Back to Dashboard</a>
-</div>
+    <section class="card">
+      <div class="ch">
+        <h3><i class="fa-solid fa-list"></i>Loan Payment Records</h3>
+        <div class="ctl">
+          <div class="search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" class="inp" id="searchInput" placeholder="Search member, loan ID, reference…" oninput="applySearch()" aria-label="Search payments"></div>
+        </div>
+      </div>
 
-<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
-
-<!-- Top Navbar -->
-<div class="top-navbar">
-    <i class="fas fa-bars d-lg-none me-3" style="cursor:pointer;color:var(--primary);font-size:1.5rem;" onclick="toggleSidebar(event)"></i>
-    <div class="flex-grow-1 d-none d-lg-block">
-        <h5 class="mb-0 fw-bold" style="color:var(--primary)">Loan Payment Management</h5>
-        <small class="text-muted">Review, approve and track all loan repayments</small>
-    </div>
-    <div class="d-lg-none fw-bold" style="color:var(--primary);font-size:.95rem;">Loan Payments</div>
-    <div class="ms-auto d-flex align-items-center gap-3">
-        <div class="badge bg-light text-dark"><i class="fas fa-calendar me-1"></i><span id="currentDate"></span></div>
-    </div>
-</div>
-
-<!-- Main Content -->
-<div class="main-content">
-
-    <!-- PAGE HEADER -->
-    <div class="page-header position-relative">
-        <div class="row align-items-center position-relative" style="z-index:1;">
-            <div class="col-md-8">
-                <h2 class="mb-2 fw-bold"><i class="fas fa-file-invoice-dollar me-3"></i>Loan Payment Management</h2>
-                <p class="mb-0 opacity-90">Monitor repayments, rollovers, interest &amp; penalty settlements</p>
-            </div>
-            <div class="col-md-4 text-md-end mt-3 mt-md-0">
-                <!-- EXPORT — custom dropdown, never clipped -->
-                <div class="export-wrapper">
-                    <button class="btn-export" id="exportBtn" onclick="toggleExportMenu(event)">
-                        <i class="fas fa-download"></i>
-                        Export
-                        <i class="fas fa-chevron-down caret" id="exportCaret"></i>
-                    </button>
-                    <div class="export-dropdown-menu" id="exportMenu" style="display:none;">
-                        <div class="drop-header">Export All Records</div>
-                        <a class="drop-item" onclick="exportToExcel(false);closeExportMenu();return false;">
-                            <i class="fas fa-file-excel" style="color:#10b981;font-size:1rem;"></i>Excel — All Payments
-                        </a>
-                        <a class="drop-item" onclick="exportToPDF(false);closeExportMenu();return false;">
-                            <i class="fas fa-file-pdf" style="color:#ef4444;font-size:1rem;"></i>PDF — All Payments
-                        </a>
-                        <div class="drop-divider"></div>
-                        <div class="drop-header">Export Current Filter</div>
-                        <a class="drop-item" onclick="exportToExcel(true);closeExportMenu();return false;">
-                            <i class="fas fa-file-excel" style="color:#059669;font-size:1rem;"></i>Excel — Filtered View
-                        </a>
-                        <a class="drop-item" onclick="exportToPDF(true);closeExportMenu();return false;">
-                            <i class="fas fa-file-pdf" style="color:#dc2626;font-size:1rem;"></i>PDF — Filtered View
-                        </a>
-                    </div>
+      <% if (payments && payments.length > 0) { %>
+      <div class="tw">
+        <table class="tbl" id="mainTable">
+          <thead>
+            <tr><th>Borrower</th><th>Type</th><th>Amount</th><th>Status</th><th class="r">Actions</th></tr>
+          </thead>
+          <tbody id="tableBody">
+          <%
+            const typeMap = {
+              repayment:   ['b-ok',   'fa-hand-holding-dollar',  'Repayment'],
+              rollover:    ['b-pu',   'fa-rotate',               'Rollover'],
+              interest:    ['b-cyan', 'fa-percent',              'Interest'],
+              penalty:     ['b-bad',  'fa-triangle-exclamation', 'Penalty'],
+              disbursement:['b-warn', 'fa-arrow-up',             'Disbursement']
+            };
+            const stMap = { pending:'b-warn', approved:'b-ok', rejected:'b-bad' };
+            payments.forEach(p => {
+              const t = typeMap[p.transactionType] || typeMap.repayment;
+              const stCls = stMap[p.status] || 'b-gray';
+              const stTxt = (p.status || '').toUpperCase();
+              const total = (p.principalPaid||0)+(p.interestPaid||0)+(p.penaltyPaid||0);
+              const pPct  = total ? Math.round((p.principalPaid||0)/total*100) : 0;
+              const iPct  = total ? Math.round((p.interestPaid||0)/total*100)  : 0;
+              const nPct  = total ? Math.max(0, 100 - pPct - iPct) : 0;
+          %>
+            <tr class="loan-row" data-id="<%= p.id %>" data-status="<%= p.status %>" data-type="<%= p.transactionType %>">
+              <td class="hd" data-label="Borrower">
+                <div style="min-width:0">
+                  <div class="mname"><%= p.borrowerName %></div>
+                  <div class="msub"><%= p.borrowerType === 'external' ? 'External borrower' : (p.memberId || '') %></div>
+                  <div class="msub"><%= p.date %> · <%= p.time %></div>
+                  <div class="msub mono"><%= p.loanRef || p.reference || '' %></div>
                 </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- STATS -->
-    <div class="row g-3 mb-4">
-        <div class="col-lg-3 col-md-6">
-            <div class="stats-card">
-                <div class="stats-icon" style="background:linear-gradient(135deg,#10b981,#059669);color:white;"><i class="fas fa-hand-holding-usd"></i></div>
-                <div class="stats-value" style="color:var(--success);font-size:14px;">₦<%= stats.totalRepaid.toLocaleString() %></div>
-                <div class="stats-label">Total Repaid</div>
-            </div>
-        </div>
-        <div class="col-lg-3 col-md-6">
-            <div class="stats-card">
-                <div class="stats-icon" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:white;"><i class="fas fa-clock"></i></div>
-                <div class="stats-value" style="color:var(--warning);font-size:14px;"><%= stats.pendingCount %></div>
-                <div class="stats-label">Pending Approvals</div>
-            </div>
-        </div>
-        <div class="col-lg-3 col-md-6">
-            <div class="stats-card">
-                <div class="stats-icon" style="background:linear-gradient(135deg,#ef4444,#dc2626);color:white;"><i class="fas fa-exclamation-triangle"></i></div>
-                <div class="stats-value" style="color:var(--danger);font-size:14px;">₦<%= stats.totalPenalties.toLocaleString() %></div>
-                <div class="stats-label">Total Penalties Collected</div>
-            </div>
-        </div>
-        <div class="col-lg-3 col-md-6">
-            <div class="stats-card">
-                <div class="stats-icon" style="background:linear-gradient(135deg,#8b5cf6,#7c3aed);color:white;"><i class="fas fa-sync-alt"></i></div>
-                <div class="stats-value" style="color:var(--purple);font-size:14px;"><%= stats.rolloversCount %></div>
-                <div class="stats-label">Rollovers This Month</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- FILTER SECTION -->
-    <div class="filter-section">
-        <div class="row g-2 align-items-center">
-            <div class="col-12">
-                <small class="text-muted fw-semibold me-2">STATUS:</small>
-                <div class="d-inline-flex flex-wrap gap-2">
-                    <button class="filter-btn active" onclick="applyFilter('status','all',this)"><i class="fas fa-list me-1"></i>All</button>
-                    <button class="filter-btn" onclick="applyFilter('status','pending',this)"><i class="fas fa-clock me-1"></i>Pending</button>
-                    <button class="filter-btn" onclick="applyFilter('status','approved',this)"><i class="fas fa-check me-1"></i>Approved</button>
-                    <button class="filter-btn" onclick="applyFilter('status','rejected',this)"><i class="fas fa-times me-1"></i>Rejected</button>
+                <span class="bd <%= stCls %> st-mobile st-badge"><%= stTxt %></span>
+              </td>
+              <td data-label="Type">
+                <span class="bd <%= t[0] %>"><i class="fas <%= t[1] %>"></i><%= t[2] %></span>
+              </td>
+              <td class="num" data-label="Amount">
+                <strong class="text-ok">₦<%= Number(p.amount || 0).toLocaleString() %></strong>
+                <% if (total > 0) { %>
+                  <div class="bar" title="Principal / Interest / Penalty"><i class="p" style="width:<%= pPct %>%"></i><i class="i" style="width:<%= iPct %>%"></i><i class="n" style="width:<%= nPct %>%"></i></div>
+                <% } %>
+              </td>
+              <td class="st-desktop" data-label="Status">
+                <span class="bd <%= stCls %> st-badge"><%= stTxt %></span>
+              </td>
+              <td class="act-c" data-label="Actions">
+                <div class="acts">
+                  <% if (p.status === 'pending') { %>
+                    <button class="ab g btn-ar" onclick="openApprove('<%= p.id %>')" title="Approve" aria-label="Approve"><i class="fa-solid fa-check"></i></button>
+                    <button class="ab d btn-ar" onclick="openReject('<%= p.id %>')" title="Reject" aria-label="Reject"><i class="fa-solid fa-xmark"></i></button>
+                  <% } %>
+                  <button class="ab v viewBtn" data-id="<%= p.id %>" title="View details" aria-label="View details"><i class="fa-solid fa-eye"></i></button>
                 </div>
-            </div>
-            <div class="col-12 mt-2">
-                <small class="text-muted fw-semibold me-2">TYPE:</small>
-                <div class="d-inline-flex flex-wrap gap-2">
-                    <button class="filter-btn filter-type active" onclick="applyFilter('type','all',this)"><i class="fas fa-th me-1"></i>All Types</button>
-                    <button class="filter-btn filter-type" onclick="applyFilter('type','repayment',this)"><i class="fas fa-hand-holding-usd me-1"></i>Repayment</button>
-                    <button class="filter-btn filter-type" onclick="applyFilter('type','rollover',this)"><i class="fas fa-sync-alt me-1"></i>Rollover</button>
-                    <button class="filter-btn filter-type" onclick="applyFilter('type','interest',this)"><i class="fas fa-percentage me-1"></i>Interest</button>
-                    <button class="filter-btn filter-type" onclick="applyFilter('type','penalty',this)"><i class="fas fa-exclamation-triangle me-1"></i>Penalty</button>
-                </div>
-            </div>
-            <div class="col-lg-4 mt-2">
-                <input type="text" class="form-control" id="searchInput" placeholder="Search member, loan ID, reference…" oninput="applySearch()">
-            </div>
-        </div>
-    </div>
+              </td>
+            </tr>
+          <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <div class="empty" id="noResults" style="display:none"><i class="fa-solid fa-inbox"></i>No payments match your filter</div>
+      <% } else { %>
+        <div class="empty"><i class="fa-solid fa-inbox"></i>No loan payment records found</div>
+      <% } %>
+      <div class="tfoot"><span id="tableInfo"></span></div>
+    </section>
+  </div>
 
-    <!-- TABLE -->
-    <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <h5 class="mb-0 fw-bold"><i class="fas fa-list me-2" style="color:var(--primary);"></i>Loan Payment Records</h5>
-            <small class="text-muted" id="tableInfo"></small>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0" id="mainTable">
-                    <thead>
-                        <tr>
-                            <th>Date / Time</th>
-                            <th>Borrower</th>
-                            <th>Loan Ref</th>
-                            <th>Type</th>
-                            <th>Amount</th>
-                            <th>Breakdown</th>
-                            <th>Status</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tableBody">
-                        <% if (payments && payments.length > 0) { %>
-                            <% payments.forEach(p => { %>
-                            <tr data-status="<%= p.status %>" data-type="<%= p.transactionType %>">
-                                <td data-label="Date/Time">
-                                    <small class="fw-semibold"><%= p.date %></small><br>
-                                    <small class="text-muted"><%= p.time %></small>
-                                </td>
-                                <td data-label="Borrower">
-                                    <div class="fw-semibold"><%= p.borrowerName %></div>
-                                    <small class="text-muted"><%= p.borrowerType === 'external' ? '🏢 External' : p.memberId %></small>
-                                </td>
-                                <td data-label="Loan Ref">
-                                    <small class="text-muted font-monospace"><%= p.loanRef || p.reference %></small>
-                                </td>
-                                <td data-label="Type">
-                                    <%
-                                        const typeMap = {
-                                            repayment:   ['type-repayment',   'fa-hand-holding-usd',     'Repayment'],
-                                            rollover:    ['type-rollover',    'fa-sync-alt',             'Rollover'],
-                                            interest:    ['type-interest',    'fa-percentage',           'Interest'],
-                                            penalty:     ['type-penalty',     'fa-exclamation-triangle', 'Penalty'],
-                                            disbursement:['type-disbursement','fa-arrow-up',             'Disbursement'],
-                                        };
-                                        const [cls, icon, label] = typeMap[p.transactionType] || ['type-repayment','fa-hand-holding-usd','Repayment'];
-                                    %>
-                                    <span class="type-badge <%= cls %>">
-                                        <i class="fas <%= icon %>"></i><%= label %>
-                                    </span>
-                                </td>
-                                <td data-label="Amount" class="fw-bold" style="color:var(--success);">
-                                    ₦<%= p.amount.toLocaleString() %>
-                                </td>
-                                <td data-label="Breakdown">
-                                    <% if (p.principalPaid > 0 || p.interestPaid > 0 || p.penaltyPaid > 0) { %>
-                                        <div style="font-size:.72rem;color:var(--secondary);min-width:110px;">
-                                            <% if (p.principalPaid > 0) { %><span style="color:#059669;">P:₦<%= p.principalPaid.toLocaleString() %></span>&nbsp;<% } %>
-                                            <% if (p.interestPaid  > 0) { %><span style="color:#0891b2;">I:₦<%= p.interestPaid.toLocaleString() %></span>&nbsp;<% } %>
-                                            <% if (p.penaltyPaid   > 0) { %><span style="color:#dc2626;">Pen:₦<%= p.penaltyPaid.toLocaleString() %></span><% } %>
-                                        </div>
-                                        <%
-                                            const total = (p.principalPaid||0)+(p.interestPaid||0)+(p.penaltyPaid||0);
-                                            const pPct   = total ? Math.round((p.principalPaid||0)/total*100) : 0;
-                                            const iPct   = total ? Math.round((p.interestPaid||0)/total*100)  : 0;
-                                            const penPct = 100 - pPct - iPct;
-                                        %>
-                                        <div class="breakdown-bar">
-                                            <div class="seg-principal" style="width:<%= pPct %>%;"></div>
-                                            <div class="seg-interest"  style="width:<%= iPct %>%;"></div>
-                                            <div class="seg-penalty"   style="width:<%= penPct %>%;"></div>
-                                        </div>
-                                    <% } else { %>
-                                        <small class="text-muted">—</small>
-                                    <% } %>
-                                </td>
-                                <td data-label="Status">
-                                    <span class="status-badge status-<%= p.status %>">
-                                        <%= p.status.charAt(0).toUpperCase() + p.status.slice(1) %>
-                                    </span>
-                                </td>
-                                <td data-label="Actions">
-                                    <div class="d-flex gap-1 flex-wrap">
-                                        <% if (p.status === 'pending') { %>
-                                            <button class="action-btn btn-approve" onclick="openApprove('<%= p.id %>')"><i class="fas fa-check"></i></button>
-                                            <button class="action-btn btn-reject"  onclick="openReject('<%= p.id %>')"><i class="fas fa-times"></i></button>
-                                        <% } %>
-                                        <button class="action-btn btn-view" onclick="viewDetails('<%= p.id %>')"><i class="fas fa-eye"></i></button>
-                                    </div>
-                                </td>
-                            </tr>
-                            <% }) %>
-                        <% } else { %>
-                            <tr><td colspan="8" class="text-center py-5 text-muted"><i class="fas fa-inbox fa-2x mb-2 d-block opacity-50"></i>No loan payment records found</td></tr>
-                        <% } %>
-                    </tbody>
-                </table>
-            </div>
-        </div>
+  <div class="powered-by"><i class="fa-solid fa-bolt" style="color:var(--gold);margin-right:5px"></i>Powered by <strong>JESZ LIMITED</strong></div>
+</main>
+
+<nav class="tabs" aria-label="Quick navigation">
+  <a href="/admin/dashboard"><i class="fa-solid fa-chart-pie"></i>Overview</a>
+  <a href="/admin/transaction-approvals"><i class="fa-solid fa-list-check"></i>Approvals</a>
+  <a href="/admin/manage-members"><i class="fa-solid fa-users"></i>Members</a>
+  <a class="on" href="/admin/manage-loan"><i class="fa-solid fa-hand-holding-dollar"></i>Loans</a>
+  <a href="#" data-sb-toggle onclick="toggleSidebar();return false"><i class="fa-solid fa-ellipsis"></i>More</a>
+</nav>
+
+<!-- ══ DETAIL MODAL ══ -->
+<div class="modal" id="detailModal">
+  <div class="mbox lg">
+    <div class="mh grad">
+      <h5><i class="fa-solid fa-file-invoice"></i>Loan Payment Details</h5>
+      <button class="mx" onclick="closeM('detailModal')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
     </div>
+    <div class="mb">
+      <div class="bigamt">
+        <b id="dTotalAmount">₦0</b>
+        <span id="dTypeBadge" class="bd b-ok" style="margin-top:6px"></span>
+      </div>
+
+      <div class="sec-t text-ok">Borrower</div>
+      <div class="dg">
+        <div class="di"><div class="dl">Name</div><div class="dv" id="dBorrowerName">—</div></div>
+        <div class="di"><div class="dl">ID / Type</div><div class="dv" id="dBorrowerId">—</div></div>
+        <div class="di"><div class="dl">Email</div><div class="dv" id="dBorrowerEmail" style="font-size:13px">—</div></div>
+      </div>
+
+      <div class="sec-t text-brand">Payment Info</div>
+      <div class="dg">
+        <div class="di"><div class="dl">Reference</div><div class="dv mono" id="dReference" style="font-size:12px">—</div></div>
+        <div class="di"><div class="dl">Date &amp; Time</div><div class="dv" id="dDateTime" style="font-size:13px">—</div></div>
+        <div class="di"><div class="dl">Method</div><div class="dv" id="dMethod">—</div></div>
+        <div class="di"><div class="dl">Status</div><div class="dv"><span id="dStatus" class="bd b-warn">Pending</span></div></div>
+      </div>
+
+      <div class="sec-t text-warn">Amount Breakdown</div>
+      <div class="dg">
+        <div class="di"><div class="dl">Principal</div><div class="dv text-ok" id="dPrincipal">₦0</div></div>
+        <div class="di"><div class="dl">Interest</div><div class="dv" style="color:var(--cyan)" id="dInterest">₦0</div></div>
+        <div class="di"><div class="dl">Penalty</div><div class="dv text-bad" id="dPenalty">₦0</div></div>
+      </div>
+
+      <div class="sec-t text-brand">Loan Balance</div>
+      <div class="sumbox" style="margin-bottom:0">
+        <div class="brow"><span>Balance Before</span><strong id="dBalanceBefore">—</strong></div>
+        <div class="brow"><span>Payment Applied</span><strong class="text-ok" id="dAmountApplied">—</strong></div>
+        <div class="brow"><span>Balance After</span><strong id="dBalanceAfter">—</strong></div>
+      </div>
+
+      <div class="sec-t text-brand">Notes</div>
+      <div class="note-box" id="dNotes">—</div>
+    </div>
+    <div class="mf">
+      <button type="button" class="btn btn-o" onclick="closeM('detailModal')">Close</button>
+      <button type="button" class="btn btn-d" id="detailRejectBtn" onclick="rejectFromDetail()"><i class="fa-solid fa-xmark"></i>Reject</button>
+      <button type="button" class="btn btn-g" id="detailApproveBtn" onclick="approveFromDetail()"><i class="fa-solid fa-check"></i>Approve</button>
+    </div>
+  </div>
 </div>
 
-<div class="powered-by"><strong style="color:var(--primary);">Cloudbaam</strong> · <strong style="color:var(--primary);">JESZ LIMITED</strong></div>
-
-<!-- ══ Custom Alert Modal ══ -->
-<div class="modal fade" id="alertModal" tabindex="-1" aria-modal="true" role="dialog">
-    <div class="modal-dialog modal-dialog-centered" style="max-width:420px;">
-        <div class="modal-content">
-            <div class="modal-header" id="alertModalHeader">
-                <h5 class="modal-title fw-bold" id="alertModalLabel"></h5>
-                <button type="button" class="btn-close" id="alertModalCloseBtn" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="alert-icon-wrapper" id="alertModalIconWrapper"><i id="alertModalIcon"></i></div>
-                <p class="mb-0 text-center" id="alertModalMessage" style="font-size:1rem;"></p>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn px-4 fw-semibold" id="alertModalOkBtn" data-bs-dismiss="modal">OK</button>
-            </div>
-        </div>
+<!-- ══ APPROVE MODAL ══ -->
+<div class="modal" id="approvalModal">
+  <div class="mbox">
+    <div class="mh">
+      <h5><i class="fa-solid fa-circle-check text-ok"></i>Approve Loan Payment</h5>
+      <button class="mx" onclick="closeM('approvalModal')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
     </div>
+    <div class="mb">
+      <div class="al al-ok mb12"><i class="fa-solid fa-circle-info"></i> The repayment will be applied to the borrower's loan balance immediately.</div>
+      <div class="fld">
+        <label class="l">Admin Notes (Optional)</label>
+        <textarea class="inp" id="approvalNotes" rows="3" placeholder="Add any notes…"></textarea>
+      </div>
+    </div>
+    <div class="mf">
+      <button type="button" class="btn btn-o" onclick="closeM('approvalModal')">Cancel</button>
+      <button type="button" class="btn btn-g" id="confirmApproveBtn" onclick="confirmApproval()"><i class="fa-solid fa-check"></i>Confirm Approval</button>
+    </div>
+  </div>
 </div>
 
-<!-- ══ Payment Detail Modal ══ -->
-<div class="modal fade" id="detailModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header" style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:white;">
-                <h5 class="modal-title"><i class="fas fa-file-invoice me-2"></i>Loan Payment Details</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <div class="card h-100" style="border:2px solid rgba(16,185,129,.15);background:rgba(16,185,129,.02);">
-                            <div class="card-body">
-                                <h6 class="fw-bold mb-3" style="color:var(--success);"><i class="fas fa-user me-2"></i>Borrower</h6>
-                                <div class="mb-2"><small class="text-muted d-block">Name</small><strong id="dBorrowerName">—</strong></div>
-                                <div class="mb-2"><small class="text-muted d-block">ID / Type</small><strong id="dBorrowerId">—</strong></div>
-                                <div class="mb-0"><small class="text-muted d-block">Email</small><strong id="dBorrowerEmail">—</strong></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="card h-100" style="border:2px solid rgba(30,58,138,.1);background:rgba(30,58,138,.02);">
-                            <div class="card-body">
-                                <h6 class="fw-bold mb-3" style="color:var(--primary);"><i class="fas fa-info-circle me-2"></i>Payment Info</h6>
-                                <div class="mb-2"><small class="text-muted d-block">Reference</small><strong id="dReference">—</strong></div>
-                                <div class="mb-2"><small class="text-muted d-block">Date &amp; Time</small><strong id="dDateTime">—</strong></div>
-                                <div class="mb-2"><small class="text-muted d-block">Method</small><strong id="dMethod">—</strong></div>
-                                <div class="mb-0"><small class="text-muted d-block">Status</small><span id="dStatus" class="status-badge status-pending">Pending</span></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-12">
-                        <div class="card" style="border:2px solid rgba(245,158,11,.15);background:rgba(245,158,11,.02);">
-                            <div class="card-body">
-                                <h6 class="fw-bold mb-3" style="color:var(--warning);"><i class="fas fa-money-bill-wave me-2"></i>Amount Breakdown</h6>
-                                <div class="text-center mb-3">
-                                    <h2 class="fw-bold" style="color:var(--success);" id="dTotalAmount">₦0</h2>
-                                    <span id="dTypeBadge" class="type-badge type-repayment ms-2"><i class="fas fa-hand-holding-usd me-1"></i>Repayment</span>
-                                </div>
-                                <div class="row g-2">
-                                    <div class="col-4">
-                                        <div style="background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:10px;padding:10px;text-align:center;">
-                                            <small class="text-muted d-block">Principal</small><strong style="color:#059669;" id="dPrincipal">₦0</strong>
-                                        </div>
-                                    </div>
-                                    <div class="col-4">
-                                        <div style="background:rgba(6,182,212,.08);border:1px solid rgba(6,182,212,.2);border-radius:10px;padding:10px;text-align:center;">
-                                            <small class="text-muted d-block">Interest</small><strong style="color:#0891b2;" id="dInterest">₦0</strong>
-                                        </div>
-                                    </div>
-                                    <div class="col-4">
-                                        <div style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:10px;padding:10px;text-align:center;">
-                                            <small class="text-muted d-block">Penalty</small><strong style="color:#dc2626;" id="dPenalty">₦0</strong>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-12">
-                        <div class="card" style="border:2px solid rgba(30,58,138,.1);">
-                            <div class="card-body">
-                                <h6 class="fw-bold mb-3" style="color:var(--primary);"><i class="fas fa-balance-scale me-2"></i>Loan Balance</h6>
-                                <div class="breakdown-row"><span class="text-muted">Balance Before</span><strong id="dBalanceBefore">—</strong></div>
-                                <div class="breakdown-row"><span class="text-muted">Payment Applied</span><strong style="color:var(--success);" id="dAmountApplied">—</strong></div>
-                                <div class="breakdown-row"><span class="text-muted">Balance After</span><strong id="dBalanceAfter">—</strong></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-12">
-                        <div class="card" style="border:2px solid rgba(30,58,138,.1);">
-                            <div class="card-body">
-                                <h6 class="fw-bold mb-2" style="color:var(--primary);"><i class="fas fa-comment-alt me-2"></i>Notes</h6>
-                                <p class="mb-0" id="dNotes">—</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-success" id="detailApproveBtn" onclick="approveFromDetail()"><i class="fas fa-check me-2"></i>Approve</button>
-                <button type="button" class="btn btn-danger"  id="detailRejectBtn"  onclick="rejectFromDetail()"><i class="fas fa-times me-2"></i>Reject</button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-            </div>
-        </div>
+<!-- ══ REJECT MODAL ══ -->
+<div class="modal" id="rejectionModal">
+  <div class="mbox">
+    <div class="mh">
+      <h5><i class="fa-solid fa-circle-xmark text-bad"></i>Reject Loan Payment</h5>
+      <button class="mx" onclick="closeM('rejectionModal')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
     </div>
+    <div class="mb">
+      <div class="al al-bad mb12"><i class="fa-solid fa-triangle-exclamation"></i> The payment will be rejected. The loan balance will remain unchanged.</div>
+      <div class="fld">
+        <label class="l">Reason <span class="text-bad">*</span></label>
+        <textarea class="inp" id="rejectionReason" rows="3" placeholder="Enter reason for rejection…" required></textarea>
+      </div>
+    </div>
+    <div class="mf">
+      <button type="button" class="btn btn-o" onclick="closeM('rejectionModal')">Cancel</button>
+      <button type="button" class="btn btn-d" id="confirmRejectBtn" onclick="confirmRejection()"><i class="fa-solid fa-xmark"></i>Confirm Rejection</button>
+    </div>
+  </div>
 </div>
 
-<!-- ══ Approve Modal ══ -->
-<div class="modal fade" id="approvalModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-success text-white">
-                <h5 class="modal-title"><i class="fas fa-check-circle me-2"></i>Approve Loan Payment</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="alert alert-success"><i class="fas fa-info-circle me-2"></i>The repayment will be applied to the borrower's loan balance immediately.</div>
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Admin Notes (Optional)</label>
-                    <textarea class="form-control" id="approvalNotes" rows="3" placeholder="Add any notes…"></textarea>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-success" onclick="confirmApproval()"><i class="fas fa-check me-2"></i>Confirm Approval</button>
-            </div>
-        </div>
-    </div>
-</div>
+<div id="appToast"><i id="appToastIcon" class="fas" style="font-size:1.1rem;flex-shrink:0"></i><span id="appToastMsg"></span></div>
 
-<!-- ══ Reject Modal ══ -->
-<div class="modal fade" id="rejectionModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-danger text-white">
-                <h5 class="modal-title"><i class="fas fa-times-circle me-2"></i>Reject Loan Payment</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="alert alert-danger"><i class="fas fa-exclamation-triangle me-2"></i>The payment will be rejected. The loan balance will remain unchanged.</div>
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Reason <span class="text-danger">*</span></label>
-                    <textarea class="form-control" id="rejectionReason" rows="3" placeholder="Enter reason for rejection…" required></textarea>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-danger" onclick="confirmRejection()"><i class="fas fa-times me-2"></i>Confirm Rejection</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- ══ Success Modal ══ -->
-<div class="modal fade" id="successModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-success text-white">
-                <h5 class="modal-title"><i class="fas fa-check-circle me-2"></i>Success</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body text-center py-4">
-                <i class="fas fa-check-circle fa-5x text-success mb-3"></i>
-                <h4 class="mb-3" id="successMessage">Action completed successfully!</h4>
-                <p class="text-muted mb-0">The loan record has been updated.</p>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
 <script>
-/* ══════════════════════════════════════
-   DATA FROM SERVER
-══════════════════════════════════════ */
-const payments = <%- JSON.stringify(payments) %>;
+(function(){ try{ const s = localStorage.getItem('cds-theme'); if(s) document.documentElement.setAttribute('data-theme', s); }catch(e){} })();
+</script>
+<script>
+const payments = <%- JSON.stringify(payments || []).replace(/</g, '\\u003c') %>;
 
-let currentId    = null;
-let activeStatus = 'all';
-let activeType   = 'all';
+let currentId = null, activeStatus = 'all', activeType = 'all';
 
-document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-US', {
-    weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'
-});
+function $(id){ return document.getElementById(id); }
+function fmt(n){ return '₦' + Number(n || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function capSt(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const typeInfo = {
+  repayment:   ['b-ok',   'fa-hand-holding-dollar',  'Repayment'],
+  rollover:    ['b-pu',   'fa-rotate',               'Rollover'],
+  interest:    ['b-cyan', 'fa-percent',              'Interest'],
+  penalty:     ['b-bad',  'fa-triangle-exclamation', 'Penalty'],
+  disbursement:['b-warn', 'fa-arrow-up',             'Disbursement']
+};
+const stClsMap = { pending:'b-warn', approved:'b-ok', rejected:'b-bad' };
 
-/* ── Update record count in card header ── */
-function updateTableInfo() {
-    const visible = [...document.querySelectorAll('#tableBody tr')].filter(r => r.style.display !== 'none').length;
-    const total   = payments.length;
-    document.getElementById('tableInfo').textContent =
-        visible === total ? `${total} records` : `Showing ${visible} of ${total}`;
+$('currentDate').textContent = new Date().toLocaleDateString('en-US', { weekday:'short', year:'numeric', month:'short', day:'numeric' });
+
+/* modals */
+function openM(id){ $(id).classList.add('show'); document.body.classList.add('mo'); }
+function closeM(id){ $(id).classList.remove('show'); if(!document.querySelector('.modal.show')) document.body.classList.remove('mo'); }
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('mousedown', e => { if(e.target === m) closeM(m.id); }));
+document.addEventListener('keydown', e => { if(e.key === 'Escape'){ document.querySelectorAll('.modal.show').forEach(m => closeM(m.id)); closeExportMenu(); } });
+
+/* toast */
+let _tt = null;
+function showToast(msg, type='success'){
+  const c = { success:['linear-gradient(135deg,#10b981,#059669)','fa-circle-check'], danger:['linear-gradient(135deg,#ef4444,#dc2626)','fa-circle-xmark'], warning:['linear-gradient(135deg,#f59e0b,#d97706)','fa-circle-exclamation'] }[type] || [];
+  const t = $('appToast');
+  t.style.background = c[0]; $('appToastIcon').className = 'fas ' + c[1]; $('appToastMsg').textContent = msg;
+  t.classList.add('show'); clearTimeout(_tt); _tt = setTimeout(() => t.classList.remove('show'), 3800);
 }
-document.addEventListener('DOMContentLoaded', updateTableInfo);
 
-/* ══════════════════════════════════════
-   EXPORT DROPDOWN — custom (no Bootstrap)
-══════════════════════════════════════ */
-function toggleExportMenu(e) {
-    e.stopPropagation();
-    const menu  = document.getElementById('exportMenu');
-    const btn   = document.getElementById('exportBtn');
-    const isOpen = menu.style.display !== 'none';
-    menu.style.display = isOpen ? 'none' : 'block';
-    btn.classList.toggle('open', !isOpen);
+/* theme + sidebar */
+function toggleTheme(){
+  const r = document.documentElement;
+  const cur = r.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  r.setAttribute('data-theme', next);
+  try{ localStorage.setItem('cds-theme', next); }catch(e){}
 }
-function closeExportMenu() {
-    document.getElementById('exportMenu').style.display = 'none';
-    document.getElementById('exportBtn').classList.remove('open');
+function toggleSidebar(){
+  const open = $('sidebar').classList.toggle('open');
+  $('sbOverlay').classList.toggle('show', open);
+  document.body.style.overflow = open ? 'hidden' : '';
 }
+function closeSidebar(){ $('sidebar').classList.remove('open'); $('sbOverlay').classList.remove('show'); document.body.style.overflow = ''; }
 document.addEventListener('click', e => {
-    if (!e.target.closest('.export-wrapper')) closeExportMenu();
+  const sb = $('sidebar');
+  if(window.innerWidth <= 900 && sb.classList.contains('open') && !sb.contains(e.target) && !e.target.closest('.hamburger,[data-sb-toggle]')) closeSidebar();
+});
+(async function(){
+  try{
+    const data = await (await fetch('/admin/pending-approvals-count')).json();
+    const b = $('sbApprovalBadge');
+    if(b && data.count > 0){ b.hidden = false; b.textContent = data.count; }
+  }catch(_){}
+})();
+
+/* export dropdown */
+function toggleExportMenu(e){ e.stopPropagation(); const o = $('exportMenu').classList.toggle('show'); $('exportBtn').classList.toggle('open', o); }
+function closeExportMenu(){ $('exportMenu').classList.remove('show'); $('exportBtn').classList.remove('open'); }
+document.addEventListener('click', e => { if(!e.target.closest('.exp')) closeExportMenu(); });
+
+/* filter + search */
+function updateTableInfo(){
+  const rows = [...document.querySelectorAll('#tableBody tr')];
+  const visible = rows.filter(r => r.style.display !== 'none').length;
+  const total = payments.length;
+  const info = $('tableInfo');
+  if(info) info.textContent = visible === total ? `${total} records` : `Showing ${visible} of ${total}`;
+  const nr = $('noResults'); if(nr) nr.style.display = (rows.length && visible === 0) ? '' : 'none';
+}
+function applyFilter(dim, value, btn){
+  if(dim === 'status') activeStatus = value; else activeType = value;
+  btn.parentElement.querySelectorAll('.pb').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  applySearch();
+}
+function applySearch(){
+  const term = $('searchInput').value.toLowerCase();
+  document.querySelectorAll('#tableBody tr').forEach(row => {
+    const s = activeStatus === 'all' || row.dataset.status === activeStatus;
+    const t = activeType === 'all' || row.dataset.type === activeType;
+    const q = !term || row.textContent.toLowerCase().includes(term);
+    row.style.display = (s && t && q) ? '' : 'none';
+  });
+  updateTableInfo();
+}
+document.addEventListener('DOMContentLoaded', () => {
+  updateTableInfo();
+  const tb = $('tableBody');
+  if(!tb) return;
+  tb.addEventListener('click', e => {
+    if(e.target.closest('.btn-ar')) return;           /* approve/reject buttons use onclick */
+    const v = e.target.closest('.viewBtn');
+    const row = e.target.closest('.loan-row');
+    const id = v ? v.dataset.id : (row && e.target.closest('button') == null ? row.dataset.id : null);
+    if(id) viewDetails(id);
+  });
 });
 
-/* ══════════════════════════════════════
-   HELPERS
-══════════════════════════════════════ */
-function fmt(n)   { return '₦' + Number(n || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-function capSt(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
-
-function getVisibleData(useFilter) {
-    if (!useFilter) return payments;
-    return payments.filter(p => {
-        const sMatch = activeStatus === 'all' || p.status        === activeStatus;
-        const tMatch = activeType   === 'all' || p.transactionType === activeType;
-        const term   = document.getElementById('searchInput').value.toLowerCase();
-        const qMatch = !term || JSON.stringify(p).toLowerCase().includes(term);
-        return sMatch && tMatch && qMatch;
-    });
+/* details */
+function viewDetails(id){
+  const p = payments.find(x => String(x.id) === String(id));
+  if(!p) return;
+  currentId = p.id;
+  $('dBorrowerName').textContent  = p.borrowerName || '—';
+  $('dBorrowerId').textContent    = p.borrowerType === 'external' ? 'External' : (p.memberId || '—');
+  $('dBorrowerEmail').textContent = p.email || '—';
+  $('dReference').textContent     = p.reference || '—';
+  $('dDateTime').textContent      = `${p.date} at ${p.time}`;
+  $('dMethod').textContent        = p.paymentMethod || '—';
+  $('dNotes').textContent         = p.notes || '—';
+  $('dTotalAmount').textContent   = fmt(p.amount);
+  const st = $('dStatus'); st.className = 'bd ' + (stClsMap[p.status] || 'b-gray'); st.textContent = capSt(p.status);
+  const t = typeInfo[p.transactionType] || typeInfo.repayment;
+  const tb = $('dTypeBadge'); tb.className = 'bd ' + t[0]; tb.innerHTML = `<i class="fas ${t[1]}"></i>${t[2]}`;
+  $('dPrincipal').textContent = fmt(p.principalPaid);
+  $('dInterest').textContent  = fmt(p.interestPaid);
+  $('dPenalty').textContent   = fmt(p.penaltyPaid);
+  $('dBalanceBefore').textContent = p.balanceBefore != null ? fmt(p.balanceBefore) : '—';
+  $('dBalanceAfter').textContent  = p.balanceAfter  != null ? fmt(p.balanceAfter)  : '—';
+  $('dAmountApplied').textContent = fmt(p.amount);
+  const pend = p.status === 'pending';
+  $('detailApproveBtn').style.display = pend ? 'inline-flex' : 'none';
+  $('detailRejectBtn').style.display  = pend ? 'inline-flex' : 'none';
+  openM('detailModal');
 }
 
-/* ══════════════════════════════════════
-   EXCEL EXPORT (SheetJS)
-══════════════════════════════════════ */
-function exportToExcel(useFilter) {
-    const data = getVisibleData(useFilter);
-    if (!data.length) { alert('No records to export.'); return; }
+/* approve / reject */
+function openApprove(id){ currentId = id; $('approvalNotes').value = ''; openM('approvalModal'); }
+function approveFromDetail(){ closeM('detailModal'); $('approvalNotes').value = ''; openM('approvalModal'); }
+function openReject(id){ currentId = id; $('rejectionReason').value = ''; openM('rejectionModal'); }
+function rejectFromDetail(){ closeM('detailModal'); $('rejectionReason').value = ''; openM('rejectionModal'); }
 
-    const rows = data.map((p, i) => ({
-        '#': i + 1,
-        'Date': p.date || '—',
-        'Time': p.time || '—',
-        'Borrower Name': p.borrowerName || '—',
-        'Member ID': p.borrowerType === 'external' ? 'External' : (p.memberId || '—'),
-        'Borrower Type': p.borrowerType || '—',
-        'Email': p.email || '—',
-        'Loan Reference': p.loanRef || p.reference || '—',
-        'Transaction Type': capSt(p.transactionType || '—'),
-        'Total Amount (₦)': p.amount || 0,
-        'Principal Paid (₦)': p.principalPaid || 0,
-        'Interest Paid (₦)': p.interestPaid   || 0,
-        'Penalty Paid (₦)': p.penaltyPaid     || 0,
-        'Balance Before (₦)': p.balanceBefore != null ? p.balanceBefore : '—',
-        'Balance After (₦)':  p.balanceAfter  != null ? p.balanceAfter  : '—',
-        'Payment Method': p.paymentMethod || '—',
-        'Status': capSt(p.status || '—'),
-        'Notes': p.notes || '—',
-    }));
+function setBusy(btnId, busy, html){ const b = $(btnId); b.disabled = busy; if(html) b.innerHTML = html; }
 
-    const ws = XLSX.utils.json_to_sheet(rows);
-    ws['!cols'] = [
-        {wch:4},{wch:14},{wch:10},{wch:24},{wch:16},{wch:14},{wch:26},
-        {wch:20},{wch:16},{wch:18},{wch:18},{wch:18},{wch:16},
-        {wch:18},{wch:16},{wch:16},{wch:12},{wch:30}
-    ];
-
-    // Header styling
-    const range = XLSX.utils.decode_range(ws['!ref']);
-    for (let C = range.s.c; C <= range.e.c; C++) {
-        const addr = XLSX.utils.encode_cell({ r: 0, c: C });
-        if (!ws[addr]) continue;
-        ws[addr].s = {
-            fill: { fgColor: { rgb: '1E3A8A' } },
-            font: { bold: true, color: { rgb: 'FFFFFF' }, sz: 10 },
-            alignment: { horizontal: 'center', vertical: 'center', wrapText: true }
-        };
-    }
-    // Row styling
-    const numCols = [9, 10, 11, 12, 13, 14]; // amount columns
-    for (let R = 1; R <= range.e.r; R++) {
-        const fill = R % 2 === 0 ? 'EEF2FF' : 'FFFFFF';
-        for (let C = range.s.c; C <= range.e.c; C++) {
-            const addr = XLSX.utils.encode_cell({ r: R, c: C });
-            if (!ws[addr]) ws[addr] = { v: '', t: 's' };
-            ws[addr].s = { fill: { fgColor: { rgb: fill } }, alignment: { vertical: 'center' }, border: { bottom: { style: 'thin', color: { rgb: 'E0E7FF' } } } };
-        }
-        numCols.forEach(C => {
-            const addr = XLSX.utils.encode_cell({ r: R, c: C });
-            if (ws[addr] && typeof ws[addr].v === 'number') { ws[addr].t = 'n'; ws[addr].z = '#,##0.00'; }
-        });
-    }
-
-    // Summary sheet
-    const now = new Date().toLocaleString('en-US', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    const totalAmt   = data.reduce((s, p) => s + (p.amount || 0), 0);
-    const totalPrin  = data.reduce((s, p) => s + (p.principalPaid || 0), 0);
-    const totalInt   = data.reduce((s, p) => s + (p.interestPaid  || 0), 0);
-    const totalPen   = data.reduce((s, p) => s + (p.penaltyPaid   || 0), 0);
-    const summaryData = [
-        ['Club De Stars — Loan Payments Export', ''],
-        ['Generated', now],
-        ['Export Scope', useFilter ? `Filter: ${activeStatus} / ${activeType}` : 'All Records'],
-        ['', ''],
-        ['RECORD COUNTS', ''],
-        ['Total Records',  data.length],
-        ['Pending',        data.filter(p => p.status === 'pending').length],
-        ['Approved',       data.filter(p => p.status === 'approved').length],
-        ['Rejected',       data.filter(p => p.status === 'rejected').length],
-        ['', ''],
-        ['BY TYPE', ''],
-        ['Repayments',    data.filter(p => p.transactionType === 'repayment').length],
-        ['Rollovers',     data.filter(p => p.transactionType === 'rollover').length],
-        ['Interest',      data.filter(p => p.transactionType === 'interest').length],
-        ['Penalties',     data.filter(p => p.transactionType === 'penalty').length],
-        ['', ''],
-        ['FINANCIAL TOTALS', ''],
-        ['Total Amount',     totalAmt],
-        ['Total Principal',  totalPrin],
-        ['Total Interest',   totalInt],
-        ['Total Penalties',  totalPen],
-    ];
-    const ws2 = XLSX.utils.aoa_to_sheet(summaryData);
-    ws2['!cols'] = [{ wch: 30 }, { wch: 22 }];
-
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Loan Payments');
-    XLSX.utils.book_append_sheet(wb, ws2, 'Summary');
-    XLSX.writeFile(wb, `CDS_LoanPayments_${new Date().toISOString().split('T')[0]}${useFilter ? '_filtered' : ''}.xlsx`);
+async function confirmApproval(){
+  const notes = $('approvalNotes').value;
+  const orig = '<i class="fa-solid fa-check"></i>Confirm Approval';
+  setBusy('confirmApproveBtn', true, '<i class="fas fa-spinner fa-spin"></i>Approving...');
+  try{
+    const res = await fetch(`/admin/loans/${currentId}/approve-payment`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ notes }) });
+    const result = await res.json();
+    if(!res.ok){ showToast(result.message || 'Approval failed.', 'danger'); return; }
+    markDone(currentId, 'approved');
+    closeM('approvalModal');
+    showToast(result.overpaymentCredited
+      ? `Approved! ${fmt(result.overpaymentCredited)} overpayment credited to savings.`
+      : 'Loan payment approved and applied successfully!', 'success');
+  }catch{ showToast('Network error. Please try again.', 'danger'); }
+  finally{ setBusy('confirmApproveBtn', false, orig); }
+}
+async function confirmRejection(){
+  const reason = $('rejectionReason').value.trim();
+  if(!reason){ showToast('Please provide a reason before proceeding.', 'warning'); return; }
+  const orig = '<i class="fa-solid fa-xmark"></i>Confirm Rejection';
+  setBusy('confirmRejectBtn', true, '<i class="fas fa-spinner fa-spin"></i>Rejecting...');
+  try{
+    const res = await fetch(`/admin/loans/${currentId}/reject-payment`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ reason }) });
+    const result = await res.json();
+    if(!res.ok){ showToast(result.message || 'Rejection failed.', 'danger'); return; }
+    markDone(currentId, 'rejected');
+    closeM('rejectionModal');
+    showToast('Loan payment rejected.', 'success');
+  }catch{ showToast('Network error. Please try again.', 'danger'); }
+  finally{ setBusy('confirmRejectBtn', false, orig); }
+}
+function markDone(id, status){
+  const p = payments.find(x => String(x.id) === String(id));
+  const wasPending = p && p.status === 'pending';
+  if(p) p.status = status;
+  const row = document.querySelector(`#tableBody tr[data-id="${CSS.escape(String(id))}"]`);
+  if(row){
+    row.dataset.status = status;
+    row.querySelectorAll('.st-badge').forEach(b => { b.className = 'bd ' + (stClsMap[status] || 'b-gray') + (b.classList.contains('st-mobile') ? ' st-mobile' : '') + ' st-badge'; b.textContent = status.toUpperCase(); });
+    row.querySelectorAll('.btn-ar').forEach(b => b.remove());
+  }
+  if(wasPending){ const k = $('kpi-pending'); if(k) k.textContent = Math.max(0, (parseInt(k.textContent, 10) || 0) - 1); }
+  applySearch();
 }
 
-/* ══════════════════════════════════════
-   PDF EXPORT
-══════════════════════════════════════ */
-function exportToPDF(useFilter) {
-    const data = getVisibleData(useFilter);
-    if (!data.length) { alert('No records to export.'); return; }
-
-    const now      = new Date().toLocaleString('en-US', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    const totalAmt = data.reduce((s, p) => s + (p.amount || 0), 0);
-    const typeColor = { repayment:'#059669', rollover:'#7c3aed', interest:'#0891b2', penalty:'#dc2626', disbursement:'#d97706' };
-    const typeBg    = { repayment:'#d1fae5', rollover:'#ede9fe', interest:'#cffafe', penalty:'#fee2e2', disbursement:'#fef3c7' };
-    const stColor   = { approved:'#059669', pending:'#d97706', rejected:'#dc2626' };
-    const stBg      = { approved:'#d1fae5', pending:'#fef3c7', rejected:'#fee2e2' };
-
-    const rows = data.map((p, i) => {
-        const tc = typeColor[p.transactionType] || '#475569';
-        const tb = typeBg[p.transactionType]    || '#f1f5f9';
-        const sc = stColor[p.status] || '#475569';
-        const sb = stBg[p.status]    || '#f1f5f9';
-        const rowBg = i % 2 === 0 ? '#fff' : '#f8fafc';
-        const breakdown = [
-            p.principalPaid > 0 ? `<span style="color:#059669;font-size:9px;">P:₦${p.principalPaid.toLocaleString()}</span>` : '',
-            p.interestPaid  > 0 ? `<span style="color:#0891b2;font-size:9px;">I:₦${p.interestPaid.toLocaleString()}</span>`  : '',
-            p.penaltyPaid   > 0 ? `<span style="color:#dc2626;font-size:9px;">Pen:₦${p.penaltyPaid.toLocaleString()}</span>` : '',
-        ].filter(Boolean).join(' &nbsp;');
-        return `<tr style="background:${rowBg};">
-            <td style="text-align:center;color:#9ca3af;font-size:11px;">${i+1}</td>
-            <td style="font-size:11px;color:#6b7280;">${p.date || '—'} ${p.time || ''}</td>
-            <td><strong style="font-size:12px;">${p.borrowerName || '—'}</strong><br><span style="color:#9ca3af;font-size:10px;">${p.borrowerType === 'external' ? '🏢 External' : (p.memberId || '—')}</span></td>
-            <td style="font-size:10px;color:#6b7280;font-family:monospace;">${p.loanRef || p.reference || '—'}</td>
-            <td><span style="background:${tb};color:${tc};padding:2px 6px;border-radius:10px;font-size:10px;font-weight:700;text-transform:uppercase;">${capSt(p.transactionType || '—')}</span></td>
-            <td style="text-align:right;font-weight:800;font-size:12px;color:#059669;">₦${(p.amount||0).toLocaleString('en-NG',{minimumFractionDigits:2})}</td>
-            <td>${breakdown || '<span style="color:#9ca3af;font-size:10px;">—</span>'}</td>
-            <td><span style="background:${sb};color:${sc};padding:2px 6px;border-radius:10px;font-size:10px;font-weight:700;text-transform:uppercase;">${capSt(p.status || '—')}</span></td>
-        </tr>`;
-    }).join('');
-
-    const html = `<!DOCTYPE html>
-<html><head><meta charset="UTF-8"><title>Club De Stars — Loan Payments</title>
+/* export */
+function getVisibleData(useFilter){
+  if(!useFilter) return payments;
+  const term = $('searchInput').value.toLowerCase();
+  return payments.filter(p =>
+    (activeStatus === 'all' || p.status === activeStatus) &&
+    (activeType === 'all' || p.transactionType === activeType) &&
+    (!term || JSON.stringify(p).toLowerCase().includes(term)));
+}
+function exportToExcel(useFilter){
+  const data = getVisibleData(useFilter);
+  if(!data.length){ showToast('No records to export.', 'warning'); return; }
+  const rows = data.map((p, i) => ({
+    '#': i + 1, 'Date': p.date || '—', 'Time': p.time || '—', 'Borrower Name': p.borrowerName || '—',
+    'Member ID': p.borrowerType === 'external' ? 'External' : (p.memberId || '—'), 'Borrower Type': p.borrowerType || '—',
+    'Email': p.email || '—', 'Loan Reference': p.loanRef || p.reference || '—', 'Transaction Type': capSt(p.transactionType || '—'),
+    'Total Amount (₦)': p.amount || 0, 'Principal Paid (₦)': p.principalPaid || 0, 'Interest Paid (₦)': p.interestPaid || 0, 'Penalty Paid (₦)': p.penaltyPaid || 0,
+    'Balance Before (₦)': p.balanceBefore != null ? p.balanceBefore : '—', 'Balance After (₦)': p.balanceAfter != null ? p.balanceAfter : '—',
+    'Payment Method': p.paymentMethod || '—', 'Status': capSt(p.status || '—'), 'Notes': p.notes || '—'
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws['!cols'] = [{wch:4},{wch:14},{wch:10},{wch:24},{wch:16},{wch:14},{wch:26},{wch:20},{wch:16},{wch:18},{wch:18},{wch:18},{wch:16},{wch:18},{wch:16},{wch:16},{wch:12},{wch:30}];
+  const sum = arr => data.reduce((s, p) => s + (p[arr] || 0), 0);
+  const now = new Date().toLocaleString('en-US', { year:'numeric', month:'long', day:'numeric', hour:'2-digit', minute:'2-digit' });
+  const ws2 = XLSX.utils.aoa_to_sheet([
+    ['Club De Stars — Loan Payments Export',''], ['Generated', now],
+    ['Export Scope', useFilter ? `Filter: ${activeStatus} / ${activeType}` : 'All Records'], ['',''],
+    ['RECORD COUNTS',''], ['Total Records', data.length],
+    ['Pending', data.filter(p=>p.status==='pending').length], ['Approved', data.filter(p=>p.status==='approved').length], ['Rejected', data.filter(p=>p.status==='rejected').length], ['',''],
+    ['BY TYPE',''], ['Repayments', data.filter(p=>p.transactionType==='repayment').length], ['Rollovers', data.filter(p=>p.transactionType==='rollover').length],
+    ['Interest', data.filter(p=>p.transactionType==='interest').length], ['Penalties', data.filter(p=>p.transactionType==='penalty').length], ['',''],
+    ['FINANCIAL TOTALS',''], ['Total Amount', sum('amount')], ['Total Principal', sum('principalPaid')], ['Total Interest', sum('interestPaid')], ['Total Penalties', sum('penaltyPaid')]
+  ]);
+  ws2['!cols'] = [{wch:30},{wch:22}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Loan Payments');
+  XLSX.utils.book_append_sheet(wb, ws2, 'Summary');
+  XLSX.writeFile(wb, `CDS_LoanPayments_${new Date().toISOString().split('T')[0]}${useFilter ? '_filtered' : ''}.xlsx`);
+}
+function exportToPDF(useFilter){
+  const data = getVisibleData(useFilter);
+  if(!data.length){ showToast('No records to export.', 'warning'); return; }
+  const now = new Date().toLocaleString('en-US', { year:'numeric', month:'long', day:'numeric', hour:'2-digit', minute:'2-digit' });
+  const totalAmt = data.reduce((s, p) => s + (p.amount || 0), 0);
+  const typeColor = { repayment:'#059669', rollover:'#7c3aed', interest:'#0891b2', penalty:'#dc2626', disbursement:'#d97706' };
+  const typeBg    = { repayment:'#d1fae5', rollover:'#ede9fe', interest:'#cffafe', penalty:'#fee2e2', disbursement:'#fef3c7' };
+  const stColor   = { approved:'#059669', pending:'#d97706', rejected:'#dc2626' };
+  const stBg      = { approved:'#d1fae5', pending:'#fef3c7', rejected:'#fee2e2' };
+  const rows = data.map((p, i) => {
+    const tc = typeColor[p.transactionType] || '#475569', tb = typeBg[p.transactionType] || '#f1f5f9';
+    const sc = stColor[p.status] || '#475569', sb = stBg[p.status] || '#f1f5f9';
+    const bd = [
+      p.principalPaid > 0 ? `<span style="color:#059669;font-size:9px;">P:₦${p.principalPaid.toLocaleString()}</span>` : '',
+      p.interestPaid  > 0 ? `<span style="color:#0891b2;font-size:9px;">I:₦${p.interestPaid.toLocaleString()}</span>` : '',
+      p.penaltyPaid   > 0 ? `<span style="color:#dc2626;font-size:9px;">Pen:₦${p.penaltyPaid.toLocaleString()}</span>` : ''
+    ].filter(Boolean).join(' &nbsp;');
+    return `<tr style="background:${i % 2 === 0 ? '#fff' : '#f8fafc'};">
+      <td style="text-align:center;color:#9ca3af;font-size:11px;">${i+1}</td>
+      <td style="font-size:11px;color:#6b7280;">${esc(p.date || '—')} ${esc(p.time || '')}</td>
+      <td><strong style="font-size:12px;">${esc(p.borrowerName || '—')}</strong><br><span style="color:#9ca3af;font-size:10px;">${p.borrowerType === 'external' ? 'External' : esc(p.memberId || '—')}</span></td>
+      <td style="font-size:10px;color:#6b7280;font-family:monospace;">${esc(p.loanRef || p.reference || '—')}</td>
+      <td><span style="background:${tb};color:${tc};padding:2px 6px;border-radius:10px;font-size:10px;font-weight:700;text-transform:uppercase;">${esc(capSt(p.transactionType || '—'))}</span></td>
+      <td style="text-align:right;font-weight:800;font-size:12px;color:#059669;">₦${(p.amount||0).toLocaleString('en-NG',{minimumFractionDigits:2})}</td>
+      <td>${bd || '<span style="color:#9ca3af;font-size:10px;">—</span>'}</td>
+      <td><span style="background:${sb};color:${sc};padding:2px 6px;border-radius:10px;font-size:10px;font-weight:700;text-transform:uppercase;">${esc(capSt(p.status || '—'))}</span></td>
+    </tr>`;
+  }).join('');
+  const html = `<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Club De Stars — Loan Payments</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1e293b;background:#fff;}
@@ -916,250 +955,39 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1
 .mi span:first-child{font-size:9px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:.07em;}
 .mi span:last-child{font-size:13px;font-weight:800;color:#1e3a8a;}
 .mi.g span:last-child{color:#059669;}.mi.r span:last-child{color:#dc2626;}.mi.a span:last-child{color:#d97706;}
-table{width:100%;border-collapse:collapse;}
+.tw{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;min-width:800px;}
 thead tr{background:#1e3a8a;color:white;}
 thead th{padding:8px 9px;text-align:left;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;}
 thead th:first-child{text-align:center;width:28px;}
 tbody td{padding:7px 9px;border-bottom:1px solid #f1f5f9;vertical-align:middle;}
-.footer{padding:14px 28px;font-size:10px;color:#9ca3af;border-top:2px solid #e2e8f0;display:flex;justify-content:space-between;margin-top:6px;}
-@media print{@page{size:A4 landscape;margin:7mm;}.no-print{display:none;}}
+.footer{padding:14px 28px;font-size:10px;color:#9ca3af;border-top:2px solid #e2e8f0;display:flex;justify-content:space-between;margin-top:6px;gap:8px;flex-wrap:wrap;}
+@media print{@page{size:A4 landscape;margin:7mm;}.no-print{display:none;}.tw{overflow:visible;}}
 </style></head><body>
-<div class="header">
-    <h1>Club De Stars Cooperative — Loan Payments Report</h1>
-    <p>Generated: ${now} &nbsp;|&nbsp; ${useFilter && (activeStatus !== 'all' || activeType !== 'all') ? `Filter: ${activeStatus} / ${activeType}` : 'Full Export'}</p>
-</div>
+<div class="header"><h1>Club De Stars Cooperative — Loan Payments Report</h1>
+<p>Generated: ${now} &nbsp;|&nbsp; ${useFilter && (activeStatus !== 'all' || activeType !== 'all') ? `Filter: ${activeStatus} / ${activeType}` : 'Full Export'}</p></div>
 <div class="meta">
-    <div class="mi"><span>Total</span><span>${data.length}</span></div>
-    <div class="mi g"><span>Approved</span><span>${data.filter(p=>p.status==='approved').length}</span></div>
-    <div class="mi a"><span>Pending</span><span>${data.filter(p=>p.status==='pending').length}</span></div>
-    <div class="mi r"><span>Rejected</span><span>${data.filter(p=>p.status==='rejected').length}</span></div>
-    <div class="mi g"><span>Repayments</span><span>${data.filter(p=>p.transactionType==='repayment').length}</span></div>
-    <div class="mi r"><span>Penalties</span><span>${data.filter(p=>p.transactionType==='penalty').length}</span></div>
-    <div class="mi"><span>Rollovers</span><span>${data.filter(p=>p.transactionType==='rollover').length}</span></div>
-    <div class="mi g"><span>Grand Total</span><span>₦${totalAmt.toLocaleString('en-NG',{minimumFractionDigits:2})}</span></div>
+  <div class="mi"><span>Total</span><span>${data.length}</span></div>
+  <div class="mi g"><span>Approved</span><span>${data.filter(p=>p.status==='approved').length}</span></div>
+  <div class="mi a"><span>Pending</span><span>${data.filter(p=>p.status==='pending').length}</span></div>
+  <div class="mi r"><span>Rejected</span><span>${data.filter(p=>p.status==='rejected').length}</span></div>
+  <div class="mi g"><span>Repayments</span><span>${data.filter(p=>p.transactionType==='repayment').length}</span></div>
+  <div class="mi r"><span>Penalties</span><span>${data.filter(p=>p.transactionType==='penalty').length}</span></div>
+  <div class="mi"><span>Rollovers</span><span>${data.filter(p=>p.transactionType==='rollover').length}</span></div>
+  <div class="mi g"><span>Grand Total</span><span>₦${totalAmt.toLocaleString('en-NG',{minimumFractionDigits:2})}</span></div>
 </div>
-<div style="padding:0 0 10px;">
-<table>
-<thead><tr>
-    <th>#</th><th>Date / Time</th><th>Borrower</th><th>Loan Ref</th>
-    <th>Type</th><th style="text-align:right;">Amount</th><th>Breakdown</th><th>Status</th>
-</tr></thead>
-<tbody>${rows}</tbody>
-</table>
-</div>
-<div class="footer">
-    <span>Club De Stars Cooperative &nbsp;·&nbsp; Powered by JESZ LIMITED</span>
-    <span>${data.length} payment records</span>
-</div>
+<div class="tw" style="padding:0 0 10px;"><table>
+<thead><tr><th>#</th><th>Date / Time</th><th>Borrower</th><th>Loan Ref</th><th>Type</th><th style="text-align:right;">Amount</th><th>Breakdown</th><th>Status</th></tr></thead>
+<tbody>${rows}</tbody></table></div>
+<div class="footer"><span>Club De Stars Cooperative &nbsp;·&nbsp; Powered by JESZ LIMITED</span><span>${data.length} payment records</span></div>
 <div style="text-align:center;padding:14px;" class="no-print">
-    <button onclick="window.print()" style="padding:10px 28px;background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:white;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;margin-right:8px;">🖨 Print / Save as PDF</button>
-    <button onclick="window.close()" style="padding:10px 20px;background:#f1f5f9;color:#374151;border:1px solid #e2e8f0;border-radius:8px;font-weight:600;font-size:14px;cursor:pointer;">Close</button>
-</div>
-</body></html>`;
-    const win = window.open('', '_blank', 'width=1300,height=850');
-    win.document.write(html);
-    win.document.close();
-    win.focus();
+  <button onclick="window.print()" style="padding:10px 28px;background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:white;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;margin-right:8px;">🖨 Print / Save as PDF</button>
+  <button onclick="window.close()" style="padding:10px 20px;background:#f1f5f9;color:#374151;border:1px solid #e2e8f0;border-radius:8px;font-weight:600;font-size:14px;cursor:pointer;">Close</button>
+</div></body></html>`;
+  const win = window.open('', '_blank', 'width=1300,height=850');
+  if(!win){ showToast('Pop-up blocked. Allow pop-ups to export.', 'warning'); return; }
+  win.document.write(html); win.document.close(); win.focus();
 }
-
-/* ══════════════════════════════════════
-   FILTER + SEARCH
-══════════════════════════════════════ */
-function applyFilter(dimension, value, btn) {
-    if (dimension === 'status') {
-        activeStatus = value;
-        btn.closest('.d-inline-flex').querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-    } else {
-        activeType = value;
-        btn.closest('.d-inline-flex').querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-    }
-    btn.classList.add('active');
-    applySearch();
-}
-
-function applySearch() {
-    const term = document.getElementById('searchInput').value.toLowerCase();
-    document.querySelectorAll('#tableBody tr').forEach(row => {
-        const sMatch = activeStatus === 'all' || row.dataset.status === activeStatus;
-        const tMatch = activeType   === 'all' || row.dataset.type   === activeType;
-        const qMatch = !term || row.textContent.toLowerCase().includes(term);
-        row.style.display = (sMatch && tMatch && qMatch) ? '' : 'none';
-    });
-    updateTableInfo();
-}
-
-/* ══════════════════════════════════════
-   VIEW DETAILS
-══════════════════════════════════════ */
-function viewDetails(id) {
-    const p = payments.find(x => x.id === id);
-    if (!p) return;
-    currentId = id;
-
-    document.getElementById('dBorrowerName').textContent  = p.borrowerName || '—';
-    document.getElementById('dBorrowerId').textContent    = p.borrowerType === 'external' ? '🏢 External' : (p.memberId || '—');
-    document.getElementById('dBorrowerEmail').textContent = p.email || '—';
-    document.getElementById('dReference').textContent     = p.reference || '—';
-    document.getElementById('dDateTime').textContent      = `${p.date} at ${p.time}`;
-    document.getElementById('dMethod').textContent        = p.paymentMethod || '—';
-    document.getElementById('dNotes').textContent         = p.notes || '—';
-    document.getElementById('dTotalAmount').textContent   = fmt(p.amount);
-
-    const statusEl = document.getElementById('dStatus');
-    statusEl.className = `status-badge status-${p.status}`;
-    statusEl.textContent = capSt(p.status);
-
-    const typeMap = {
-        repayment:   ['type-repayment',   'fa-hand-holding-usd',     'Repayment'],
-        rollover:    ['type-rollover',    'fa-sync-alt',             'Rollover'],
-        interest:    ['type-interest',    'fa-percentage',           'Interest'],
-        penalty:     ['type-penalty',     'fa-exclamation-triangle', 'Penalty'],
-        disbursement:['type-disbursement','fa-arrow-up',             'Disbursement'],
-    };
-    const [cls, icon, label] = typeMap[p.transactionType] || typeMap.repayment;
-    const tb = document.getElementById('dTypeBadge');
-    tb.className = `type-badge ${cls} ms-2`;
-    tb.innerHTML = `<i class="fas ${icon} me-1"></i>${label}`;
-
-    document.getElementById('dPrincipal').textContent     = fmt(p.principalPaid);
-    document.getElementById('dInterest').textContent      = fmt(p.interestPaid);
-    document.getElementById('dPenalty').textContent       = fmt(p.penaltyPaid);
-    document.getElementById('dBalanceBefore').textContent = p.balanceBefore != null ? fmt(p.balanceBefore) : '—';
-    document.getElementById('dBalanceAfter').textContent  = p.balanceAfter  != null ? fmt(p.balanceAfter)  : '—';
-    document.getElementById('dAmountApplied').textContent = fmt(p.amount);
-
-    const isPending = p.status === 'pending';
-    document.getElementById('detailApproveBtn').style.display = isPending ? '' : 'none';
-    document.getElementById('detailRejectBtn').style.display  = isPending ? '' : 'none';
-
-    new bootstrap.Modal(document.getElementById('detailModal')).show();
-}
-
-/* ══════════════════════════════════════
-   MODAL SWITCHING
-══════════════════════════════════════ */
-function switchModal(fromId, toFn) {
-    const el = document.getElementById(fromId);
-    const inst = bootstrap.Modal.getInstance(el);
-    if (inst) {
-        el.addEventListener('hidden.bs.modal', function h() { el.removeEventListener('hidden.bs.modal', h); toFn(); });
-        inst.hide();
-    } else { toFn(); }
-}
-
-function showAlert(message, type = 'info', title = null) {
-    const cfg = {
-        success: { hdr:'bg-success', ibg:'rgba(16,185,129,0.12)', ic:'#10b981', icls:'fas fa-check-circle',        btn:'btn-success', t:'Success' },
-        danger:  { hdr:'bg-danger',  ibg:'rgba(239,68,68,0.12)',  ic:'#ef4444', icls:'fas fa-times-circle',         btn:'btn-danger',  t:'Error'   },
-        warning: { hdr:'bg-warning', ibg:'rgba(245,158,11,0.12)', ic:'#f59e0b', icls:'fas fa-exclamation-triangle', btn:'btn-warning', t:'Warning' },
-        info:    { hdr:'bg-primary', ibg:'rgba(59,130,246,0.12)', ic:'#3b82f6', icls:'fas fa-info-circle',          btn:'btn-primary', t:'Info'    },
-    };
-    const c = cfg[type] || cfg.info;
-    document.getElementById('alertModalHeader').className    = `modal-header ${c.hdr} text-white border-0`;
-    document.getElementById('alertModalCloseBtn').className  = 'btn-close btn-close-white';
-    document.getElementById('alertModalLabel').textContent   = title || c.t;
-    const iw = document.getElementById('alertModalIconWrapper');
-    iw.style.background = c.ibg;
-    const ic = document.getElementById('alertModalIcon');
-    ic.className = `${c.icls} fa-2x`; ic.style.color = c.ic;
-    document.getElementById('alertModalMessage').textContent = message;
-    document.getElementById('alertModalOkBtn').className     = `btn px-4 fw-semibold ${c.btn}`;
-    const open = document.querySelector('.modal.show');
-    if (open && open.id !== 'alertModal') {
-        switchModal(open.id, () => new bootstrap.Modal(document.getElementById('alertModal')).show());
-    } else {
-        new bootstrap.Modal(document.getElementById('alertModal')).show();
-    }
-}
-
-/* ══════════════════════════════════════
-   APPROVE / REJECT
-══════════════════════════════════════ */
-function openApprove(id) { currentId = id; new bootstrap.Modal(document.getElementById('approvalModal')).show(); }
-function approveFromDetail() { switchModal('detailModal', () => new bootstrap.Modal(document.getElementById('approvalModal')).show()); }
-
-async function confirmApproval() {
-    const notes = document.getElementById('approvalNotes').value;
-    try {
-        const res    = await fetch(`/admin/loans/${currentId}/approve-payment`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notes })
-        });
-        const result = await res.json();
-        if (!res.ok) { showAlert(result.message || 'Approval failed.', 'danger', 'Approval Failed'); return; }
-        const p = payments.find(x => x.id === currentId);
-        if (p) p.status = 'approved';
-        updateRow(currentId, 'approved');
-        document.getElementById('approvalNotes').value = '';
-        document.getElementById('successMessage').textContent = result.overpaymentCredited
-            ? `Payment approved! ₦${result.overpaymentCredited.toLocaleString()} overpayment credited to savings.`
-            : 'Loan payment approved and applied successfully!';
-        switchModal('approvalModal', () => new bootstrap.Modal(document.getElementById('successModal')).show());
-    } catch { showAlert('Network error. Please try again.', 'danger', 'Network Error'); }
-}
-
-function openReject(id) { currentId = id; new bootstrap.Modal(document.getElementById('rejectionModal')).show(); }
-function rejectFromDetail() { switchModal('detailModal', () => new bootstrap.Modal(document.getElementById('rejectionModal')).show()); }
-
-async function confirmRejection() {
-    const reason = document.getElementById('rejectionReason').value.trim();
-    if (!reason) { showAlert('Please provide a reason before proceeding.', 'warning', 'Reason Required'); return; }
-    try {
-        const res    = await fetch(`/admin/loans/${currentId}/reject-payment`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason })
-        });
-        const result = await res.json();
-        if (!res.ok) { showAlert(result.message || 'Rejection failed.', 'danger', 'Rejection Failed'); return; }
-        const p = payments.find(x => x.id === currentId);
-        if (p) p.status = 'rejected';
-        updateRow(currentId, 'rejected');
-        document.getElementById('rejectionReason').value = '';
-        document.getElementById('successMessage').textContent = 'Loan payment rejected.';
-        switchModal('rejectionModal', () => new bootstrap.Modal(document.getElementById('successModal')).show());
-    } catch { showAlert('Network error. Please try again.', 'danger', 'Network Error'); }
-}
-
-function updateRow(id, status) {
-    document.querySelectorAll('#tableBody tr').forEach(row => {
-        if (row.innerHTML.includes(`'${id}'`)) {
-            row.dataset.status = status;
-            const statusCell = row.querySelector('[data-label="Status"]');
-            if (statusCell) statusCell.innerHTML = `<span class="status-badge status-${status}">${capSt(status)}</span>`;
-            const actionsCell = row.querySelector('[data-label="Actions"]');
-            if (actionsCell) actionsCell.innerHTML = `<div class="d-flex gap-1 flex-wrap"><button class="action-btn btn-view" onclick="viewDetails('${id}')"><i class="fas fa-eye"></i></button></div>`;
-        }
-    });
-    updateTableInfo();
-}
-
-/* ══════════════════════════════════════
-   SIDEBAR
-══════════════════════════════════════ */
-function toggleSidebar(e) {
-    e.stopPropagation();
-    document.getElementById('sidebar').classList.toggle('active');
-    document.getElementById('sidebarOverlay').classList.toggle('active');
-}
-function closeSidebar() {
-    document.getElementById('sidebar').classList.remove('active');
-    document.getElementById('sidebarOverlay').classList.remove('active');
-}
-document.addEventListener('click', e => {
-    const sb = document.getElementById('sidebar');
-    if (window.innerWidth <= 992 && !sb.contains(e.target) && !e.target.closest('.fa-bars') && sb.classList.contains('active'))
-        closeSidebar();
-});
-
-async function loadSidebarPendingCount() {
-    try {
-        const res  = await fetch('/admin/pending-approvals-count');
-        const data = await res.json();
-        const badge = document.getElementById('sidebarPendingBadge');
-        if (!badge) return;
-        badge.style.display = data.count > 0 ? 'inline-block' : 'none';
-        if (data.count > 0) badge.textContent = data.count;
-    } catch {}
-}
-document.addEventListener('DOMContentLoaded', loadSidebarPendingCount);
 </script>
 </body>
 </html>

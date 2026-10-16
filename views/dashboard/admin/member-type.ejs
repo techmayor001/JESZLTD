@@ -1,881 +1,752 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Membership Type Management - Admin Dashboard | Club De Stars</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
-    <style>
-        :root {
-            --primary:       #1e3a8a;
-            --primary-dark:  #1e40af;
-            --primary-light: #3b82f6;
-            --secondary:     #64748b;
-            --success:       #10b981;
-            --danger:        #ef4444;
-            --warning:       #f59e0b;
-            --info:          #06b6d4;
-            --sidebar-width: 280px;
-            --navbar-h:      70px;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Membership Types | Club De Stars Admin</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f7;--card:#fff;--card2:#f5f7fb;--line:rgba(15,23,42,.08);--text:#0f172a;--text2:#334155;--mut:#64748b;
+  --brand:#2f6bff;--brand2:#6d4aff;--gold:#c8902a;--green:#0e9f6e;--red:#e04545;--amber:#d98a0b;--pink:#db2777;--cyan:#0891b2;
+  --hero:linear-gradient(135deg,#12264f 0%,#1d3a7a 55%,#3a2f9e 100%);--shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);
+  --sb:240px;--r:18px;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#080d1a;--card:#101830;--card2:#17213d;--line:rgba(255,255,255,.07);--text:#eef2ff;--text2:#c5cfe8;--mut:#8593b3;
+  --brand:#5b8dff;--brand2:#8b6bff;--gold:#e8b657;--green:#2dd4a0;--red:#ff6b6b;--amber:#f5b041;--pink:#f472b6;--cyan:#22d3ee;
+  --hero:linear-gradient(135deg,#14285a 0%,#1b3478 55%,#35298f 100%);--shadow:0 8px 28px rgba(0,0,0,.35);}}
+:root[data-theme="dark"]{
+  --bg:#080d1a;--card:#101830;--card2:#17213d;--line:rgba(255,255,255,.07);--text:#eef2ff;--text2:#c5cfe8;--mut:#8593b3;
+  --brand:#5b8dff;--brand2:#8b6bff;--gold:#e8b657;--green:#2dd4a0;--red:#ff6b6b;--amber:#f5b041;--pink:#f472b6;--cyan:#22d3ee;
+  --hero:linear-gradient(135deg,#14285a 0%,#1b3478 55%,#35298f 100%);--shadow:0 8px 28px rgba(0,0,0,.35);}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%;overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
+html,body{width:100%;max-width:100%;position:relative}
+main,.stack,.stack>*{min-width:0}
+@media (pointer:coarse){input,select,textarea{font-size:16px!important}}
+@supports (overflow:clip){html,body{overflow-x:clip}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;min-height:100vh;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
+a{text-decoration:none;color:inherit}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+img,svg{max-width:100%}
 
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+/* ═══ LOADER ═══ */
+#loader{position:fixed;inset:0;background:#05101e;z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;overflow:hidden;transition:opacity .5s}
+.ld-particles{position:absolute;inset:0;pointer-events:none}
+.ldp{position:absolute;width:2px;height:2px;border-radius:50%;background:#5cc8ff;opacity:0;animation:ldpDrift var(--dur) ease-in-out var(--delay) infinite}
+@keyframes ldpDrift{0%{transform:translate(0,0) scale(1);opacity:0}20%{opacity:.5}100%{transform:translate(var(--tx),var(--ty)) scale(0);opacity:0}}
+.ld-glow{position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(92,200,255,.06) 0%,transparent 70%);animation:ldGlowP 3s ease-in-out infinite;pointer-events:none}
+@keyframes ldGlowP{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.12);opacity:1}}
+.ld-center{display:flex;flex-direction:column;align-items:center;gap:16px;position:relative;z-index:2}
+.ld-ring-wrap{width:58px;height:58px;position:relative;opacity:0;animation:ldRingIn .55s cubic-bezier(.16,1,.3,1) .15s forwards}
+@keyframes ldRingIn{from{opacity:0;transform:scale(.45) rotate(-120deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+.ld-ring-svg{width:100%;height:100%}
+.ld-ring-bg{fill:none;stroke:#0c2236;stroke-width:3}
+.ld-ring-arc{fill:none;stroke:#5cc8ff;stroke-width:3;stroke-linecap:round;stroke-dasharray:127;stroke-dashoffset:127;animation:ldArcDraw .9s cubic-bezier(.4,0,.2,1) .65s forwards}
+@keyframes ldArcDraw{to{stroke-dashoffset:32}}
+.ld-ring-dot{fill:#5cc8ff;r:0;opacity:0;animation:ldDotPop .3s cubic-bezier(.34,1.56,.64,1) 1.5s forwards}
+@keyframes ldDotPop{to{r:3.5;opacity:1}}
+.ld-ring-orbit{fill:none;stroke:#0d2d45;stroke-width:1;stroke-dasharray:4 6;animation:ldOrbit 12s linear infinite;transform-origin:29px 29px}
+@keyframes ldOrbit{to{transform:rotate(360deg)}}
+.ld-ring-letter{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#5cc8ff;opacity:0;animation:ldLetterPop .35s cubic-bezier(.34,1.56,.64,1) 1.2s forwards}
+@keyframes ldLetterPop{from{opacity:0;transform:scale(1.6)}to{opacity:1;transform:scale(1)}}
+.ld-brand{display:flex;align-items:baseline;overflow:hidden;height:40px}
+.ld-word{display:flex}
+.ldl{font-size:28px;font-weight:700;letter-spacing:-.5px;display:inline-block;opacity:0;transform:translateY(36px);animation:ldlRise .45s cubic-bezier(.16,1,.3,1) var(--ld) forwards}
+.ldl.w{color:#fff}.ldl.a{color:#5cc8ff}
+@keyframes ldlRise{to{opacity:1;transform:translateY(0)}}
+.ld-word-gap{width:3px}
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-            background: linear-gradient(135deg, #f8fafc 0%, #e0e7ff 100%);
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
+/* ═══ SIDEBAR ═══ */
+.sb{position:fixed;inset:0 auto 0 0;width:var(--sb);background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:20px 14px 14px;z-index:30;padding-top:calc(20px + env(safe-area-inset-top,0px))}
+.brand{display:flex;gap:11px;align-items:center;padding:0 8px 14px}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--gold),#f5d58a);display:grid;place-items:center;color:#2a1c00;font-size:16px;overflow:hidden;flex:none}
+.logo img{width:100%;height:100%;object-fit:cover}
+.brand b{display:block;font-size:14px;font-weight:700}.brand small{font-size:10px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase}
+.who{display:flex;gap:10px;align-items:center;background:var(--card2);border:1px solid var(--line);padding:10px;border-radius:14px;margin-bottom:6px}
+.av{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.who>div:last-child{min-width:0}
+.who b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{font-size:10px;font-weight:700;color:var(--red);letter-spacing:.06em;text-transform:uppercase}
+.nav{flex:1;overflow-y:auto;scrollbar-width:thin}
+.nav h6{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);padding:14px 10px 6px;font-weight:600}
+.nav a{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:11px;color:var(--mut);font-weight:500;font-size:13px;margin-bottom:2px}
+.nav a i{width:16px;text-align:center}
+.nav a:hover{background:var(--card2);color:var(--text)}
+.nav a.on{background:linear-gradient(90deg,rgba(47,107,255,.14),rgba(47,107,255,.03));color:var(--brand);font-weight:600}
+.pill{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;border-radius:20px;padding:1px 7px}
+.pill[hidden]{display:none}
+.sb-foot{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+.sb-powered{font-size:10.5px;color:var(--mut);padding:6px 12px 0}
+.sb-powered strong{color:var(--brand)}
 
-        /* ══════════ SIDEBAR ══════════ */
-        .sidebar {
-            position: fixed; left: 0; top: 0; bottom: 0;
-            width: var(--sidebar-width);
-            background: linear-gradient(180deg, #0f2357 0%, #1e3a8a 40%, #1e40af 100%);
-            z-index: 1040; overflow-y: auto;
-            transition: transform .3s ease;
-            box-shadow: 4px 0 24px rgba(30,58,138,.25);
-            scrollbar-width: thin;
-            scrollbar-color: rgba(255,255,255,.15) transparent;
-        }
-        .sidebar::-webkit-scrollbar { width: 4px; }
-        .sidebar::-webkit-scrollbar-track { background: transparent; }
-        .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 4px; }
+/* ═══ TOP BAR ═══ */
+.top{position:sticky;top:0;z-index:20;margin-left:var(--sb);display:flex;align-items:center;gap:12px;padding:14px 28px;padding-top:calc(14px + env(safe-area-inset-top,0px));background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top h1{font-size:18px;font-weight:700;letter-spacing:-.3px}.top p{font-size:12px;color:var(--mut)}
+.grow{flex:1;min-width:0}
+.top h1,.top p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:30px;font-size:12px;font-weight:600;background:rgba(14,159,110,.12);color:var(--green)}
+.ib{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--mut);position:relative;flex:none}
+.ib:hover{color:var(--text)}
+.menu-btn{display:none}
+.scrim{display:none}
 
-        .sidebar-header {
-            padding: 1.4rem 1.25rem 1.1rem;
-            border-bottom: 1px solid rgba(255,255,255,.08);
-            background: rgba(0,0,0,.18);
-            position: sticky; top: 0; z-index: 2;
-        }
-        .logo-row { display: flex; align-items: center; gap: 11px; margin-bottom: 10px; }
-        .logo-box {
-            width: 42px; height: 42px; background: white; border-radius: 10px;
-            display: flex; align-items: center; justify-content: center;
-            font-weight: 800; color: var(--primary); font-size: 1.3rem;
-            box-shadow: 0 4px 12px rgba(0,0,0,.25); flex-shrink: 0;
-        }
-        .sidebar-brand { font-size: .95rem; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: .05em; line-height: 1.2; }
-        .sidebar-brand small { font-size: .65rem; font-weight: 500; opacity: .55; display: block; letter-spacing: .08em; }
-        .role-pill {
-            display: inline-flex; align-items: center; gap: 7px;
-            padding: 4px 10px; background: rgba(239,68,68,.2);
-            border-radius: 20px; border: 1px solid rgba(239,68,68,.3);
-            font-weight: 700; font-size: .7rem; color: #fca5a5;
-        }
+/* ═══ MAIN ═══ */
+main{margin-left:var(--sb);padding:24px 28px 40px;max-width:1400px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;box-shadow:var(--shadow)}
+.stack{display:flex;flex-direction:column;gap:24px;max-width:1100px}
+.empty{text-align:center;padding:40px 14px;color:var(--mut);font-size:13px}
+.empty i{display:block;font-size:30px;opacity:.35;margin-bottom:12px}
 
-        /* ── Category groups ── */
-        .nav-group { padding: .5rem 0; border-bottom: 1px solid rgba(255,255,255,.06); }
-        .nav-group:last-child { border-bottom: none; }
-        .nav-category {
-            display: flex; align-items: center; gap: 7px;
-            padding: .55rem 1.25rem .3rem;
-            font-size: .62rem; font-weight: 800;
-            color: rgba(255,255,255,.38);
-            text-transform: uppercase; letter-spacing: .1em;
-            user-select: none;
-        }
-        .nav-category::after {
-            content: ''; flex: 1; height: 1px;
-            background: rgba(255,255,255,.08); margin-left: 4px;
-        }
+/* hero */
+.hero{background:var(--hero);color:#fff;border-radius:24px;padding:26px;position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(30,50,130,.35);display:flex;align-items:center;justify-content:space-between;gap:16px 20px;flex-wrap:wrap}
+.hero:before{content:"";position:absolute;right:-70px;top:-70px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 70%)}
+.hero:after{content:"";position:absolute;left:-40px;bottom:-90px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(232,182,87,.18),transparent 70%)}
+.hero>*{position:relative;z-index:1;min-width:0}
+.hl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;display:flex;align-items:center;gap:8px}
+.hero h2{font-size:clamp(22px,5vw,28px);font-weight:800;letter-spacing:-.8px;margin:6px 0 6px}
+.hero p{font-size:13px;opacity:.78;max-width:46ch}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border-radius:12px;font-weight:600;font-size:13px;transition:.2s;line-height:1.25;white-space:nowrap}
+.btn:hover{opacity:.9}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.btn-p{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
+.btn-o{background:var(--card2);border:1px solid var(--line);color:var(--text)}
+.btn-d{background:var(--red);color:#fff}
+.btn-w{background:#fff;color:#12264f}
+.btn-sm{padding:8px 14px;font-size:12px}
 
-        /* ── Nav links ── */
-        .sidebar-nav a {
-            display: flex; align-items: center; gap: 11px;
-            padding: .62rem 1.25rem; color: rgba(255,255,255,.72);
-            text-decoration: none; font-weight: 500; font-size: .84rem;
-            border-left: 3px solid transparent; transition: all .18s;
-        }
-        .sidebar-nav a:hover  { background: rgba(255,255,255,.09); color: white; border-left-color: rgba(255,255,255,.4); }
-        .sidebar-nav a.active { background: rgba(255,255,255,.15); color: white; border-left-color: white; }
-        .sidebar-nav a i { width: 18px; font-size: .9rem; flex-shrink: 0; opacity: .8; text-align: center; }
-        .sidebar-nav a.active i { opacity: 1; }
-        .nav-badge {
-            margin-left: auto; font-size: .63rem; font-weight: 800;
-            padding: 2px 7px; border-radius: 10px;
-            background: rgba(239,68,68,.9); color: white; flex-shrink: 0; line-height: 1.4;
-        }
-        .nav-back {
-            display: flex; align-items: center; gap: 10px;
-            padding: .7rem 1.25rem .9rem; font-size: .8rem; font-weight: 600;
-            color: rgba(255,255,255,.42); text-decoration: none;
-            transition: color .18s; border-top: 1px solid rgba(255,255,255,.07); margin-top: .25rem;
-        }
-        .nav-back:hover { color: rgba(255,255,255,.7); }
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:4px;min-width:0}
+.kpi .ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:16px;margin-bottom:10px}
+.kpi small{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--mut)}
+.kpi b{font-size:clamp(19px,2.2vw,22px);font-weight:800;letter-spacing:-.6px;overflow-wrap:anywhere;line-height:1.2}
+.c-amber{background:rgba(217,138,11,.14);color:var(--amber)}.c-red{background:rgba(224,69,69,.13);color:var(--red)}
+.c-blue{background:rgba(47,107,255,.14);color:var(--brand)}.c-purple{background:rgba(109,74,255,.14);color:var(--brand2)}
+.c-green{background:rgba(14,159,110,.14);color:var(--green)}
 
-        .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 1035; }
-        .sidebar-overlay.active { display: block; }
+/* membership cards */
+.sec-h{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);font-weight:700;display:flex;align-items:center;gap:7px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px}
+.mt{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:16px;min-width:0;transition:.2s}
+.mt:hover{border-color:var(--brand);transform:translateY(-2px)}
+.mt-top{display:flex;align-items:flex-start;gap:12px;justify-content:space-between}
+.mt-id{display:flex;gap:12px;align-items:center;min-width:0}
+.mt-ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:17px;flex:none;background:rgba(47,107,255,.14);color:var(--brand)}
+.mt-id>div{min-width:0}
+.mt-name{font-weight:700;font-size:15px;overflow-wrap:anywhere;line-height:1.25}
+.mt-code{font-size:11.5px;color:var(--mut);font-family:'JetBrains Mono',ui-monospace,monospace;margin-top:2px}
+.rate{flex:none;text-align:right;background:rgba(14,159,110,.13);color:var(--green);padding:6px 11px;border-radius:12px;font-weight:800;font-size:15px;line-height:1.1}
+.rate small{display:block;font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.8;margin-top:2px}
+.mt-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;background:var(--card2);color:var(--mut);white-space:nowrap}
+.tag.gold{background:rgba(200,144,42,.16);color:var(--gold)}
+.tag.grn{background:rgba(14,159,110,.13);color:var(--green)}
+.mt-act{display:flex;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.mt-act .btn{flex:1}
+.mt-act .btn-d-o{flex:none;width:40px;padding:0;background:rgba(224,69,69,.1);color:var(--red)}
 
-        /* ══════════ NAVBAR ══════════ */
-        .top-navbar {
-            position: fixed; top: 0;
-            left: var(--sidebar-width); right: 0;
-            height: var(--navbar-h);
-            background: rgba(255,255,255,.97);
-            backdrop-filter: blur(10px);
-            box-shadow: 0 4px 15px rgba(30,58,138,.08);
-            z-index: 1030;
-            display: flex; align-items: center;
-            padding: 0 1.5rem;
-            border-bottom: 1px solid rgba(30,58,138,.1);
-        }
+/* modals */
+.ov{position:fixed;inset:0;background:rgba(5,10,25,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:500;display:none;align-items:center;justify-content:center;padding:16px}
+.ov.show{display:flex}
+.ov.top-z{z-index:600}
+.md{background:var(--card);border:1px solid var(--line);border-radius:22px;width:100%;max-width:480px;max-height:calc(100dvh - 32px);overflow-y:auto;box-shadow:0 30px 80px rgba(0,0,0,.4);animation:mdIn .22s ease}
+@keyframes mdIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.md-h{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:2}
+.md-h h3{font-size:16px;font-weight:700;flex:1;min-width:0;display:flex;align-items:center;gap:9px}
+.md-x{width:34px;height:34px;border-radius:10px;background:var(--card2);color:var(--mut);display:grid;place-items:center;flex:none}
+.md-b{padding:22px}
+.md-f{display:flex;gap:10px;justify-content:flex-end;padding:16px 22px;border-top:1px solid var(--line);background:var(--card);position:sticky;bottom:0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.md.msg{text-align:center;max-width:380px}
+.md.msg .md-b{padding:30px 24px 10px}
+.md.msg .md-f{justify-content:center;border:0;position:static;padding-top:14px}
+.mi{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-size:26px;margin:0 auto 16px}
+.mi.success{background:rgba(14,159,110,.14);color:var(--green)}
+.mi.danger{background:rgba(224,69,69,.13);color:var(--red)}
+.mi.warning{background:rgba(217,138,11,.14);color:var(--amber)}
+.mi.info{background:rgba(47,107,255,.14);color:var(--brand)}
+.md.msg h4{font-size:17px;font-weight:700;margin-bottom:6px}
+.md.msg p{color:var(--mut);font-size:13.5px;overflow-wrap:anywhere}
 
-        /* ══════════ MAIN ══════════ */
-        .main-content {
-            margin-left: var(--sidebar-width);
-            margin-top: var(--navbar-h);
-            padding: 1.5rem;
-            min-height: calc(100vh - var(--navbar-h));
-        }
+/* form */
+.fld{margin-bottom:18px}
+.fld label.l{display:block;font-size:12px;font-weight:700;color:var(--text2);margin-bottom:7px}
+.fld input[type=text],.fld input[type=number]{width:100%;padding:12px 14px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:14px;min-width:0}
+.fld input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(47,107,255,.15)}
+.fld input.bad{border-color:var(--red)}
+.fld .hint{font-size:11.5px;color:var(--mut);margin-top:6px}
+.fld .err{font-size:11.5px;color:var(--red);margin-top:6px;display:none}
+.fld .err.show{display:block}
+.pct{position:relative}
+.pct input{padding-right:40px!important}
+.pct span{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--mut);font-weight:700;pointer-events:none}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sw{display:flex;align-items:center;gap:14px;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;margin-bottom:0}
+.sw>div{flex:1;min-width:0}
+.sw b{display:block;font-size:13px}
+.sw small{color:var(--mut);font-size:11.5px}
+.sw input{position:absolute;opacity:0;pointer-events:none}
+.sw .tg{width:42px;height:24px;border-radius:20px;background:var(--line);position:relative;flex:none;transition:.2s;border:1px solid var(--line)}
+.sw .tg:after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}
+.sw input:checked+.tg{background:linear-gradient(135deg,var(--brand),var(--brand2));border-color:transparent}
+.sw input:checked+.tg:after{transform:translateX(18px)}
+.sw input:focus-visible+.tg{outline:2px solid var(--brand);outline-offset:2px}
 
-        /* ══════════ WELCOME / HERO ══════════ */
-        .welcome-card {
-            background: linear-gradient(130deg, #1e3a8a 0%, #1e40af 45%, #3b82f6 100%);
-            color: white; border-radius: 20px; padding: 2rem; margin-bottom: 1.5rem;
-            box-shadow: 0 10px 36px rgba(30,58,138,.28);
-            position: relative; overflow: hidden;
-        }
-        .welcome-card::before {
-            content: ''; position: absolute; top: -50%; right: -20%;
-            width: 400px; height: 400px;
-            background: rgba(255,255,255,.05); border-radius: 50%; pointer-events: none;
-        }
+.powered-by{text-align:center;font-size:11.5px;color:var(--mut);padding:28px 0 4px}
+.powered-by strong{color:var(--brand);letter-spacing:.04em}
+.tabs{display:none}
 
-        /* ══════════ STAT CARDS ══════════ */
-        .stat-card {
-            background: white; border-radius: 16px; padding: 1.5rem;
-            box-shadow: 0 8px 20px rgba(30,58,138,.08);
-            transition: transform .3s, box-shadow .3s;
-            height: 100%; border: 1px solid rgba(30,58,138,.05);
-        }
-        .stat-card:hover { transform: translateY(-5px); box-shadow: 0 15px 35px rgba(30,58,138,.15); }
-        .stat-icon { width: 60px; height: 60px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; margin-bottom: 1rem; }
-
-        /* ══════════ GENERAL CARDS ══════════ */
-        .card { border: none; border-radius: 16px; box-shadow: 0 8px 20px rgba(30,58,138,.08); background: white; border: 1px solid rgba(30,58,138,.05); }
-        .card-header { background: linear-gradient(135deg, rgba(30,58,138,.03) 0%, rgba(59,130,246,.03) 100%); border-bottom: 2px solid rgba(30,58,138,.1); padding: 1.25rem; border-radius: 16px 16px 0 0 !important; }
-
-        /* ══════════ BUTTONS ══════════ */
-        .btn-primary { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); border: none; padding: .6rem 1.5rem; border-radius: 10px; font-weight: 600; transition: all .3s; }
-        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(30,58,138,.3); }
-        .btn-sm { padding: .4rem 1rem; font-size: .85rem; border-radius: 8px; }
-        .btn-outline-primary { border: 2px solid var(--primary); color: var(--primary); background: transparent; font-weight: 600; transition: all .3s; border-radius: 10px; }
-        .btn-outline-primary:hover { background: var(--primary); color: white; transform: translateY(-2px); }
-        .btn-outline-danger { border: 2px solid var(--danger); color: var(--danger); background: transparent; font-weight: 600; transition: all .3s; border-radius: 10px; }
-        .btn-outline-danger:hover { background: var(--danger); color: white; transform: translateY(-2px); }
-
-        /* ══════════ TABLE ══════════ */
-        .table { font-size: .9rem; }
-        .table th { font-weight: 600; color: var(--primary); border-bottom: 2px solid rgba(30,58,138,.1); white-space: nowrap; }
-        .badge { padding: .4rem .8rem; border-radius: 8px; font-weight: 600; font-size: .75rem; }
-
-        /* ══════════ MEMBERSHIP CARDS ══════════ */
-        .membership-card {
-            background: white; border-radius: 16px; padding: 1.5rem;
-            box-shadow: 0 8px 20px rgba(30,58,138,.08);
-            transition: transform .3s, box-shadow .3s;
-            height: 100%; border: 2px solid rgba(30,58,138,.05);
-            position: relative; overflow: hidden;
-        }
-        .membership-card:hover { transform: translateY(-5px); box-shadow: 0 15px 35px rgba(30,58,138,.15); }
-        .membership-card::before {
-            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
-            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
-        }
-        .membership-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem; }
-        .membership-title { font-size: 1.25rem; font-weight: 700; color: var(--primary); margin-bottom: .25rem; }
-        .membership-features { list-style: none; padding: 0; margin: 1rem 0; }
-        .membership-features li { padding: .5rem 0; color: #64748b; display: flex; align-items: center; gap: .5rem; }
-        .membership-features li i { color: var(--success); font-size: .85rem; }
-        .membership-actions { display: flex; gap: .5rem; margin-top: 1rem; }
-
-        /* ══════════ FORM CONTROLS ══════════ */
-        .form-label { font-weight: 600; color: var(--primary); margin-bottom: .5rem; }
-        .form-control:focus, .form-select:focus { border-color: var(--primary); box-shadow: 0 0 0 .2rem rgba(30,58,138,.15); }
-        .settings-section {
-            background: #f8f9fa; padding: 1.25rem; border-radius: 12px;
-            margin-bottom: 1.5rem; border-left: 4px solid var(--primary);
-        }
-        .settings-section h6 { color: var(--primary); font-weight: 700; margin-bottom: 1rem; font-size: 1rem; display: flex; align-items: center; gap: .5rem; }
-        .input-group-text { background: var(--primary); color: white; border: none; font-weight: 600; }
-        .form-text { font-size: .8rem; color: #6c757d; }
-
-        /* ══════════ MODALS ══════════ */
-        .modal-content { border-radius: 16px; border: none; }
-        .modal-header { border-radius: 16px 16px 0 0; background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); color: white; border: none; }
-        .modal-header .btn-close { filter: invert(1); }
-        #notifModal .modal-header.success-header { background: linear-gradient(135deg, #065f46 0%, #10b981 100%); }
-        #notifModal .modal-header.danger-header  { background: linear-gradient(135deg, #7f1d1d 0%, #ef4444 100%); }
-        #notifModal .modal-header.warning-header { background: linear-gradient(135deg, #78350f 0%, #f59e0b 100%); }
-        #confirmDeleteModal .modal-header { background: linear-gradient(135deg, #7f1d1d 0%, #ef4444 100%); }
-
-        .notif-icon-wrap { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; margin: 0 auto 1rem; }
-        .notif-icon-wrap.success { background: rgba(16,185,129,.12); color: #10b981; }
-        .notif-icon-wrap.danger  { background: rgba(239,68,68,.12);  color: #ef4444; }
-        .notif-icon-wrap.warning { background: rgba(245,158,11,.12); color: #f59e0b; }
-        .notif-icon-wrap.info    { background: rgba(6,182,212,.12);  color: #06b6d4; }
-
-        /* ══════════ LOADING ══════════ */
-        .loading-spinner { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,.5); z-index: 9999; justify-content: center; align-items: center; }
-        .loading-spinner.active { display: flex; }
-
-        /* ══════════ ANIMATIONS ══════════ */
-        .content-section { animation: fadeIn .5s ease; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-
-        /* ══════════ POWERED BY ══════════ */
-        .powered-by { position: fixed; bottom: 15px; right: 15px; background: white; padding: 10px 16px; border-radius: 25px; box-shadow: 0 4px 15px rgba(30,58,138,.15); font-size: .8rem; font-weight: 600; color: var(--primary); z-index: 1000; }
-
-        /* ══════════ RESPONSIVE ══════════ */
-        @media (max-width: 992px) {
-            .sidebar { transform: translateX(-100%); }
-            .sidebar.active { transform: translateX(0); }
-            .top-navbar { left: 0 !important; }
-            .main-content { margin-left: 0 !important; padding: 1rem; }
-        }
-        @media (max-width: 576px) {
-            :root { --navbar-h: 60px; }
-            .main-content { padding: .75rem; }
-            .welcome-card { padding: 1.25rem; border-radius: 16px; }
-            .stat-card { padding: 1rem; }
-            .stat-icon { width: 50px; height: 50px; font-size: 1.4rem; }
-            .membership-card { padding: 1.25rem; }
-            .membership-actions { flex-direction: column; }
-            .membership-actions button { width: 100%; }
-        }
-    </style>
+@media(max-width:900px){
+  .sb{transform:translateX(-105%);visibility:hidden;transition:transform .3s,visibility 0s .3s;box-shadow:none;z-index:200;width:min(var(--sb),82vw)}
+  .sb.open{transform:none;visibility:visible;transition:transform .3s,visibility 0s;box-shadow:8px 0 40px rgba(0,0,0,.4)}
+  .top,main{margin-left:0}
+  .top{padding:12px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));padding-top:calc(12px + env(safe-area-inset-top,0px))}
+  main{padding:16px max(16px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left))}
+  .menu-btn{display:grid}.chip span{display:none}.chip{padding:9px}
+  .stack{gap:16px}
+  .tabs{display:flex;position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:8px;z-index:150;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;border-radius:15px;color:var(--mut);font-size:10.5px;font-weight:600;position:relative}
+  .tabs a.on{background:rgba(47,107,255,.14);color:var(--brand)}.tabs a i{font-size:16px}
+  .tabs .tab-badge{position:absolute;top:3px;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:9px;font-weight:700;border-radius:20px;padding:0 5px;line-height:15px}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:190}.scrim.show{display:block}
+}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.chip{display:none}.card{padding:18px}}
+@media(max-width:600px){
+  .top{gap:10px}.top h1{font-size:16px}.top p{display:none}
+  .hero{padding:22px 20px;border-radius:22px}
+  .hero .btn{width:100%}
+  .kpis{gap:10px}
+  .kpi{padding:14px}
+  .kpi .ic{width:36px;height:36px;font-size:14px;margin-bottom:6px}
+  .kpi b{font-size:20px}
+  .grid{gap:12px}
+  /* modal becomes a bottom sheet */
+  .ov{align-items:flex-end;padding:0}
+  .md{max-width:none;border-radius:24px 24px 0 0;max-height:92dvh;animation:sheetIn .26s ease}
+  .md.msg{border-radius:24px 24px 0 0;max-width:none}
+  .md.msg .md-f{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+  .md-f .btn{flex:1}
+  .md-b{padding:18px}
+  .md-h{padding:16px 18px}
+  .md-f{padding:14px 18px calc(14px + env(safe-area-inset-bottom,0px))}
+}
+@keyframes sheetIn{from{transform:translateY(100%)}to{transform:none}}
+@media(max-width:380px){.row2{grid-template-columns:1fr}.kpi small{font-size:9.5px}}
+@media(max-width:340px){.tabs{left:8px;right:8px}.tabs a{font-size:9.5px}.tabs a i{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.md{animation:none}*{transition:none!important}}
+@media print{.sb,.top,.tabs{display:none!important}main{margin:0;padding:0}}
+</style>
 </head>
 <body>
+<!-- ═══ LOADER ═══ -->
+<div id="loader">
+  <div class="ld-particles" id="ldParticles"></div>
+  <div class="ld-glow"></div>
+  <div class="ld-center">
+    <div class="ld-ring-wrap">
+      <svg class="ld-ring-svg" viewBox="0 0 58 58" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle class="ld-ring-orbit" cx="29" cy="29" r="26"/>
+        <circle class="ld-ring-bg"    cx="29" cy="29" r="20"/>
+        <circle class="ld-ring-arc"   cx="29" cy="29" r="20" transform="rotate(-90 29 29)"/>
+        <circle class="ld-ring-dot"   cx="29" cy="9"/>
+      </svg>
+      <div class="ld-ring-letter">C</div>
+    </div>
+    <div class="ld-brand">
+      <div class="ld-word">
+        <span class="ldl w" style="--ld:1.05s">C</span><span class="ldl w" style="--ld:1.13s">l</span><span class="ldl w" style="--ld:1.21s">o</span><span class="ldl w" style="--ld:1.29s">u</span><span class="ldl w" style="--ld:1.37s">d</span>
+      </div>
+      <div class="ld-word-gap"></div>
+      <div class="ld-word">
+        <span class="ldl a" style="--ld:1.48s">B</span><span class="ldl a" style="--ld:1.56s">A</span><span class="ldl a" style="--ld:1.64s">A</span><span class="ldl a" style="--ld:1.72s">M</span>
+      </div>
+    </div>
+  </div>
+</div>
 
-    <!-- Loading Spinner -->
-    <div class="loading-spinner" id="loadingSpinner">
-        <div class="spinner-border text-light" style="width:3rem;height:3rem;" role="status">
-            <span class="visually-hidden">Loading...</span>
-        </div>
+<%
+  /* Safe fallbacks: this page may not receive admin / stats from the controller */
+  const adm  = (typeof admin !== 'undefined' && admin) ? admin : {};
+  const P    = (typeof stats !== 'undefined' && stats && stats.pending) ? stats.pending : {};
+  const initials = ((adm.firstName || 'A').charAt(0) + (adm.lastName || '').charAt(0)).toUpperCase();
+  const roleName = (adm.role && adm.role.name) ? adm.role.name : 'Super Admin';
+  const fullName = ((adm.firstName || 'Admin') + ' ' + (adm.lastName || '')).trim();
+%>
+
+<div class="scrim" id="sbOverlay" onclick="closeSidebar()"></div>
+
+<!-- ════ SIDEBAR ════ -->
+<aside class="sb" id="sidebar">
+  <div class="brand">
+    <div class="logo">
+      <img src="/media/assets/logo/log.png" alt="Logo"
+           onerror="this.style.display='none';this.parentNode.innerHTML='<i class=&quot;fa-solid fa-star&quot;></i>'">
+    </div>
+    <div><b>Club De Stars</b><small>Admin Panel</small></div>
+  </div>
+  <div class="who">
+    <div class="av"><%= initials %></div>
+    <div><b><%= fullName %></b><small><i class="fa-solid fa-shield-halved"></i> <%= roleName %></small></div>
+  </div>
+  <nav class="nav">
+    <h6>Main</h6>
+    <a href="/admin/dashboard"><i class="fa-solid fa-chart-pie"></i>Overview</a>
+    <a href="/admin/transaction-approvals"><i class="fa-solid fa-list-check"></i>Approvals<% if (P.approvals > 0) { %><span class="pill"><%= P.approvals %></span><% } %></a>
+
+    <h6>Members</h6>
+    <a href="/admin/manage-members"><i class="fa-solid fa-users"></i>Manage Members</a>
+    <a href="/admin/kiddies-accounts"><i class="fa-solid fa-baby"></i>Kiddies Accounts</a>
+    <a class="on" href="/admin/manage/memberType"><i class="fa-solid fa-id-card"></i>Membership Types</a>
+    <a href="/admin/approvals"><i class="fa-solid fa-user-check"></i>Approval Requests<span class="pill" id="sbApprovalBadge" hidden>0</span></a>
+
+    <h6>Money In &amp; Out</h6>
+    <a href="/admin/manage-payment"><i class="fa-solid fa-credit-card"></i>Payments</a>
+    <a href="/admin/manage-deposit"><i class="fa-solid fa-coins"></i>Deposits<% if (P.deposits > 0) { %><span class="pill"><%= P.deposits %></span><% } %></a>
+    <a href="/admin/kiddies-deposits"><i class="fa-solid fa-piggy-bank"></i>Kiddies Deposits</a>
+    <a href="/admin/manage-withdrawals"><i class="fa-solid fa-money-check-dollar"></i>Withdrawals<% if (P.withdrawals > 0) { %><span class="pill"><%= P.withdrawals %></span><% } %></a>
+
+    <h6>Loans</h6>
+    <a href="/admin/manage-loan"><i class="fa-solid fa-hand-holding-dollar"></i>Loan Management</a>
+    <a href="/admin/loan-payments"><i class="fa-solid fa-file-invoice-dollar"></i>Loan Payments<% if (P.loanPayments > 0) { %><span class="pill"><%= P.loanPayments %></span><% } %></a>
+    <a href="/admin/external-loans"><i class="fa-solid fa-building"></i>External Loans</a>
+    <a href="/admin/loan/settings"><i class="fa-solid fa-sliders"></i>Loan Settings</a>
+
+    <h6>Finance</h6>
+    <a href="/admin/finance"><i class="fa-solid fa-landmark"></i>Company Finance</a>
+    <a href="/admin/operating-earnings"><i class="fa-solid fa-chart-line"></i>Operating Earnings</a>
+    <a href="/admin/manage-extra-charges"><i class="fa-solid fa-chart-column"></i>Company Revenue</a>
+
+    <h6>Engagement</h6>
+    <a href="/admin/manage-polls"><i class="fa-solid fa-square-poll-vertical"></i>Manage Polls</a>
+
+    <h6>System</h6>
+    <a href="/manage-subscriptions"><i class="fa-solid fa-cube"></i>Subscriptions</a>
+    <a href="/manage-roles"><i class="fa-solid fa-user-shield"></i>Roles &amp; Permissions</a>
+    <a href="/admin/settings"><i class="fa-solid fa-gear"></i>Settings</a>
+
+    <h6>Reporting</h6>
+    <a href="/admin/reports"><i class="fa-solid fa-file-lines"></i>Reports</a>
+    <a href="/admin/logs"><i class="fa-solid fa-clock-rotate-left"></i>Admin Logs</a>
+  </nav>
+  <div class="sb-foot nav" style="flex:none">
+    <a href="/cds-cooperative/dashboard"><i class="fa-solid fa-arrow-left"></i>Member Dashboard</a>
+    <a href="/logout" style="color:var(--red)"><i class="fa-solid fa-arrow-right-from-bracket"></i>Sign Out</a>
+  </div>
+  <div class="sb-powered">Powered by <strong>JESZ LIMITED</strong></div>
+</aside>
+
+<!-- ════ TOP BAR ════ -->
+<header class="top">
+  <button class="ib menu-btn hamburger" onclick="toggleSidebar()" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+  <div class="grow">
+    <h1>Membership Types</h1>
+    <p>Create and manage membership tiers</p>
+  </div>
+  <span class="chip"><i class="fa-solid fa-shield-halved"></i><span><%= roleName %></span></span>
+  <button class="ib" onclick="location.reload()" aria-label="Refresh"><i class="fa-solid fa-rotate"></i></button>
+  <button class="ib" onclick="toggleTheme()" aria-label="Theme"><i class="fa-solid fa-circle-half-stroke"></i></button>
+</header>
+
+<!-- ════ MAIN ════ -->
+<main>
+  <div class="stack">
+
+    <!-- Hero -->
+    <section class="hero">
+      <div>
+        <div class="hl"><i class="fa-solid fa-id-card"></i>Membership Tiers</div>
+        <h2>Membership Types</h2>
+        <p>Set up the tiers members can join and the interest rate each one earns.</p>
+      </div>
+      <button class="btn btn-w" onclick="openAddModal()"><i class="fa-solid fa-plus"></i>Add type</button>
+    </section>
+
+    <!-- Stats -->
+    <div class="kpis">
+      <div class="kpi"><div class="ic c-blue"><i class="fa-solid fa-layer-group"></i></div><small>Total Types</small><b id="totalTypes">0</b></div>
+      <div class="kpi"><div class="ic c-green"><i class="fa-solid fa-circle-check"></i></div><small>Active</small><b id="activeTypes">0</b></div>
+      <div class="kpi"><div class="ic c-amber"><i class="fa-solid fa-users"></i></div><small>Members</small><b id="totalMembers">0</b></div>
+      <div class="kpi"><div class="ic c-purple"><i class="fa-solid fa-percent"></i></div><small>Avg. Interest</small><b id="avgInterest">0%</b></div>
     </div>
 
-    <!-- ════════════════════════ SIDEBAR ════════════════════════ -->
-    <div class="sidebar" id="sidebar">
-        <div class="sidebar-header">
-            <div class="logo-row">
-                <div class="logo-box">C</div>
-                <div>
-                    <div class="sidebar-brand">Club De Stars<small>Admin Panel</small></div>
-                </div>
-            </div>
-            <div class="role-pill"><i class="fas fa-shield-alt" style="font-size:.65rem;"></i>&nbsp;Super Admin</div>
-        </div>
+    <!-- Types -->
+    <section>
+      <div class="sec-h"><i class="fa-solid fa-id-card"></i>All types</div>
+      <div class="grid" id="membershipGrid"></div>
+    </section>
 
-        <div class="sidebar-nav">
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-home" style="font-size:.6rem;"></i>Main</div>
-            <a href="/admin/dashboard"><i class="fas fa-chart-pie"></i>Overview</a>
-        </div>
+  </div>
 
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-users" style="font-size:.6rem;"></i>Members</div>
-            <a href="/admin/manage-members"><i class="fas fa-users"></i>Manage Members</a>
-            <a href="/admin/kiddies-accounts"><i class="fas fa-baby"></i>Kiddies Accounts</a>
-            <a href="/admin/manage/memberType" class='active'><i class="fas fa-id-card"></i>Membership Types</a>
-        </div>
+  <div class="powered-by" style="max-width:1100px"><i class="fa-solid fa-bolt" style="color:var(--gold);margin-right:5px"></i>Powered by <strong>JESZ LIMITED</strong></div>
+</main>
 
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-exchange-alt" style="font-size:.6rem;"></i>Transactions</div>
-            <a href="/admin/manage-payment"><i class="fas fa-credit-card"></i>Payments</a>
-            <a href="/admin/transaction-approvals"><i class="fas fa-tasks"></i>Approvals<span id="sidebarPendingBadge" class="nav-badge" style="display:none;">0</span></a>
-            <a href="/admin/manage-deposit"><i class="fas fa-coins"></i>Deposits</a>
-            <a href="/admin/kiddies-deposits"><i class="fas fa-piggy-bank"></i>Kiddies Deposits</a>
-            <a href="/admin/manage-withdrawals"><i class="fas fa-money-check-alt"></i>Withdrawals</a>
-        </div>
+<!-- ════ MOBILE TAB BAR ════ -->
+<nav class="tabs" aria-label="Quick navigation">
+  <a href="/admin/dashboard"><i class="fa-solid fa-chart-pie"></i>Overview</a>
+  <a href="/admin/transaction-approvals"><i class="fa-solid fa-list-check"></i>Approvals<% if (P.approvals > 0) { %><span class="tab-badge"><%= P.approvals %></span><% } %></a>
+  <a class="on" href="/admin/manage-members"><i class="fa-solid fa-users"></i>Members</a>
+  <a href="/admin/manage-loan"><i class="fa-solid fa-hand-holding-dollar"></i>Loans</a>
+  <a href="#" data-sb-toggle onclick="toggleSidebar();return false"><i class="fa-solid fa-ellipsis"></i>More</a>
+</nav>
 
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-hand-holding-usd" style="font-size:.6rem;"></i>Loans</div>
-            <a href="/admin/manage-loan"><i class="fas fa-hand-holding-usd"></i>Loan Management</a>
-            <a href="/admin/loan-payments"><i class="fas fa-file-invoice-dollar"></i>Loan Payments</a>
-            <a href="/admin/loan/settings"><i class="fas fa-cogs"></i>Loan Settings</a>
-            <a href="/admin/external-loans"><i class="fas fa-building"></i>External Loans</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-landmark" style="font-size:.6rem;"></i>Finance</div>
-            <a href="/admin/finance"><i class="fas fa-landmark"></i>Company Finance</a>
-            <a href="/admin/operating-earnings"><i class="fas fa-chart-line"></i>Operating Earnings</a>
-            <a href="/admin/manage-extra-charges"><i class="fas fa-chart-bar"></i>Company Revenue</a>
-        </div>
-
-                <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-bullhorn" style="font-size:.6rem;"></i>Engagement</div>
-            <a href="/admin/manage-polls"><i class="fas fa-poll"></i>Manage Polls</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-cog" style="font-size:.6rem;"></i>System</div>
-                            <a href="/admin/approvals"><i class="fas fa-user-check"></i>Approval Requests<span id="sidebarPendingBadge" class="nav-badge" style="display:none;">0</span></a>
-
-            <a href="/manage-subscriptions"><i class="fas fa-cube"></i>Manage Subscriptions</a>
-            <a href="/manage-roles"><i class="fas fa-user-shield"></i>Roles &amp; Permissions</a>
-            <a href="/admin/settings"><i class="fas fa-cog"></i>Settings</a>
-        </div>
-
-        <div class="nav-group">
-            <div class="nav-category"><i class="fas fa-file-alt" style="font-size:.6rem;"></i>Reporting</div>
-            <a href="/admin/reports"><i class="fas fa-file-alt"></i>Reports</a>
-            <a href="/admin/logs"><i class="fas fa-history"></i>Admin Logs</a>
-        </div>
+<!-- ════ ADD / EDIT MODAL ════ -->
+<div class="ov" id="formOv" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+  <div class="md">
+    <div class="md-h">
+      <h3 id="formTitle"><i class="fa-solid fa-plus-circle" style="color:var(--brand)"></i><span>Add membership type</span></h3>
+      <button class="md-x" type="button" onclick="closeForm()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
     </div>
+    <div class="md-b">
+      <form id="membershipForm" onsubmit="saveMembershipType();return false" novalidate>
+        <input type="hidden" id="membershipId">
 
-        <a href="/cds-cooperative/dashboard" class="nav-back"><i class="fas fa-arrow-left"></i>Back to Dashboard</a>
-    </div>
-
-    <!-- Top Navbar -->
-    <div class="top-navbar">
-        <i class="fas fa-bars d-lg-none me-3" style="cursor:pointer;color:var(--primary);font-size:1.5rem;" onclick="toggleSidebar()"></i>
-        <div class="flex-grow-1 d-none d-lg-block">
-            <h5 class="mb-0 fw-bold" style="color:var(--primary)">Membership Type Management</h5>
-            <small class="text-muted">Create and manage membership tiers and benefits</small>
-        </div>
-        <div class="d-lg-none"><span class="fw-bold" style="color:var(--primary);font-size:.95rem;">Membership Types</span></div>
-    </div>
-
-    <div id="sidebarOverlay" class="sidebar-overlay" onclick="closeSidebar()"></div>
-
-    <!-- Main Content -->
-    <div class="main-content">
-        <div class="welcome-card position-relative">
-            <div class="row align-items-center position-relative" style="z-index:1;">
-                <div class="col-md-8">
-                    <h2 class="mb-2 fw-bold">Membership Type Management</h2>
-                    <p class="mb-0 opacity-90">Define membership tiers, pricing, and financial rules for your cooperative</p>
-                </div>
-                <div class="col-md-4 text-md-end mt-3 mt-md-0">
-                    <button class="btn btn-light fw-semibold" onclick="openAddModal()">
-                        <i class="fas fa-plus me-2"></i>Add New Type
-                    </button>
-                </div>
-            </div>
+        <div class="fld">
+          <label class="l" for="typeName">Membership type name</label>
+          <input type="text" id="typeName" placeholder="e.g. Club Member" autocomplete="off" maxlength="80">
+          <div class="err" id="errName">Enter a name for this type.</div>
         </div>
 
-        <!-- Stats Cards -->
-        <div class="row g-3 mb-4">
-            <div class="col-lg-3 col-md-6 col-6">
-                <div class="stat-card">
-                    <div class="stat-icon" style="background:linear-gradient(135deg,#3b82f6,#2563eb);color:white;"><i class="fas fa-layer-group"></i></div>
-                    <p class="text-muted mb-1 fw-semibold small">Total Types</p>
-                    <h3 class="mb-0 fw-bold" id="totalTypes">0</h3>
-                </div>
+        <div class="row2">
+          <div class="fld">
+            <label class="l" for="shortName">Short code</label>
+            <input type="text" id="shortName" placeholder="e.g. CDS" autocomplete="off" autocapitalize="characters" maxlength="12">
+            <div class="err" id="errCode">Enter a short code.</div>
+          </div>
+          <div class="fld">
+            <label class="l" for="interestRate">Interest rate</label>
+            <div class="pct">
+              <input type="number" id="interestRate" placeholder="5.5" min="0" max="100" step="0.1" inputmode="decimal">
+              <span>%</span>
             </div>
-            <div class="col-lg-3 col-md-6 col-6">
-                <div class="stat-card">
-                    <div class="stat-icon" style="background:linear-gradient(135deg,#10b981,#059669);color:white;"><i class="fas fa-check-circle"></i></div>
-                    <p class="text-muted mb-1 fw-semibold small">Active</p>
-                    <h3 class="mb-0 fw-bold" id="activeTypes">0</h3>
-                </div>
-            </div>
-            <div class="col-lg-3 col-md-6 col-6">
-                <div class="stat-card">
-                    <div class="stat-icon" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:white;"><i class="fas fa-users"></i></div>
-                    <p class="text-muted mb-1 fw-semibold small">Members</p>
-                    <h3 class="mb-0 fw-bold" id="totalMembers">0</h3>
-                </div>
-            </div>
-            <div class="col-lg-3 col-md-6 col-6">
-                <div class="stat-card">
-                    <div class="stat-icon" style="background:linear-gradient(135deg,#8b5cf6,#7c3aed);color:white;"><i class="fas fa-percent"></i></div>
-                    <p class="text-muted mb-1 fw-semibold small">Avg. Interest</p>
-                    <h3 class="mb-0 fw-bold" id="avgInterest">0%</h3>
-                </div>
-            </div>
+            <div class="err" id="errRate">Enter a rate from 0 to 100.</div>
+          </div>
         </div>
 
-        <!-- Membership Types Grid -->
-        <div class="row g-4" id="membershipGrid"></div>
+        <label class="sw" for="isDefault">
+          <div><b>Default membership type</b><small>New members are placed here unless chosen otherwise.</small></div>
+          <input type="checkbox" id="isDefault"><span class="tg"></span>
+        </label>
+      </form>
     </div>
-
-    <div class="powered-by">Powered by <strong style="color:var(--primary);">JESZ LIMITED</strong></div>
-
-
-    <!-- NOTIFICATION MODAL -->
-    <div class="modal fade" id="notifModal" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow">
-                <div class="modal-header" id="notifModalHeader">
-                    <h5 class="modal-title text-white" id="notifModalTitle">
-                        <i id="notifModalTitleIcon" class="fas fa-info-circle me-2"></i>
-                        <span id="notifModalTitleText">Notification</span>
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body text-center py-4">
-                    <div class="notif-icon-wrap" id="notifIconWrap"><i id="notifBodyIcon" class="fas fa-info-circle"></i></div>
-                    <p id="notifMessage" class="mb-0 fs-6"></p>
-                </div>
-                <div class="modal-footer justify-content-center">
-                    <button class="btn btn-primary px-4" id="notifOkBtn" data-bs-dismiss="modal">OK</button>
-                </div>
-            </div>
-        </div>
+    <div class="md-f">
+      <button type="button" class="btn btn-o" onclick="closeForm()">Cancel</button>
+      <button type="button" class="btn btn-p" id="saveBtn" onclick="saveMembershipType()"><i class="fa-solid fa-floppy-disk"></i>Save type</button>
     </div>
+  </div>
+</div>
 
-    <!-- CONFIRM DELETE MODAL -->
-    <div class="modal fade" id="confirmDeleteModal" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow">
-                <div class="modal-header">
-                    <h5 class="modal-title text-white"><i class="fas fa-exclamation-triangle me-2"></i>Confirm Delete</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body text-center py-4">
-                    <div class="notif-icon-wrap danger"><i class="fas fa-trash-alt"></i></div>
-                    <p class="mb-1 fs-6 fw-semibold">Are you sure you want to delete this membership type?</p>
-                    <p class="text-muted small mb-0">This action cannot be undone.</p>
-                </div>
-                <div class="modal-footer justify-content-center gap-2">
-                    <button class="btn btn-secondary px-4" data-bs-dismiss="modal">Cancel</button>
-                    <button class="btn btn-danger px-4" id="confirmDeleteBtn"><i class="fas fa-trash me-1"></i>Delete</button>
-                </div>
-            </div>
-        </div>
+<!-- ════ NOTIFICATION MODAL ════ -->
+<div class="ov top-z" id="notifOv" role="alertdialog" aria-modal="true">
+  <div class="md msg">
+    <div class="md-b">
+      <div class="mi info" id="notifIcon"><i class="fa-solid fa-circle-info"></i></div>
+      <h4 id="notifTitle">Notice</h4>
+      <p id="notifMessage"></p>
     </div>
+    <div class="md-f"><button class="btn btn-p" id="notifOk" type="button">OK</button></div>
+  </div>
+</div>
 
-    <!-- UNAUTHORIZED MODAL -->
-    <div class="modal fade" id="unauthorizedModal" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow">
-                <div class="modal-header bg-danger text-white">
-                    <h5 class="modal-title"><i class="fas fa-shield-alt me-2"></i>Unauthorized Action</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body text-center py-4">
-                    <i class="fas fa-lock fa-3x text-danger mb-3"></i>
-                    <p id="unauthorizedMessage" class="mb-0">You do not have permission to perform this action.</p>
-                </div>
-                <div class="modal-footer justify-content-center">
-                    <button class="btn btn-danger px-4" data-bs-dismiss="modal">OK</button>
-                </div>
-            </div>
-        </div>
+<!-- ════ CONFIRM DELETE MODAL ════ -->
+<div class="ov top-z" id="delOv" role="alertdialog" aria-modal="true">
+  <div class="md msg">
+    <div class="md-b">
+      <div class="mi danger"><i class="fa-solid fa-trash-can"></i></div>
+      <h4>Delete this type?</h4>
+      <p id="delText">This can't be undone.</p>
     </div>
-
-    <!-- ADD/EDIT MEMBERSHIP TYPE MODAL -->
-    <div class="modal fade" id="membershipModal" tabindex="-1">
-        <div class="modal-dialog modal-xl">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="modalTitle"><i class="fas fa-plus-circle me-2"></i>Add Membership Type</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <form id="membershipForm">
-                        <input type="hidden" id="membershipId">
-
-                        <!-- Basic Information -->
-                        <div class="settings-section">
-                            <h6><i class="fas fa-info-circle me-2"></i>Basic Information</h6>
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label for="typeName" class="form-label">Membership Type Name *</label>
-                                    <input type="text" class="form-control" id="typeName" required placeholder="e.g., Club Member">
-                                </div>
-                                <div class="col-md-3">
-                                    <label for="shortName" class="form-label">Short Code *</label>
-                                    <input type="text" class="form-control" id="shortName" required placeholder="e.g., CDS">
-                                </div>
-                                <div class="col-md-3">
-                                    <label for="interestRate" class="form-label">Interest Rate (%) *</label>
-                                    <div class="input-group">
-                                        <input type="number" class="form-control" id="interestRate" placeholder="5.5" min="0" max="100" step="0.1" required>
-                                        <span class="input-group-text">%</span>
-                                    </div>
-                                </div>
-                                <div class="col-md-12">
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="isDefault">
-                                        <label class="form-check-label" for="isDefault">Set as default membership type</label>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Withdrawal Settings -->
-                        <div class="settings-section">
-                            <h6><i class="fas fa-money-bill-wave me-2"></i>Withdrawal Settings</h6>
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label for="forceWithdrawalPenalty" class="form-label">Force Withdrawal Penalty (%)</label>
-                                    <div class="input-group">
-                                        <input type="number" class="form-control" id="forceWithdrawalPenalty" placeholder="2" min="0" max="100" step="0.1" value="2">
-                                        <span class="input-group-text">%</span>
-                                    </div>
-                                    <small class="form-text">Penalty charged when member makes forced withdrawal</small>
-                                </div>
-                                <div class="col-md-6">
-                                    <label for="earlyWithdrawalPeriodMonths" class="form-label">Early Withdrawal Period (Months)</label>
-                                    <div class="input-group">
-                                        <input type="number" class="form-control" id="earlyWithdrawalPeriodMonths" placeholder="6" min="0" step="1" value="6">
-                                        <span class="input-group-text">months</span>
-                                    </div>
-                                    <small class="form-text">Period before withdrawal is considered early</small>
-                                </div>
-                                <div class="col-md-12">
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="allowForcedWithdrawal" checked>
-                                        <label class="form-check-label" for="allowForcedWithdrawal">Allow forced withdrawals for this membership type</label>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Loan Settings -->
-                        <div class="settings-section">
-                            <h6><i class="fas fa-hand-holding-usd me-2"></i>Loan Settings</h6>
-                            <div class="row g-3">
-                                <div class="col-md-4">
-                                    <label for="loanRolloverRate" class="form-label">Loan Rollover Rate (%)</label>
-                                    <div class="input-group">
-                                        <input type="number" class="form-control" id="loanRolloverRate" placeholder="0" min="0" max="100" step="0.1" value="0">
-                                        <span class="input-group-text">%</span>
-                                    </div>
-                                    <small class="form-text">Interest charged when rolling over a loan</small>
-                                </div>
-                                <div class="col-md-4">
-                                    <label for="loanPenaltyRate" class="form-label">Loan Penalty Rate</label>
-                                    <div class="input-group">
-                                        <input type="number" class="form-control" id="loanPenaltyRate" placeholder="0" min="0" max="100" step="0.1" value="0">
-                                        <select class="form-select" id="loanPenaltyType" style="max-width:120px;">
-                                            <option value="percentage">%</option>
-                                            <option value="fixed">₦</option>
-                                        </select>
-                                    </div>
-                                    <small class="form-text">Penalty for late loan payments</small>
-                                </div>
-                                <div class="col-md-4">
-                                    <label for="gracePeriodDays" class="form-label">Grace Period (Days)</label>
-                                    <div class="input-group">
-                                        <input type="number" class="form-control" id="gracePeriodDays" placeholder="0" min="0" step="1" value="0">
-                                        <span class="input-group-text">days</span>
-                                    </div>
-                                    <small class="form-text">Days before penalties apply</small>
-                                </div>
-                                <div class="col-md-4">
-                                    <label for="maxLoanAmount" class="form-label">Max Loan Amount (₦)</label>
-                                    <input type="number" class="form-control" id="maxLoanAmount" placeholder="0" min="0" step="1000" value="0">
-                                    <small class="form-text">0 = unlimited</small>
-                                </div>
-                                <div class="col-md-4">
-                                    <label for="minDepositBeforeLoan" class="form-label">Min Deposit Before Loan (₦)</label>
-                                    <input type="number" class="form-control" id="minDepositBeforeLoan" placeholder="0" min="0" step="1000" value="0">
-                                    <small class="form-text">Minimum deposit required for loan eligibility</small>
-                                </div>
-                                <div class="col-md-4">
-                                    <label for="loanToDepositRatio" class="form-label">Loan to Deposit Ratio (%)</label>
-                                    <div class="input-group">
-                                        <input type="number" class="form-control" id="loanToDepositRatio" placeholder="80" min="0" max="100" step="1" value="80">
-                                        <span class="input-group-text">%</span>
-                                    </div>
-                                    <small class="form-text">Max loan as % of total deposits</small>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- ROI/Dividend Settings -->
-                        <div class="settings-section">
-                            <h6><i class="fas fa-chart-line me-2"></i>ROI &amp; Dividend Settings</h6>
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label for="roiDistributionFrequency" class="form-label">Distribution Frequency</label>
-                                    <select class="form-select" id="roiDistributionFrequency">
-                                        <option value="monthly">Monthly</option>
-                                        <option value="quarterly">Quarterly</option>
-                                        <option value="biannually">Bi-annually</option>
-                                        <option value="annually">Annually</option>
-                                    </select>
-                                    <small class="form-text">How often ROI is distributed</small>
-                                </div>
-                                <div class="col-md-6">
-                                    <label for="minimumBalanceForROI" class="form-label">Min Balance for ROI (₦)</label>
-                                    <input type="number" class="form-control" id="minimumBalanceForROI" placeholder="0" min="0" step="1000" value="0">
-                                    <small class="form-text">Minimum balance required to earn ROI</small>
-                                </div>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-primary" onclick="saveMembershipType()">
-                        <i class="fas fa-save me-2"></i>Save Membership Type
-                    </button>
-                </div>
-            </div>
-        </div>
+    <div class="md-f">
+      <button class="btn btn-o" type="button" onclick="closeOv('delOv')">Cancel</button>
+      <button class="btn btn-d" type="button" id="confirmDeleteBtn"><i class="fa-solid fa-trash"></i>Delete</button>
     </div>
+  </div>
+</div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
-    <script>
-        let membershipTypes = <%- JSON.stringify(memberTypes) %>;
-        let editingId = null;
-        let membershipModal, notifModal, confirmDeleteModal, unauthorizedModal;
-        let pendingDeleteId = null;
+<!-- ════ SCRIPTS ════ -->
+<script>
+(function(){
+  try{ const saved = localStorage.getItem('cds-theme'); if(saved) document.documentElement.setAttribute('data-theme', saved); }catch(e){}
+})();
+function toggleTheme(){
+  const r = document.documentElement;
+  const cur = r.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  r.setAttribute('data-theme', next);
+  try{ localStorage.setItem('cds-theme', next); }catch(e){}
+}
+function toggleSidebar(){
+  const open = document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sbOverlay').classList.toggle('show', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sbOverlay').classList.remove('show');
+  document.body.style.overflow = '';
+}
+document.addEventListener('click', function(e){
+  const sb = document.getElementById('sidebar');
+  if(window.innerWidth<=900 && sb.classList.contains('open') && !sb.contains(e.target) && !e.target.closest('.hamburger,[data-sb-toggle]')) closeSidebar();
+});
 
-        document.addEventListener('DOMContentLoaded', function () {
-            membershipModal    = new bootstrap.Modal(document.getElementById('membershipModal'));
-            notifModal         = new bootstrap.Modal(document.getElementById('notifModal'));
-            confirmDeleteModal = new bootstrap.Modal(document.getElementById('confirmDeleteModal'));
-            unauthorizedModal  = new bootstrap.Modal(document.getElementById('unauthorizedModal'));
+/* ── Data ── */
+let membershipTypes = <%- JSON.stringify(typeof memberTypes !== 'undefined' && memberTypes ? memberTypes : []).replace(/</g,'\\u003c') %>;
+let pendingDeleteId = null;
+let saving = false;
 
-            document.getElementById('confirmDeleteBtn').addEventListener('click', function () {
-                confirmDeleteModal.hide();
-                if (pendingDeleteId) { executeDelete(pendingDeleteId); pendingDeleteId = null; }
-            });
+/* Fields no longer edited on this page. New types get these defaults;
+   existing types keep whatever values they already have. */
+const HIDDEN_DEFAULTS = {
+  forceWithdrawalPenalty: 2, earlyWithdrawalPeriodMonths: 6, allowForcedWithdrawal: true,
+  loanRolloverRate: 0, loanPenaltyRate: 0, loanPenaltyType: 'percentage', gracePeriodDays: 0,
+  maxLoanAmount: 0, minDepositBeforeLoan: 0, loanToDepositRatio: 80,
+  roiDistributionFrequency: 'monthly', minimumBalanceForROI: 0
+};
 
-            loadMembershipTypes();
-            updateStats();
-        });
+const $ = id => document.getElementById(id);
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
-        /* ── Notification helper ── */
-        function showNotif(message, type = 'info', onClose = null) {
-            const config = {
-                success: { headerClass:'success-header', iconClass:'success', icon:'fa-check-circle',        titleIcon:'fa-check-circle',        title:'Success'  },
-                danger:  { headerClass:'danger-header',  iconClass:'danger',  icon:'fa-times-circle',        titleIcon:'fa-times-circle',        title:'Error'    },
-                warning: { headerClass:'warning-header', iconClass:'warning', icon:'fa-exclamation-triangle',titleIcon:'fa-exclamation-triangle',title:'Warning'  },
-                info:    { headerClass:'',               iconClass:'info',    icon:'fa-info-circle',         titleIcon:'fa-info-circle',         title:'Info'     },
-            };
-            const c = config[type] || config.info;
-            const header    = document.getElementById('notifModalHeader');
-            const titleIcon = document.getElementById('notifModalTitleIcon');
-            const titleText = document.getElementById('notifModalTitleText');
-            const iconWrap  = document.getElementById('notifIconWrap');
-            const bodyIcon  = document.getElementById('notifBodyIcon');
-            const msgEl     = document.getElementById('notifMessage');
-            const okBtn     = document.getElementById('notifOkBtn');
+/* ── Overlay helpers ── */
+function openOv(id){ $(id).classList.add('show'); document.body.style.overflow = 'hidden'; }
+function closeOv(id){
+  $(id).classList.remove('show');
+  if(!document.querySelector('.ov.show') && !$('sidebar').classList.contains('open')) document.body.style.overflow = '';
+}
+document.querySelectorAll('.ov').forEach(function(o){
+  o.addEventListener('click', function(e){ if(e.target === o && o.id !== 'notifOv') closeOv(o.id); });
+});
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape'){ const open = document.querySelectorAll('.ov.show'); if(open.length) closeOv(open[open.length-1].id); }
+});
 
-            header.className = 'modal-header';
-            if (c.headerClass) header.classList.add(c.headerClass);
-            titleIcon.className = `fas ${c.titleIcon} me-2`;
-            titleText.textContent = c.title;
-            iconWrap.className = `notif-icon-wrap ${c.iconClass}`;
-            bodyIcon.className = `fas ${c.icon}`;
-            msgEl.textContent = message;
+/* ── Notification ── */
+function showNotif(message, type, onClose){
+  type = type || 'info';
+  const cfg = {
+    success:{icon:'fa-circle-check',title:'Done'},
+    danger:{icon:'fa-circle-xmark',title:'Something went wrong'},
+    warning:{icon:'fa-triangle-exclamation',title:'Check your input'},
+    info:{icon:'fa-circle-info',title:'Notice'}
+  }[type] || {icon:'fa-circle-info',title:'Notice'};
+  $('notifIcon').className = 'mi ' + type;
+  $('notifIcon').innerHTML = '<i class="fa-solid ' + cfg.icon + '"></i>';
+  $('notifTitle').textContent = cfg.title;
+  $('notifMessage').textContent = message;
+  const old = $('notifOk'); const btn = old.cloneNode(true); old.parentNode.replaceChild(btn, old);
+  btn.addEventListener('click', function(){ closeOv('notifOv'); if(onClose) onClose(); }, { once:true });
+  openOv('notifOv');
+  btn.focus();
+}
+function showUnauthorized(reason){
+  const map = { auth:'Your session has expired. Please log in again.', permission:"You don't have permission to do this.", inactive:'Your admin role is currently inactive.', norole:'No role is assigned to your account.', member:'Members cannot use admin actions.' };
+  $('notifIcon').className = 'mi danger';
+  $('notifIcon').innerHTML = '<i class="fa-solid fa-lock"></i>';
+  $('notifTitle').textContent = 'Not allowed';
+  $('notifMessage').textContent = map[reason || 'permission'] || 'You are not allowed to do this.';
+  const old = $('notifOk'); const btn = old.cloneNode(true); old.parentNode.replaceChild(btn, old);
+  btn.addEventListener('click', function(){ closeOv('notifOv'); }, { once:true });
+  openOv('notifOv');
+}
 
-            const newBtn = okBtn.cloneNode(true);
-            okBtn.parentNode.replaceChild(newBtn, okBtn);
-            if (onClose) newBtn.addEventListener('click', onClose, { once: true });
+/* ── Render ── */
+function formatRate(v){ const n = Number(v) || 0; return (Math.round(n * 100) / 100) + '%'; }
 
-            notifModal.show();
-        }
+function loadMembershipTypes(){
+  const grid = $('membershipGrid');
+  if(!membershipTypes.length){
+    grid.innerHTML = '<div class="card" style="grid-column:1/-1"><div class="empty"><i class="fa-solid fa-layer-group"></i>No membership types yet.<br>Tap “Add type” to create your first one.</div></div>';
+    return;
+  }
+  grid.innerHTML = membershipTypes.map(function(t){
+    const active = t.active !== false;
+    return '<article class="mt">' +
+      '<div class="mt-top">' +
+        '<div class="mt-id"><div class="mt-ic"><i class="fa-solid fa-id-card"></i></div>' +
+          '<div><div class="mt-name">' + esc(t.name) + '</div><div class="mt-code">' + esc(t.shortCode) + '</div></div></div>' +
+        '<div class="rate">' + formatRate(t.interestRate) + '<small>Interest</small></div>' +
+      '</div>' +
+      '<div class="mt-meta">' +
+        (t.isDefault ? '<span class="tag gold"><i class="fa-solid fa-star"></i>Default</span>' : '') +
+        '<span class="tag ' + (active ? 'grn' : '') + '"><i class="fa-solid fa-' + (active ? 'circle-check' : 'circle-pause') + '"></i>' + (active ? 'Active' : 'Inactive') + '</span>' +
+        '<span class="tag"><i class="fa-solid fa-users"></i>' + (Number(t.members) || 0).toLocaleString() + ' member' + ((Number(t.members) || 0) === 1 ? '' : 's') + '</span>' +
+      '</div>' +
+      '<div class="mt-act">' +
+        '<button class="btn btn-o btn-sm" data-edit="' + esc(t._id) + '"><i class="fa-solid fa-pen"></i>Edit</button>' +
+        '<button class="btn btn-sm btn-d-o" data-del="' + esc(t._id) + '" aria-label="Delete ' + esc(t.name) + '"><i class="fa-solid fa-trash"></i></button>' +
+      '</div>' +
+    '</article>';
+  }).join('');
+}
+$('membershipGrid').addEventListener('click', function(e){
+  const ed = e.target.closest('[data-edit]'); if(ed){ editMembershipType(ed.getAttribute('data-edit')); return; }
+  const dl = e.target.closest('[data-del]');  if(dl){ deleteMembershipType(dl.getAttribute('data-del')); }
+});
 
-        /* ── Unauthorized helper ── */
-        function showUnauthorized(reason = 'permission') {
-            const messageMap = { auth:'Your session has expired. Please login again.', permission:"You don't have permission to perform this action.", inactive:'Your admin role is currently inactive.', norole:'No role is assigned to your account.', member:'Members are not allowed to access admin actions.' };
-            document.getElementById('unauthorizedMessage').innerText = messageMap[reason] || 'Unauthorized action.';
-            unauthorizedModal.show();
-        }
+function updateStats(){
+  $('totalTypes').textContent   = membershipTypes.length;
+  $('activeTypes').textContent  = membershipTypes.filter(function(t){ return t.active !== false; }).length;
+  $('totalMembers').textContent = membershipTypes.reduce(function(s,t){ return s + (Number(t.members) || 0); }, 0).toLocaleString();
+  const avg = membershipTypes.reduce(function(s,t){ return s + (Number(t.interestRate) || 0); }, 0) / (membershipTypes.length || 1);
+  $('avgInterest').textContent  = (Math.round(avg * 10) / 10) + '%';
+}
 
-        /* ── Card rendering ── */
-        function loadMembershipTypes() {
-            const grid = document.getElementById('membershipGrid');
-            grid.innerHTML = '';
+/* ── Form ── */
+function clearErrors(){
+  ['errName','errCode','errRate'].forEach(function(i){ $(i).classList.remove('show'); });
+  ['typeName','shortName','interestRate'].forEach(function(i){ $(i).classList.remove('bad'); });
+}
+function setFormTitle(icon, text){
+  $('formTitle').innerHTML = '<i class="fa-solid ' + icon + '" style="color:var(--brand)"></i><span>' + text + '</span>';
+}
+function closeForm(){ closeOv('formOv'); }
 
-            if (!membershipTypes.length) {
-                grid.innerHTML = `<div class="col-12"><div class="text-center py-5"><i class="fas fa-layer-group fa-3x text-muted mb-3 d-block" style="opacity:.2;"></i><p class="text-muted">No membership types yet. Click "Add New Type" to get started.</p></div></div>`;
-                return;
-            }
+function openAddModal(){
+  $('membershipForm').reset();
+  $('membershipId').value = '';
+  clearErrors();
+  setFormTitle('fa-plus-circle', 'Add membership type');
+  openOv('formOv');
+  setTimeout(function(){ if(!matchMedia('(pointer:coarse)').matches) $('typeName').focus(); }, 60);
+}
 
-            membershipTypes.forEach(type => {
-                const defaultBadge = type.isDefault ? `<span class="badge bg-warning text-dark ms-2">Default</span>` : '';
-                grid.innerHTML += `
-                    <div class="col-lg-4 col-md-6">
-                        <div class="membership-card">
-                            <div class="membership-header">
-                                <div>
-                                    <div class="membership-title">${type.name}${defaultBadge}</div>
-                                    <small class="text-muted">${type.shortCode}</small>
-                                </div>
-                                <span class="badge bg-success">${type.interestRate}%</span>
-                            </div>
-                            <ul class="membership-features">
-                                <li><i class="fas fa-check-circle"></i><span>Withdrawal Penalty: <strong>${type.forceWithdrawalPenalty || 0}%</strong></span></li>
-                                <li><i class="fas fa-check-circle"></i><span>Loan Rollover: <strong>${type.loanRolloverRate || 0}%</strong></span></li>
-                                <li><i class="fas fa-check-circle"></i><span>Loan Penalty: <strong>${type.loanPenaltyRate || 0}${type.loanPenaltyType === 'fixed' ? '₦' : '%'}</strong></span></li>
-                                <li><i class="fas fa-check-circle"></i><span>Grace Period: <strong>${type.gracePeriodDays || 0} days</strong></span></li>
-                                <li><i class="fas fa-check-circle"></i><span>Max Loan: <strong>${type.maxLoanAmount ? '₦' + type.maxLoanAmount.toLocaleString() : 'Unlimited'}</strong></span></li>
-                                <li><i class="fas fa-check-circle"></i><span>ROI Distribution: <strong>${formatFrequency(type.roiDistributionFrequency)}</strong></span></li>
-                            </ul>
-                            <div class="d-flex align-items-center justify-content-between mb-3">
-                                <small class="text-muted"><i class="fas fa-users me-1"></i>${type.members || 0} members</small>
-                            </div>
-                            <div class="membership-actions">
-                                <button class="btn btn-sm btn-outline-primary flex-fill" onclick="editMembershipType('${type._id}')"><i class="fas fa-edit me-1"></i>Edit</button>
-                                <button class="btn btn-sm btn-outline-danger" onclick="deleteMembershipType('${type._id}')"><i class="fas fa-trash"></i></button>
-                            </div>
-                        </div>
-                    </div>`;
-            });
-        }
+function editMembershipType(id){
+  const t = membershipTypes.find(function(x){ return x._id === id; });
+  if(!t) return;
+  clearErrors();
+  setFormTitle('fa-pen', 'Edit membership type');
+  $('membershipId').value  = t._id;
+  $('typeName').value      = t.name || '';
+  $('shortName').value     = t.shortCode || '';
+  $('interestRate').value  = t.interestRate != null ? t.interestRate : '';
+  $('isDefault').checked   = !!t.isDefault;
+  openOv('formOv');
+}
 
-        function formatFrequency(freq) {
-            return { monthly:'Monthly', quarterly:'Quarterly', biannually:'Bi-annually', annually:'Annually' }[freq] || 'Monthly';
-        }
+$('shortName').addEventListener('input', function(){ this.value = this.value.toUpperCase(); });
 
-        function updateStats() {
-            document.getElementById('totalTypes').innerText   = membershipTypes.length;
-            document.getElementById('activeTypes').innerText  = membershipTypes.filter(t => t.active !== false).length;
-            document.getElementById('totalMembers').innerText = membershipTypes.reduce((s, t) => s + (t.members || 0), 0);
-            const avg = membershipTypes.reduce((s, t) => s + (t.interestRate || 0), 0) / (membershipTypes.length || 1);
-            document.getElementById('avgInterest').innerText  = avg.toFixed(1) + '%';
-        }
+async function saveMembershipType(){
+  if(saving) return;
+  clearErrors();
+  const id        = $('membershipId').value;
+  const name      = $('typeName').value.trim();
+  const shortCode = $('shortName').value.trim();
+  const rateRaw   = $('interestRate').value;
+  const rate      = parseFloat(rateRaw);
 
-        /* ── Add modal ── */
-        function openAddModal() {
-            editingId = null;
-            document.getElementById('membershipForm').reset();
-            document.getElementById('membershipId').value = '';
-            document.getElementById('modalTitle').innerHTML = '<i class="fas fa-plus-circle me-2"></i>Add Membership Type';
-            document.getElementById('forceWithdrawalPenalty').value      = 2;
-            document.getElementById('loanRolloverRate').value             = 0;
-            document.getElementById('loanPenaltyRate').value              = 0;
-            document.getElementById('gracePeriodDays').value              = 0;
-            document.getElementById('maxLoanAmount').value                = 0;
-            document.getElementById('minDepositBeforeLoan').value         = 0;
-            document.getElementById('loanToDepositRatio').value           = 80;
-            document.getElementById('earlyWithdrawalPeriodMonths').value  = 6;
-            document.getElementById('minimumBalanceForROI').value         = 0;
-            document.getElementById('allowForcedWithdrawal').checked      = true;
-            membershipModal.show();
-        }
+  let ok = true;
+  if(!name){ $('errName').classList.add('show'); $('typeName').classList.add('bad'); ok = false; }
+  if(!shortCode){ $('errCode').classList.add('show'); $('shortName').classList.add('bad'); ok = false; }
+  if(rateRaw === '' || isNaN(rate) || rate < 0 || rate > 100){ $('errRate').classList.add('show'); $('interestRate').classList.add('bad'); ok = false; }
+  if(!ok) return;
 
-        /* ── Edit modal ── */
-        function editMembershipType(id) {
-            const type = membershipTypes.find(t => t._id === id);
-            if (!type) return;
-            editingId = id;
-            document.getElementById('modalTitle').innerHTML              = '<i class="fas fa-edit me-2"></i>Edit Membership Type';
-            document.getElementById('membershipId').value                = type._id;
-            document.getElementById('typeName').value                    = type.name;
-            document.getElementById('shortName').value                   = type.shortCode;
-            document.getElementById('interestRate').value                = type.interestRate;
-            document.getElementById('isDefault').checked                 = type.isDefault || false;
-            document.getElementById('forceWithdrawalPenalty').value      = type.forceWithdrawalPenalty || 2;
-            document.getElementById('earlyWithdrawalPeriodMonths').value = type.earlyWithdrawalPeriodMonths || 6;
-            document.getElementById('allowForcedWithdrawal').checked     = type.allowForcedWithdrawal !== false;
-            document.getElementById('loanRolloverRate').value            = type.loanRolloverRate || 0;
-            document.getElementById('loanPenaltyRate').value             = type.loanPenaltyRate || 0;
-            document.getElementById('loanPenaltyType').value             = type.loanPenaltyType || 'percentage';
-            document.getElementById('gracePeriodDays').value             = type.gracePeriodDays || 0;
-            document.getElementById('maxLoanAmount').value               = type.maxLoanAmount || 0;
-            document.getElementById('minDepositBeforeLoan').value        = type.minDepositBeforeLoan || 0;
-            document.getElementById('loanToDepositRatio').value          = type.loanToDepositRatio || 80;
-            document.getElementById('roiDistributionFrequency').value    = type.roiDistributionFrequency || 'monthly';
-            document.getElementById('minimumBalanceForROI').value        = type.minimumBalanceForROI || 0;
-            membershipModal.show();
-        }
+  const existing = id ? (membershipTypes.find(function(x){ return x._id === id; }) || {}) : {};
+  const keep = {};
+  Object.keys(HIDDEN_DEFAULTS).forEach(function(k){
+    keep[k] = (existing[k] !== undefined && existing[k] !== null) ? existing[k] : HIDDEN_DEFAULTS[k];
+  });
+  const payload = Object.assign({}, keep, { id: id, name: name, shortCode: shortCode, interestRate: rate, isDefault: $('isDefault').checked });
 
-        /* ── Save ── */
-        async function saveMembershipType() {
-            const id        = document.getElementById('membershipId').value;
-            const name      = document.getElementById('typeName').value.trim();
-            const shortCode = document.getElementById('shortName').value.trim();
-            if (!name || !shortCode) { showNotif('Please fill in all required fields.', 'warning'); return; }
+  saving = true;
+  const btn = $('saveBtn'); const label = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>Saving…';
 
-            const payload = {
-                id, name, shortCode,
-                interestRate:               parseFloat(document.getElementById('interestRate').value) || 0,
-                isDefault:                  document.getElementById('isDefault').checked,
-                forceWithdrawalPenalty:     parseFloat(document.getElementById('forceWithdrawalPenalty').value) || 0,
-                earlyWithdrawalPeriodMonths:parseInt(document.getElementById('earlyWithdrawalPeriodMonths').value) || 0,
-                allowForcedWithdrawal:      document.getElementById('allowForcedWithdrawal').checked,
-                loanRolloverRate:           parseFloat(document.getElementById('loanRolloverRate').value) || 0,
-                loanPenaltyRate:            parseFloat(document.getElementById('loanPenaltyRate').value) || 0,
-                loanPenaltyType:            document.getElementById('loanPenaltyType').value,
-                gracePeriodDays:            parseInt(document.getElementById('gracePeriodDays').value) || 0,
-                maxLoanAmount:              parseFloat(document.getElementById('maxLoanAmount').value) || 0,
-                minDepositBeforeLoan:       parseFloat(document.getElementById('minDepositBeforeLoan').value) || 0,
-                loanToDepositRatio:         parseFloat(document.getElementById('loanToDepositRatio').value) || 80,
-                roiDistributionFrequency:   document.getElementById('roiDistributionFrequency').value,
-                minimumBalanceForROI:       parseFloat(document.getElementById('minimumBalanceForROI').value) || 0,
-            };
+  try{
+    const response = await fetch('/admin/manage/memberType', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'X-Requested-With':'XMLHttpRequest' },
+      body: JSON.stringify(payload)
+    });
+    if(response.status === 401){
+      closeForm(); showUnauthorized('auth'); setTimeout(function(){ window.location.href = '/login'; }, 1500); return;
+    }
+    if(response.status === 403){
+      let err = {}; try{ err = await response.json(); }catch(_){}
+      closeForm(); showUnauthorized(err.reason || 'permission'); return;
+    }
+    const data = await response.json();
+    if(data.success){
+      closeForm();
+      showNotif(id ? 'Membership type updated.' : 'Membership type added.', 'success', function(){ location.reload(); });
+    } else {
+      showNotif(data.message || 'Could not save this membership type.', 'danger');
+    }
+  }catch(err){
+    console.error(err);
+    showNotif('Could not save. Check your connection and try again.', 'danger');
+  }finally{
+    saving = false; btn.disabled = false; btn.innerHTML = label;
+  }
+}
 
-            try {
-                const response = await fetch('/admin/manage/memberType', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                    body: JSON.stringify(payload),
-                });
+/* ── Delete ── */
+function deleteMembershipType(id){
+  const t = membershipTypes.find(function(x){ return x._id === id; });
+  pendingDeleteId = id;
+  $('delText').textContent = t ? ('“' + t.name + '” will be removed permanently. This can’t be undone.') : 'This can’t be undone.';
+  openOv('delOv');
+}
+$('confirmDeleteBtn').addEventListener('click', function(){
+  closeOv('delOv');
+  if(pendingDeleteId){ executeDelete(pendingDeleteId); pendingDeleteId = null; }
+});
+async function executeDelete(id){
+  try{
+    const response = await fetch('/admin/manage/memberType/' + encodeURIComponent(id), { method:'DELETE', headers:{ 'X-Requested-With':'XMLHttpRequest' } });
+    if(response.status === 401){ showUnauthorized('auth'); setTimeout(function(){ window.location.href = '/login'; }, 1500); return; }
+    if(response.status === 403){
+      let err = {}; try{ err = await response.json(); }catch(_){}
+      showUnauthorized(err.reason || 'permission'); return;
+    }
+    const data = await response.json();
+    if(data.success) showNotif('Membership type deleted.', 'success', function(){ location.reload(); });
+    else showNotif(data.message || 'Could not delete this membership type.', 'danger');
+  }catch(err){
+    console.error(err);
+    showNotif('Could not delete. Check your connection and try again.', 'danger');
+  }
+}
 
-                if (response.status === 401) {
-                    membershipModal.hide();
-                    document.getElementById('membershipModal').addEventListener('hidden.bs.modal', function onH() {
-                        this.removeEventListener('hidden.bs.modal', onH);
-                        showUnauthorized('auth');
-                        setTimeout(() => { window.location.href = '/login'; }, 1500);
-                    });
-                    return;
-                }
-                if (response.status === 403) {
-                    let errorData = {}; try { errorData = await response.json(); } catch(_) {}
-                    membershipModal.hide();
-                    document.getElementById('membershipModal').addEventListener('hidden.bs.modal', function onH() {
-                        this.removeEventListener('hidden.bs.modal', onH);
-                        showUnauthorized(errorData.reason || 'permission');
-                    });
-                    return;
-                }
+/* Approval-requests sidebar badge */
+(async function(){
+  try{
+    const data = await (await fetch('/admin/pending-approvals-count')).json();
+    const b = $('sbApprovalBadge');
+    if(b && data.count > 0){ b.hidden = false; b.textContent = data.count; }
+  }catch(_){}
+})();
 
-                const data = await response.json();
-                if (data.success) {
-                    membershipModal.hide();
-                    showNotif(id ? 'Membership type updated successfully!' : 'Membership type added successfully!', 'success', () => location.reload());
-                } else {
-                    showNotif(data.message || 'Failed to save membership type.', 'danger');
-                }
-            } catch (err) {
-                console.error(err);
-                showNotif('An unexpected error occurred while saving. Please try again.', 'danger');
-            }
-        }
+loadMembershipTypes();
+updateStats();
 
-        /* ── Delete – step 1: confirm ── */
-        function deleteMembershipType(id) { pendingDeleteId = id; confirmDeleteModal.show(); }
-
-        /* ── Delete – step 2: execute ── */
-        async function executeDelete(id) {
-            try {
-                const response = await fetch(`/admin/manage/memberType/${id}`, {
-                    method: 'DELETE',
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                });
-                if (response.status === 401) { showUnauthorized('auth'); setTimeout(() => { window.location.href = '/login'; }, 1500); return; }
-                if (response.status === 403) {
-                    let errorData = {}; try { errorData = await response.json(); } catch(_) {}
-                    showUnauthorized(errorData.reason || 'permission'); return;
-                }
-                const data = await response.json();
-                if (data.success) { showNotif('Membership type deleted successfully.', 'success', () => location.reload()); }
-                else { showNotif(data.message || 'Failed to delete membership type.', 'danger'); }
-            } catch (err) {
-                console.error(err);
-                showNotif('An unexpected error occurred while deleting. Please try again.', 'danger');
-            }
-        }
-
-        /* ── Sidebar ── */
-        function toggleSidebar() { if(window.innerWidth<=992){document.getElementById('sidebar').classList.toggle('active');document.getElementById('sidebarOverlay').classList.toggle('active');} }
-        function closeSidebar() { document.getElementById('sidebar').classList.remove('active'); document.getElementById('sidebarOverlay').classList.remove('active'); }
-
-        /* ── Sidebar pending badge ── */
-        async function loadSidebarPendingCount() {
-            try {
-                const res  = await fetch('/admin/pending-approvals-count');
-                const data = await res.json();
-                const badge = document.getElementById('sidebarBadge'); if(!badge) return;
-                badge.style.display = data.count > 0 ? 'inline-block' : 'none';
-                if (data.count > 0) badge.textContent = data.count;
-            } catch (err) { console.error('Sidebar count error:', err); }
-        }
-        document.addEventListener('DOMContentLoaded', loadSidebarPendingCount);
-    </script>
+/* Loader */
+(function(){
+  const c = $('ldParticles');
+  for(let i = 0; i < 20; i++){
+    const p = document.createElement('div');
+    p.className = 'ldp';
+    p.style.cssText =
+      'left:' + (Math.random()*100).toFixed(1) + '%;' +
+      'top:'  + (Math.random()*100).toFixed(1) + '%;' +
+      '--tx:' + ((Math.random()-.5)*120).toFixed(0) + 'px;' +
+      '--ty:' + ((Math.random()-.5)*120).toFixed(0) + 'px;' +
+      '--dur:' + (2.5 + Math.random()*3).toFixed(1) + 's;' +
+      '--delay:' + (Math.random()*4).toFixed(1) + 's;';
+    c.appendChild(p);
+  }
+})();
+window.addEventListener('load', function(){
+  const loader = $('loader');
+  setTimeout(function(){
+    loader.style.opacity = '0';
+    setTimeout(function(){ loader.style.display = 'none'; }, 500);
+  }, 2800);
+});
+</script>
 </body>
 </html>
