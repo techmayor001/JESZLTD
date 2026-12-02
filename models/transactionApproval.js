@@ -42,9 +42,7 @@ const transactionApprovalSchema = new mongoose.Schema(
 
     /* ── The member whose account will be affected ──
        Only one of `member` or `kiddiesMember` will be set,
-       depending on `memberType`. Both are optional at the
-       schema level so kiddies transactions don't need a User ref
-       and regular transactions don't need a KiddiesAccount ref. */
+       depending on `memberType`. */
     member: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -111,7 +109,19 @@ const transactionApprovalSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+
     fundingSource: { type: String, enum: ["account", "deposit", null], default: null },
+
+    /* ── NEW: which member funds a loan repayment is debited from ──
+       "balance" = account balance only
+       "roi"     = ROI (accumulativeROI) only
+       "both"    = balance first, ROI covers the remainder
+       null for every other payment type. */
+    debitSource: {
+      type: String,
+      enum: ["balance", "roi", "both", null],
+      default: null,
+    },
 
     /* ── Approval votes recorded ── */
     approvals: [approvalSchema],

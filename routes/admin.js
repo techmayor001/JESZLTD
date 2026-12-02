@@ -1850,6 +1850,72 @@ router.get("/api/memberType/byCode/:shortCode", async (req, res) => {
 
 
 // HANDLING PAYMENTS MANAGEMENT -------------- TECHMAYOR COMPANY LIMITED 
+// HANDLING PAYMENTS MANAGEMENT -------------- TECHMAYOR COMPANY LIMITED
+//
+// CHANGES IN THIS VERSION (loan repayment from member funds)
+//  • search-member now returns ROI (account.accumulativeROI) and the REAL loan
+//    outstanding balance (outstandingBalance, not totalRepay), incl. overdue loans
+//  • submit-payment-for-approval accepts `debitSource` ("balance" | "roi" | "both")
+//    for loan repayments and validates loan + funds up-front
+//  • finalizeTransaction debits balance / ROI / both (balance first, ROI covers the
+//    shortfall) using an ATOMIC guarded update, then liquidates the loan
+//  • approve-transaction: if finalization fails, the last approver's vote is rolled
+//    back so the transaction can be retried (previously it got stuck)
+//
+// REQUIRED SCHEMA ADDITIONS (Mongoose drops unknown fields silently):
+//   TransactionApproval:
+//     debitSource: { type: String, enum: ["balance", "roi", "both", null], default: null }
+//   AdminPayment:
+//     debitSource: { type: String, enum: ["balance", "roi", "both", null], default: null },
+//     fromBalance: { type: Number, default: 0 },
+//     fromRoi:     { type: Number, default: 0 },
+//     roiBefore:   { type: Number, default: null },
+//     roiAfter:    { type: Number, default: null },
+
+const round2 = (n) => Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
+const naira = (n) => "₦" + Number(n || 0).toLocaleString();
+const DEBIT_SOURCES = ["balance", "roi", "both"];
+
+/**
+ * Work out how a loan repayment is split across the member's account.
+ *  "balance" → everything from balance
+ *  "roi"     → everything from ROI
+ *  "both"    → balance first, ROI covers whatever is left
+ */
+function planLoanDebit(account, total, debitSource) {
+  const bal = round2(account.balance);
+  const roi = round2(account.accumulativeROI);
+  total = round2(total);
+
+  if (!DEBIT_SOURCES.includes(debitSource)) {
+    return { ok: false, message: "Select which account to debit (balance, ROI or both)." };
+  }
+
+  let fromBalance = 0;
+  let fromRoi = 0;
+
+  if (debitSource === "balance") fromBalance = total;
+  else if (debitSource === "roi") fromRoi = total;
+  else {
+    fromBalance = Math.min(bal, total);
+    fromRoi = round2(total - fromBalance);
+  }
+
+  if (fromBalance > bal) {
+    return { ok: false, message: `Insufficient account balance (${naira(bal)} available).` };
+  }
+  if (fromRoi > roi) {
+    return {
+      ok: false,
+      message:
+        debitSource === "both"
+          ? `Balance + ROI (${naira(round2(bal + roi))}) is not enough to cover ${naira(total)}.`
+          : `Insufficient ROI (${naira(roi)} available).`,
+    };
+  }
+
+  return { ok: true, fromBalance: round2(fromBalance), fromRoi: round2(fromRoi) };
+}
 
 router.get(
   "/admin/manage-payment",
@@ -1863,7 +1929,7 @@ router.get(
           select: "firstName lastName membershipID email phone account",
           populate: {
             path: "account",
-            select: "accountType balance",
+            select: "accountType balance accumulativeROI",
             populate: {
               path: "accountType",
               model: "MemberType",
@@ -1887,35 +1953,31 @@ router.get(
         .sort({ createdAt: -1 });
 
       // ── Pull approval data from TransactionApproval using adminPayment ref ──
-      const adminPaymentIds = adminPayments.map(p => p._id);
+      const adminPaymentIds = adminPayments.map((p) => p._id);
 
       const approvalRecords = await TransactionApproval.find({
         adminPayment: { $in: adminPaymentIds },
       })
         .populate({ path: "selectedApprovers", select: "firstName lastName email" })
-        .populate({ path: "approvals.user",    select: "firstName lastName" })
+        .populate({ path: "approvals.user", select: "firstName lastName" })
         .select("adminPayment selectedApprovers approvals finalizedAt");
 
-      // Build a map: adminPaymentId → approvalRecord
       const approvalMap = {};
-      approvalRecords.forEach(rec => {
-        if (rec.adminPayment) {
-          approvalMap[rec.adminPayment.toString()] = rec;
-        }
+      approvalRecords.forEach((rec) => {
+        if (rec.adminPayment) approvalMap[rec.adminPayment.toString()] = rec;
       });
 
-      // Attach approval data to each adminPayment as a plain property
-      const paymentsWithApprovers = adminPayments.map(payment => {
-        const plain    = payment.toObject();
+      const paymentsWithApprovers = adminPayments.map((payment) => {
+        const plain = payment.toObject();
         const approval = approvalMap[payment._id.toString()];
         if (approval) {
           plain.selectedApprovers = approval.selectedApprovers || [];
-          plain.approvals         = approval.approvals         || [];
-          plain.finalizedAt       = approval.finalizedAt       || null;
+          plain.approvals = approval.approvals || [];
+          plain.finalizedAt = approval.finalizedAt || null;
         } else {
           plain.selectedApprovers = [];
-          plain.approvals         = [];
-          plain.finalizedAt       = null;
+          plain.approvals = [];
+          plain.finalizedAt = null;
         }
         return plain;
       });
@@ -1923,16 +1985,16 @@ router.get(
       const memberRole = await Role.findOne({ name: /^member$/i }).select("_id");
 
       const availableApprovers = await User.find({
-        role:   { $ne: memberRole?._id },
+        role: { $ne: memberRole?._id },
         status: "active",
-        _id:    { $ne: req.user._id },
+        _id: { $ne: req.user._id },
       })
         .populate("role", "name")
         .select("firstName lastName email membershipID role");
 
       res.render("dashboard/admin/payment", {
-        admin:        req.user,
-        adminPayments: paymentsWithApprovers,  // now includes selectedApprovers + approvals
+        admin: req.user,
+        adminPayments: paymentsWithApprovers,
         availableApprovers,
       });
     } catch (error) {
@@ -1942,9 +2004,9 @@ router.get(
   }
 );
 
-
 // ═══════════════════════════════════════════════════════════════
-//  MEMBER SEARCH — returns both regular users AND kiddies accounts
+//  MEMBER SEARCH — regular users AND kiddies accounts
+//  Now returns ROI + the real loan outstanding balance
 // ═══════════════════════════════════════════════════════════════
 router.get("/admin/search-member", async (req, res) => {
   try {
@@ -1955,9 +2017,9 @@ router.get("/admin/search-member", async (req, res) => {
     const users = await User.find({
       $or: [
         { membershipID: { $regex: q, $options: "i" } },
-        { email:        { $regex: q, $options: "i" } },
-        { firstName:    { $regex: q, $options: "i" } },
-        { lastName:     { $regex: q, $options: "i" } },
+        { email: { $regex: q, $options: "i" } },
+        { firstName: { $regex: q, $options: "i" } },
+        { lastName: { $regex: q, $options: "i" } },
       ],
     })
       .populate("account")
@@ -1965,29 +2027,38 @@ router.get("/admin/search-member", async (req, res) => {
 
     const userResults = await Promise.all(
       users.map(async (u) => {
+        // repayable loans = approved + overdue, and not already fully paid
         const loans = await Loan.find({
           user: u._id,
-          status: { $in: ["approved"] },
+          status: { $in: ["approved", "overdue"] },
         })
-          .select("amount totalRepay status dueDate createdAt")
+          .select("amount totalRepay outstandingBalance paidAmount status dueDate createdAt")
           .populate({ path: "duration", select: "name months" });
 
         return {
-          id:           u._id,
-          entityType:   "member",
-          name:         `${u.firstName} ${u.lastName}`,
+          id: u._id,
+          entityType: "member",
+          name: `${u.firstName} ${u.lastName}`,
           membershipID: u.membershipID,
-          email:        u.email,
-          balance:      u.account?.balance || 0,
-          loans: loans.map((loan) => ({
-            id:               loan._id,
-            originalAmount:   loan.amount,
-            totalRepay:       loan.totalRepay,
-            balanceRemaining: loan.totalRepay,
-            dueDate:          loan.dueDate,
-            duration:         loan.duration?.name || "N/A",
-            months:           loan.duration?.months || 0,
-          })),
+          email: u.email,
+          balance: u.account?.balance || 0,
+          roi: u.account?.accumulativeROI || 0,
+          loans: loans
+            .map((loan) => {
+              const outstanding = round2(loan.outstandingBalance ?? loan.totalRepay);
+              return {
+                id: loan._id,
+                originalAmount: loan.amount,
+                totalRepay: loan.totalRepay,
+                paidAmount: loan.paidAmount || 0,
+                balanceRemaining: outstanding,
+                status: loan.status,
+                dueDate: loan.dueDate,
+                duration: loan.duration?.name || "N/A",
+                months: loan.duration?.months || 0,
+              };
+            })
+            .filter((l) => l.balanceRemaining > 0),
         };
       })
     );
@@ -1995,30 +2066,30 @@ router.get("/admin/search-member", async (req, res) => {
     // ── Kiddies accounts ──
     const kiddies = await KiddiesAccount.find({
       $or: [
-        { accountID:      { $regex: q, $options: "i" } },
+        { accountID: { $regex: q, $options: "i" } },
         { childFirstName: { $regex: q, $options: "i" } },
-        { childLastName:  { $regex: q, $options: "i" } },
+        { childLastName: { $regex: q, $options: "i" } },
       ],
-      status: { $in: ["active", "locked"] }, // include both; admin can still transact
+      status: { $in: ["active", "locked"] },
     })
       .populate("account")
       .populate("parent", "firstName lastName email phone membershipID")
       .limit(5);
 
     const kiddiesResults = kiddies.map((k) => ({
-      id:           k._id,
-      entityType:   "kiddies",
-      name:         `${k.childFirstName} ${k.childLastName}`,
+      id: k._id,
+      entityType: "kiddies",
+      name: `${k.childFirstName} ${k.childLastName}`,
       membershipID: k.accountID || "N/A",
-      email:        k.parent?.email || "N/A",
-      balance:      k.account?.balance || 0,
-      parentName:   k.parent ? `${k.parent.firstName} ${k.parent.lastName}` : "—",
-      parentID:     k.parent?.membershipID || "—",
-      lockStatus:   k.status,
-      loans:        [], // kiddies accounts do not have loans
+      email: k.parent?.email || "N/A",
+      balance: k.account?.balance || 0,
+      roi: k.account?.accumulativeROI || 0,
+      parentName: k.parent ? `${k.parent.firstName} ${k.parent.lastName}` : "—",
+      parentID: k.parent?.membershipID || "—",
+      lockStatus: k.status,
+      loans: [], // kiddies accounts do not have loans
     }));
 
-    // Merge and return up to 8 results total
     res.json([...userResults, ...kiddiesResults].slice(0, 8));
   } catch (err) {
     console.error("Search member error:", err);
@@ -2026,23 +2097,17 @@ router.get("/admin/search-member", async (req, res) => {
   }
 });
 
-
 // ═══════════════════════════════════════════════════════════════
-//  SUBMIT PAYMENT FOR APPROVAL — handles regular + kiddies
+//  SUBMIT PAYMENT FOR APPROVAL — regular + kiddies
 // ═══════════════════════════════════════════════════════════════
 router.post(
   "/admin/submit-payment-for-approval",
   ensureAdmin("authorize_transactions"),
   async (req, res) => {
-
-    console.log("========== SUBMIT PAYMENT START ==========");
-    console.log("User:", req.user?._id);
-    console.log("Request body:", req.body);
-
     try {
       const {
         memberId,
-        memberType = "member",   // "member" | "kiddies"
+        memberType = "member", // "member" | "kiddies"
         paymentType,
         amount,
         chargeAmount = 0,
@@ -2051,47 +2116,33 @@ router.post(
         notes,
         loanId,
         chargeType,
+        debitSource, // "balance" | "roi" | "both"  (loan-repayment only)
         selectedApprovers,
       } = req.body;
 
       /* ── Basic field validation ── */
       if (!memberId || !paymentType || !amount || !paymentMethod) {
-        console.log("❌ Missing required fields");
         return res.status(400).json({
           success: false,
           message: "Missing required fields: member, payment type, amount and payment method are all required.",
         });
       }
 
-      /* ── Reference is mandatory ──────────────────────────────────────
-         Without a reference the transaction cannot be traced for audit
-         purposes and downstream records (DepositReport / WithdrawalReport)
-         with unique indexes on reference will fail.
-         Reject early so no approval record is created and no balance is
-         ever touched.                                                   */
+      if (Number(amount) <= 0 || Number.isNaN(Number(amount))) {
+        return res.status(400).json({ success: false, message: "Amount must be greater than zero." });
+      }
+
+      /* ── Reference is mandatory (audit trail + unique report indexes) ── */
       if (!reference || !String(reference).trim()) {
-        console.log("❌ Missing reference number");
         return res.status(400).json({
           success: false,
           message: "A transaction reference number is required. Please enter the bank receipt or transfer reference before submitting.",
         });
       }
 
-      console.log("✔ Fields validated");
-
-      if (
-        !selectedApprovers ||
-        !Array.isArray(selectedApprovers) ||
-        selectedApprovers.length < 3
-      ) {
-        console.log("❌ Not enough approvers:", selectedApprovers);
-        return res.status(400).json({
-          success: false,
-          message: "You must select at least 3 approvers",
-        });
+      if (!selectedApprovers || !Array.isArray(selectedApprovers) || selectedApprovers.length < 3) {
+        return res.status(400).json({ success: false, message: "You must select at least 3 approvers" });
       }
-
-      console.log("✔ Approvers received:", selectedApprovers);
 
       /* ── Kiddies accounts do not support loan repayment ── */
       if (memberType === "kiddies" && paymentType === "loan-repayment") {
@@ -2103,130 +2154,130 @@ router.post(
 
       /* ── Validate approver roles ── */
       const memberRole = await Role.findOne({ name: /^member$/i }).select("_id");
-      console.log("Member role:", memberRole?._id);
-
-      const approverUsers = await User.find({
-        _id: { $in: selectedApprovers },
-      }).populate("role", "name");
-
-      console.log("Approver users found:", approverUsers.length);
+      const approverUsers = await User.find({ _id: { $in: selectedApprovers } }).populate("role", "name");
 
       const invalidApprovers = approverUsers.filter(
         (u) => u.role?._id?.toString() === memberRole?._id?.toString()
       );
 
       if (invalidApprovers.length > 0) {
-        const names = invalidApprovers
-          .map((u) => `${u.firstName} ${u.lastName}`)
-          .join(", ");
-        console.log("❌ Invalid approvers:", names);
+        const names = invalidApprovers.map((u) => `${u.firstName} ${u.lastName}`).join(", ");
         return res.status(400).json({
           success: false,
           message: `These approvers have member role: ${names}`,
         });
       }
 
-      console.log("✔ Approvers validated");
-
       /* ── Resolve the account (regular or kiddies) ── */
-      let resolvedAccount  = null;
+      let resolvedAccount = null;
       let resolvedMemberId = null;
-      let kiddiesId        = null;
+      let kiddiesId = null;
 
       if (memberType === "kiddies") {
         const kiddiesDoc = await KiddiesAccount.findById(memberId).populate("account");
-        console.log("Kiddies doc found:", !!kiddiesDoc);
-
         if (!kiddiesDoc || !kiddiesDoc.account) {
-          console.log("❌ Kiddies account missing");
-          return res.status(404).json({
-            success: false,
-            message: "Kiddies account not found",
-          });
+          return res.status(404).json({ success: false, message: "Kiddies account not found" });
         }
-
-        resolvedAccount  = kiddiesDoc.account;
-        kiddiesId        = kiddiesDoc._id;
-        resolvedMemberId = null;
+        resolvedAccount = kiddiesDoc.account;
+        kiddiesId = kiddiesDoc._id;
       } else {
         const member = await User.findById(memberId).populate("account");
-        console.log("Member found:", !!member);
-        console.log("Member account:", member?.account);
-
         if (!member || !member.account) {
-          console.log("❌ Member account missing");
-          return res.status(404).json({
-            success: false,
-            message: "Member account not found",
-          });
+          return res.status(404).json({ success: false, message: "Member account not found" });
         }
-
-        resolvedAccount  = member.account;
+        resolvedAccount = member.account;
         resolvedMemberId = member._id;
       }
 
-      const totalAmount = Number(amount) + Number(chargeAmount);
-      console.log("Total amount:", totalAmount);
-      console.log("Current balance:", resolvedAccount.balance);
+      const totalAmount = round2(Number(amount) + Number(chargeAmount));
 
       /* ── Balance check for debit types ── */
       if (
         ["withdrawal", "direct-debit"].includes(paymentType) &&
         resolvedAccount.balance < totalAmount
       ) {
-        console.log("❌ Insufficient balance");
-        return res.status(400).json({
-          success: false,
-          message: "Member has insufficient balance",
-        });
+        return res.status(400).json({ success: false, message: "Member has insufficient balance" });
       }
 
-      console.log("✔ Balance validated");
+      /* ── Loan repayment: validate loan, amount and chosen funding source ── */
+      let cleanDebitSource = null;
+
+      if (paymentType === "loan-repayment") {
+        if (!loanId) {
+          return res.status(400).json({ success: false, message: "Please select the loan being repaid." });
+        }
+
+        if (!DEBIT_SOURCES.includes(debitSource)) {
+          return res.status(400).json({
+            success: false,
+            message: "Select which account to debit: balance, ROI, or both.",
+          });
+        }
+
+        const loan = await Loan.findOne({ _id: loanId, user: resolvedMemberId });
+        if (!loan) {
+          return res.status(404).json({ success: false, message: "Loan not found for this member." });
+        }
+        if (!["approved", "overdue"].includes(loan.status)) {
+          return res.status(400).json({
+            success: false,
+            message: `This loan is ${loan.status} and cannot accept repayments.`,
+          });
+        }
+
+        const outstanding = round2(loan.outstandingBalance ?? loan.totalRepay);
+        if (totalAmount > outstanding) {
+          return res.status(400).json({
+            success: false,
+            message: `Amount exceeds the loan outstanding balance of ${naira(outstanding)}.`,
+          });
+        }
+
+        const plan = planLoanDebit(resolvedAccount, totalAmount, debitSource);
+        if (!plan.ok) {
+          return res.status(400).json({ success: false, message: plan.message });
+        }
+
+        cleanDebitSource = debitSource;
+      }
 
       /* ── Create approval record ── */
       const approval = await TransactionApproval.create({
-        initiatedBy:       req.user._id,
-        member:            resolvedMemberId || undefined,
-        kiddiesMember:     kiddiesId        || undefined,
+        initiatedBy: req.user._id,
+        member: resolvedMemberId || undefined,
+        kiddiesMember: kiddiesId || undefined,
         memberType,
         paymentType,
-        amount:            Number(amount),
-        chargeAmount:      Number(chargeAmount),
+        amount: Number(amount),
+        chargeAmount: Number(chargeAmount),
         totalAmount,
         paymentMethod,
-        reference:         String(reference).trim(),   // trimmed, guaranteed non-empty
-        notes:             notes      || null,
-        loan:              loanId     || null,
-        chargeType:        chargeType || null,
+        reference: String(reference).trim(),
+        notes: notes || null,
+        loan: loanId || null,
+        chargeType: chargeType || null,
+        debitSource: cleanDebitSource,
         selectedApprovers,
-        status:            "pending",
+        status: "pending",
         approvalsRequired: 3,
-        approvalCount:     0,
+        approvalCount: 0,
       });
-
-      console.log("✅ Approval created:", approval._id);
-      console.log("========== SUBMIT PAYMENT END ==========");
 
       res.json({
-        success:    true,
-        message:    "Transaction submitted for approval.",
+        success: true,
+        message: "Transaction submitted for approval.",
         approvalId: approval._id,
       });
-
     } catch (err) {
-      console.error("🔥 SUBMIT FOR APPROVAL ERROR:");
-      console.error(err);
-      console.error(err.stack);
-
+      console.error("🔥 SUBMIT FOR APPROVAL ERROR:", err);
       res.status(500).json({
         success: false,
         message: "Failed to submit transaction for approval",
-        error:   err.message,
+        error: err.message,
       });
     }
   }
 );
-
 
 router.get(
   "/admin/transaction-approvals",
@@ -2236,38 +2287,34 @@ router.get(
       const userId = req.user._id;
 
       const pendingApprovals = await TransactionApproval.find({
-        status:                "pending",
-        selectedApprovers:     userId,
-        "approvals.user":      { $ne: userId },
+        status: "pending",
+        selectedApprovers: userId,
+        "approvals.user": { $ne: userId },
       })
         .populate("initiatedBy", "firstName lastName email")
         .populate({
-          path:   "member",
+          path: "member",
           select: "firstName lastName membershipID email phone account",
-          populate: { path: "account", select: "balance" },
+          populate: { path: "account", select: "balance accumulativeROI" },
         })
-        // ── Populate kiddies member for display in approvals panel ──
         .populate({
-          path:   "kiddiesMember",
+          path: "kiddiesMember",
           select: "childFirstName childLastName accountID account status",
           populate: [
             { path: "account", select: "balance" },
-            { path: "parent",  select: "firstName lastName email membershipID" },
+            { path: "parent", select: "firstName lastName email membershipID" },
           ],
         })
-        .populate({
-          path:   "selectedApprovers",
-          select: "firstName lastName",
-        })
-        .populate("loan", "amount totalRepay")
+        .populate({ path: "selectedApprovers", select: "firstName lastName" })
+        .populate("loan", "amount totalRepay outstandingBalance")
         .sort({ createdAt: -1 });
 
       const actedApprovals = await TransactionApproval.find({
         selectedApprovers: userId,
-        "approvals.user":  userId,
+        "approvals.user": userId,
       })
         .populate("initiatedBy", "firstName lastName email")
-        .populate("member",        "firstName lastName membershipID")
+        .populate("member", "firstName lastName membershipID")
         .populate("kiddiesMember", "childFirstName childLastName accountID")
         .sort({ updatedAt: -1 })
         .limit(20);
@@ -2290,8 +2337,8 @@ router.post(
   async (req, res) => {
     try {
       const { approvalId } = req.params;
-      const { comment }    = req.body;
-      const userId         = req.user._id;
+      const { comment } = req.body;
+      const userId = req.user._id;
 
       const approval = await TransactionApproval.findById(approvalId);
 
@@ -2303,32 +2350,24 @@ router.post(
         return res.status(400).json({ message: `Transaction is already ${approval.status}` });
       }
 
-      const isSelected = approval.selectedApprovers
-        .map((id) => id.toString())
-        .includes(userId.toString());
-
+      const isSelected = approval.selectedApprovers.map((id) => id.toString()).includes(userId.toString());
       if (!isSelected) {
         return res.status(403).json({ message: "You are not authorised to approve this transaction" });
       }
 
-      const alreadyVoted = approval.approvals.some(
-        (a) => a.user.toString() === userId.toString()
-      );
-
+      const alreadyVoted = approval.approvals.some((a) => a.user.toString() === userId.toString());
       if (alreadyVoted) {
         return res.status(400).json({ message: "You have already responded to this transaction" });
       }
 
       approval.approvals.push({
-        user:        userId,
-        action:      "approved",
-        comment:     comment || "",
+        user: userId,
+        action: "approved",
+        comment: comment || "",
         respondedAt: new Date(),
       });
 
-      approval.approvalCount = approval.approvals.filter(
-        (a) => a.action === "approved"
-      ).length;
+      approval.approvalCount = approval.approvals.filter((a) => a.action === "approved").length;
 
       if (approval.approvalCount >= approval.approvalsRequired) {
         approval.status = "approved";
@@ -2337,15 +2376,21 @@ router.post(
         const result = await finalizeTransaction(approval, req.user);
 
         if (!result.success) {
+          // Roll the final vote back so the transaction can be retried
+          // (e.g. after the member tops up, or the admin fixes the issue).
           approval.status = "pending";
+          approval.approvals = approval.approvals.filter(
+            (a) => a.user.toString() !== userId.toString()
+          );
+          approval.approvalCount = approval.approvals.filter((a) => a.action === "approved").length;
           await approval.save();
           return res.status(400).json({ message: result.message });
         }
 
         return res.json({
-          success:     true,
-          message:     "Transaction approved and processed successfully!",
-          finalized:   true,
+          success: true,
+          message: "Transaction approved and processed successfully!",
+          finalized: true,
           transaction: result.transaction,
         });
       }
@@ -2355,10 +2400,10 @@ router.post(
       const remaining = approval.approvalsRequired - approval.approvalCount;
 
       return res.json({
-        success:           true,
-        message:           `Approval recorded. ${remaining} more approval(s) needed.`,
-        finalized:         false,
-        approvalCount:     approval.approvalCount,
+        success: true,
+        message: `Approval recorded. ${remaining} more approval(s) needed.`,
+        finalized: false,
+        approvalCount: approval.approvalCount,
         approvalsRequired: approval.approvalsRequired,
       });
     } catch (err) {
@@ -2368,15 +2413,14 @@ router.post(
   }
 );
 
-
 router.post(
   "/admin/decline-transaction/:approvalId",
   ensureAdmin("authorize_transactions"),
   async (req, res) => {
     try {
       const { approvalId } = req.params;
-      const { comment }    = req.body;
-      const userId         = req.user._id;
+      const { comment } = req.body;
+      const userId = req.user._id;
 
       const approval = await TransactionApproval.findById(approvalId);
 
@@ -2388,40 +2432,34 @@ router.post(
         return res.status(400).json({ message: `Transaction is already ${approval.status}` });
       }
 
-      const isSelected = approval.selectedApprovers
-        .map((id) => id.toString())
-        .includes(userId.toString());
-
+      const isSelected = approval.selectedApprovers.map((id) => id.toString()).includes(userId.toString());
       if (!isSelected) {
         return res.status(403).json({ message: "You are not authorised to decline this transaction" });
       }
 
-      const alreadyVoted = approval.approvals.some(
-        (a) => a.user.toString() === userId.toString()
-      );
-
+      const alreadyVoted = approval.approvals.some((a) => a.user.toString() === userId.toString());
       if (alreadyVoted) {
         return res.status(400).json({ message: "You have already responded to this transaction" });
       }
 
       approval.approvals.push({
-        user:        userId,
-        action:      "declined",
-        comment:     comment || "",
+        user: userId,
+        action: "declined",
+        comment: comment || "",
         respondedAt: new Date(),
       });
 
-      approval.status         = "declined";
+      approval.status = "declined";
       approval.declinedReason = comment || "Declined by approver";
-      approval.finalizedAt    = new Date();
+      approval.finalizedAt = new Date();
 
       await approval.save();
 
       return res.json({
-        success:   true,
-        message:   "Transaction has been declined.",
+        success: true,
+        message: "Transaction has been declined.",
         finalized: true,
-        status:    "declined",
+        status: "declined",
       });
     } catch (err) {
       console.error("Decline transaction error:", err);
@@ -2436,10 +2474,10 @@ router.get(
   async (req, res) => {
     try {
       const userId = req.user._id;
-      const count  = await TransactionApproval.countDocuments({
-        status:            "pending",
+      const count = await TransactionApproval.countDocuments({
+        status: "pending",
         selectedApprovers: userId,
-        "approvals.user":  { $ne: userId },
+        "approvals.user": { $ne: userId },
       });
       res.json({ count });
     } catch (err) {
@@ -2449,8 +2487,130 @@ router.get(
 );
 
 
+async function sendLoanRepaymentEmail({
+  email,
+  firstName,
+  amountPaid,
+  debitSource,        // "balance" | "roi" | "both"
+  fromBalance,
+  fromRoi,
+  loanAmount,         // original loan principal
+  totalRepay,         // total repayable
+  outstandingBalance, // what is still owed AFTER this payment
+  loanCleared,        // true when outstandingBalance <= 0
+  balanceAfter,       // member savings balance after debit
+  roiAfter,           // member ROI after debit
+  reference,
+  dashboardUrl,
+}) {
+  const fmt = (n) => "₦" + Number(n || 0).toLocaleString("en-NG");
+
+  const sourceLabel =
+    debitSource === "both"
+      ? "Account balance + ROI"
+      : debitSource === "roi"
+      ? "ROI account"
+      : "Account balance";
+
+  const subject = loanCleared
+    ? `🎉 Your loan has been fully cleared — ${fmt(amountPaid)} repayment received`
+    : `Loan repayment received — ${fmt(outstandingBalance)} remaining`;
+
+  const headline = loanCleared
+    ? `🎉 Congratulations, ${firstName || "there"} — your loan is fully cleared!`
+    : `Hi ${firstName || "there"}, your loan repayment was successful`;
+
+  const intro = loanCleared
+    ? `We've received your final repayment of <b>${fmt(amountPaid)}</b>. Your loan has been fully paid off and you owe nothing further on it.`
+    : `We've received a repayment of <b>${fmt(amountPaid)}</b> towards your loan. Here are the details.`;
+
+  // Only show the split rows that actually applied
+  const splitRows = `
+    ${fromBalance > 0 ? `<tr><td style="padding:4px 0;">• From account balance</td><td style="text-align:right;font-weight:700;">${fmt(fromBalance)}</td></tr>` : ""}
+    ${fromRoi > 0 ? `<tr><td style="padding:4px 0;">• From ROI</td><td style="text-align:right;font-weight:700;">${fmt(fromRoi)}</td></tr>` : ""}
+  `;
+
+  const accent = loanCleared ? "#15803d" : "#1d4ed8";
+  const gradient = loanCleared
+    ? "linear-gradient(135deg,#15803d,#22c55e)"
+    : "linear-gradient(135deg,#1e3a8a,#3b82f6)";
+  const soft = loanCleared ? "#f0fdf4" : "#eff6ff";
+  const border = loanCleared ? "#bbf7d0" : "#bfdbfe";
+
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "api-key": process.env.BREVO_API_KEY,
+    },
+    body: JSON.stringify({
+      sender: {
+        name: process.env.BREVO_SENDER_NAME || "Club De Stars Cooperative",
+        email: process.env.BREVO_SENDER_EMAIL,
+      },
+      to: [{ email }],
+      subject,
+      htmlContent: `
+        <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:32px 24px;background:#f8fafc;">
+          <div style="background:${gradient};border-radius:16px;padding:28px;text-align:center;">
+            <h1 style="color:#fff;font-size:20px;margin:0;">CLUB DE STARS</h1>
+            <p style="color:#e0f2fe;font-size:12px;margin:4px 0 0;">Multipurpose Cooperative Society Ltd</p>
+          </div>
+
+          <div style="background:#fff;border-radius:16px;padding:28px;margin-top:16px;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+            <h2 style="color:#111827;font-size:18px;margin:0 0 12px;">${headline}</h2>
+            <p style="color:#4b5563;font-size:14px;line-height:1.6;">${intro}</p>
+
+            <div style="background:${soft};border:1px solid ${border};border-radius:10px;padding:18px;margin:20px 0;">
+              <p style="color:#6b7280;font-size:11px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.05em;">Payment details</p>
+              <table style="width:100%;font-size:13px;color:#374151;border-collapse:collapse;">
+                <tr><td style="padding:4px 0;">Amount paid</td><td style="text-align:right;font-weight:700;color:${accent};">${fmt(amountPaid)}</td></tr>
+                <tr><td style="padding:4px 0;">Paid from</td><td style="text-align:right;font-weight:700;">${sourceLabel}</td></tr>
+                ${splitRows}
+                <tr><td style="padding:4px 0;">Reference</td><td style="text-align:right;font-weight:700;">${reference}</td></tr>
+              </table>
+            </div>
+
+            <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:18px;margin:20px 0;">
+              <p style="color:#6b7280;font-size:11px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.05em;">Your loan</p>
+              <table style="width:100%;font-size:13px;color:#374151;border-collapse:collapse;">
+                <tr><td style="padding:4px 0;">Loan amount</td><td style="text-align:right;font-weight:700;">${fmt(loanAmount)}</td></tr>
+                <tr><td style="padding:4px 0;">Total repayable</td><td style="text-align:right;font-weight:700;">${fmt(totalRepay)}</td></tr>
+                <tr><td style="padding:4px 0;">Remaining balance</td><td style="text-align:right;font-weight:800;color:${loanCleared ? "#15803d" : "#b45309"};">${loanCleared ? "₦0 — Fully cleared ✅" : fmt(outstandingBalance)}</td></tr>
+              </table>
+            </div>
+
+            <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:18px;margin:20px 0;">
+              <p style="color:#6b7280;font-size:11px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.05em;">Your account after this payment</p>
+              <table style="width:100%;font-size:13px;color:#374151;border-collapse:collapse;">
+                <tr><td style="padding:4px 0;">Savings balance</td><td style="text-align:right;font-weight:700;">${fmt(balanceAfter)}</td></tr>
+                <tr><td style="padding:4px 0;">ROI balance</td><td style="text-align:right;font-weight:700;">${fmt(roiAfter)}</td></tr>
+              </table>
+            </div>
+
+            <div style="text-align:center;margin:24px 0 8px;">
+              <a href="${dashboardUrl}" style="display:inline-block;background:${accent};color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 28px;border-radius:8px;">
+                View Your Dashboard
+              </a>
+            </div>
+          </div>
+
+          <p style="text-align:center;color:#9ca3af;font-size:11px;margin-top:16px;">
+            Club De Stars Multipurpose Cooperative Society Ltd · Powered by JESZ LTD
+          </p>
+        </div>
+      `,
+    }),
+  });
+
+  if (!res.ok) {
+    const errBody = await res.text();
+    throw new Error(`Brevo send failed: ${res.status} ${errBody}`);
+  }
+}
+
 // ═══════════════════════════════════════════════════════════════
-//  FINALIZE TRANSACTION — handles regular members + kiddies
+//  FINALIZE TRANSACTION — regular members + kiddies
 // ═══════════════════════════════════════════════════════════════
 async function finalizeTransaction(approval, processingUser) {
   try {
@@ -2466,8 +2626,8 @@ async function finalizeTransaction(approval, processingUser) {
     /* ── Resolve the correct account owner ── */
     const isKiddies = approval.memberType === "kiddies" || !!approval.kiddiesMember;
 
-    let account       = null;
-    let memberRef     = null;
+    let account = null;
+    let memberRef = null;
     let memberDisplay = {};
 
     if (isKiddies) {
@@ -2479,14 +2639,14 @@ async function finalizeTransaction(approval, processingUser) {
         return { success: false, message: "Kiddies account not found" };
       }
 
-      account   = kiddiesDoc.account;
+      account = kiddiesDoc.account;
       memberRef = kiddiesDoc;
 
       memberDisplay = {
-        name:         `${kiddiesDoc.childFirstName} ${kiddiesDoc.childLastName}`,
+        name: `${kiddiesDoc.childFirstName} ${kiddiesDoc.childLastName}`,
         membershipID: kiddiesDoc.accountID || "N/A",
-        email:        kiddiesDoc.parent?.email || "N/A",
-        phone:        kiddiesDoc.parent?.phone || "N/A",
+        email: kiddiesDoc.parent?.email || "N/A",
+        phone: kiddiesDoc.parent?.phone || "N/A",
       };
     } else {
       const member = await User.findById(approval.member).populate("account");
@@ -2495,356 +2655,449 @@ async function finalizeTransaction(approval, processingUser) {
         return { success: false, message: "Member account not found" };
       }
 
-      account   = member.account;
+      account = member.account;
       memberRef = member;
 
       memberDisplay = {
-        name:         `${member.firstName} ${member.lastName}`,
+        name: `${member.firstName} ${member.lastName}`,
         membershipID: member.membershipID,
-        email:        member.email,
-        phone:        member.phone,
+        email: member.email,
+        phone: member.phone,
       };
     }
 
     const balanceBefore = account.balance;
-    let   balanceAfter  = balanceBefore;
-    const totalAmount   = approval.totalAmount;
+    const roiBefore = account.accumulativeROI || 0;
+    let balanceAfter = balanceBefore;
+    let roiAfter = roiBefore;
+    const totalAmount = approval.totalAmount;
 
-    /* ── Balance calculation ── */
-    switch (approval.paymentType) {
-      case "deposit":
-        balanceAfter += totalAmount;
-        break;
-
-      case "withdrawal":
-      case "direct-debit":
-        if (balanceBefore < totalAmount) {
-          return { success: false, message: "Insufficient balance" };
-        }
-        balanceAfter -= totalAmount;
-        break;
-
-      case "loan-repayment":
-        // Deposit account balance is untouched by a loan repayment.
-        break;
-
-      default:
-        return { success: false, message: "Invalid payment type" };
-    }
-
-    account.balance = balanceAfter;
-    await account.save();
+    let updatedLoan = null;
+    let debitPlan = null;
+    let debitApplied = false; // so we can refund the account if a later step fails
 
     /* ══════════════════════════════════════════════════════════════
-       LOAN REPAYMENT — actually liquidate the Loan document.
-       totalRepay/amount are fixed contract figures set at approval
-       and are never decremented here. Only paidAmount/
-       outstandingBalance move, matching the
-       /admin/loans/:id/approve-payment route.
+       LOAN REPAYMENT — debit member funds (balance / ROI / both) and
+       liquidate the Loan document. totalRepay/amount are fixed contract
+       figures and are never touched; only paidAmount / outstandingBalance
+       move (same as /admin/loans/:id/approve-payment).
     ══════════════════════════════════════════════════════════════ */
-    let updatedLoan = null;
-
     if (approval.paymentType === "loan-repayment") {
       if (isKiddies) {
         return { success: false, message: "Kiddies accounts do not support loan repayment." };
       }
-
       if (!approval.loan) {
         return { success: false, message: "No loan reference attached to this repayment." };
       }
 
-      updatedLoan = await Loan.findOne({
-        _id:  approval.loan,
-        user: memberRef._id,
-      });
-
+      updatedLoan = await Loan.findOne({ _id: approval.loan, user: memberRef._id });
       if (!updatedLoan) {
         return { success: false, message: "Loan not found for this repayment." };
       }
-
       if (!["approved", "overdue"].includes(updatedLoan.status)) {
         return { success: false, message: `This loan is ${updatedLoan.status} and cannot accept repayments.` };
       }
 
-      const currentOutstanding = updatedLoan.outstandingBalance ?? updatedLoan.totalRepay;
-      const loanPortion        = Math.min(totalAmount, currentOutstanding);
-      const overpaymentAmount  = parseFloat((totalAmount - currentOutstanding).toFixed(2));
-
-      updatedLoan.outstandingBalance = parseFloat(
-        Math.max(currentOutstanding - loanPortion, 0).toFixed(2)
-      );
-      updatedLoan.paidAmount = parseFloat(
-        ((updatedLoan.paidAmount || 0) + loanPortion).toFixed(2)
-      );
-
-      if (updatedLoan.outstandingBalance <= 0) {
-        updatedLoan.status = "paid";
-        updatedLoan.paidAt = new Date();
+      const currentOutstanding = round2(updatedLoan.outstandingBalance ?? updatedLoan.totalRepay);
+      if (totalAmount > currentOutstanding) {
+        return {
+          success: false,
+          message: `Amount (${naira(totalAmount)}) exceeds the loan outstanding balance of ${naira(currentOutstanding)}. Submit a new request for the correct amount.`,
+        };
       }
 
-      await updatedLoan.save();
+      // Re-check funds NOW (balances may have changed since submission)
+      debitPlan = planLoanDebit(account, totalAmount, approval.debitSource);
+      if (!debitPlan.ok) return { success: false, message: debitPlan.message };
 
-      // Overpayment beyond the loan's remaining balance is credited back
-      // to the member's savings account.
-      if (overpaymentAmount > 0) {
-        account.balance = parseFloat((account.balance + overpaymentAmount).toFixed(2));
-        balanceAfter     = account.balance;
-        await account.save();
+      // Atomic guarded debit: only succeeds if the funds are still there.
+      // (account.constructor is the Account model — no extra import needed)
+      const AccountModel = account.constructor;
+      const debited = await AccountModel.findOneAndUpdate(
+        {
+          _id: account._id,
+          balance: { $gte: debitPlan.fromBalance },
+          accumulativeROI: { $gte: debitPlan.fromRoi },
+        },
+        {
+          $inc: {
+            balance: -debitPlan.fromBalance,
+            accumulativeROI: -debitPlan.fromRoi,
+          },
+          $set: { updatedAt: new Date() },
+        },
+        { new: true }
+      );
 
-        await CompanyLedger.create({
-          type:        "overpayment_refund",
-          direction:   "out",
-          amount:      overpaymentAmount,
-          relatedUser: memberRef._id,
-          relatedLoan: updatedLoan._id,
-          description: `Loan overpayment surplus credited to member savings (${reference})`,
-          recordedBy:  processingUser?._id,
-          meta: { reference },
+      if (!debited) {
+        return { success: false, message: "Insufficient funds in the selected account(s) at the time of processing." };
+      }
+      debitApplied = true;
+
+      balanceAfter = round2(debited.balance);
+      roiAfter = round2(debited.accumulativeROI);
+      account = debited;
+
+      try {
+        updatedLoan.outstandingBalance = round2(Math.max(currentOutstanding - totalAmount, 0));
+        updatedLoan.paidAmount = round2((updatedLoan.paidAmount || 0) + totalAmount);
+
+        if (updatedLoan.outstandingBalance <= 0) {
+          updatedLoan.status = "paid";
+          updatedLoan.paidAt = new Date();
+        }
+
+        await updatedLoan.save();
+      } catch (loanErr) {
+        // refund the account so money never leaves without the loan moving
+        await AccountModel.findByIdAndUpdate(account._id, {
+          $inc: { balance: debitPlan.fromBalance, accumulativeROI: debitPlan.fromRoi },
+        });
+        console.error("Loan save failed, account debit refunded:", loanErr);
+        return { success: false, message: "Could not update the loan. No money was taken." };
+      }
+    } else {
+      /* ── Balance calculation for the other payment types ── */
+      switch (approval.paymentType) {
+        case "deposit":
+          balanceAfter += totalAmount;
+          break;
+
+        case "withdrawal":
+        case "direct-debit":
+          if (balanceBefore < totalAmount) {
+            return { success: false, message: "Insufficient balance" };
+          }
+          balanceAfter -= totalAmount;
+          break;
+
+        default:
+          return { success: false, message: "Invalid payment type" };
+      }
+
+      account.balance = balanceAfter;
+      await account.save();
+    }
+
+    try {
+      /* ── Create AdminPayment record ── */
+      const adminPayment = await AdminPayment.create({
+        admin: approval.initiatedBy,
+        member: isKiddies ? undefined : memberRef._id,
+        kiddiesMember: isKiddies ? memberRef._id : undefined,
+        memberType: isKiddies ? "kiddies" : "member",
+        paymentType: approval.paymentType,
+        amount: approval.amount,
+        chargeAmount: approval.chargeAmount,
+        totalAmount: approval.totalAmount,
+        loan: approval.loan || null,
+        chargeType: approval.chargeType || null,
+        paymentMethod: approval.paymentMethod,
+        reference,
+        notes: approval.notes,
+        balanceBefore,
+        balanceAfter,
+        debitSource: debitPlan ? approval.debitSource : null,
+        fromBalance: debitPlan ? debitPlan.fromBalance : 0,
+        fromRoi: debitPlan ? debitPlan.fromRoi : 0,
+        roiBefore: debitPlan ? roiBefore : null,
+        roiAfter: debitPlan ? roiAfter : null,
+        status: "successful",
+      });
+
+      /* ── Member transaction ledger ── */
+      let memberTransaction = null;
+
+      if (!isKiddies) {
+        const regularTypeMap = {
+          deposit: "deposit",
+          withdrawal: "withdrawal",
+          "direct-debit": "withdrawal",
+          "loan-repayment": "loan_payment",
+        };
+
+        const loanDesc = debitPlan
+          ? `Loan repayment from ${
+              approval.debitSource === "both"
+                ? `balance (${naira(debitPlan.fromBalance)}) + ROI (${naira(debitPlan.fromRoi)})`
+                : approval.debitSource === "roi"
+                ? "ROI"
+                : "account balance"
+            }`
+          : null;
+
+        memberTransaction = await Transaction.create({
+          user: memberRef._id,
+          type: regularTypeMap[approval.paymentType] || "deposit",
+          amount: totalAmount,
+          status: "successful",
+          description: approval.notes || loanDesc || `Admin ${approval.paymentType.replace(/-/g, " ")}`,
+          reference,
+          method: approval.paymentMethod,
+        });
+      } else {
+        /* ── KiddiesTransaction schema constraints:
+             type          enum: "deposit" | "interest" | "fee" | "withdrawal"
+             status        enum: "pending" | "completed" | "failed"
+             paymentMethod enum: "paystack" | "cooperative" | "interest" | "system"
+             parent        ObjectId → User  (required)
+             balanceAfter  Number           (required)
+        ── */
+        const kiddiesTypeMap = {
+          deposit: "deposit",
+          withdrawal: "withdrawal",
+          "direct-debit": "fee",
+        };
+
+        const kiddiesMethodMap = {
+          cash: "cooperative",
+          "bank-transfer": "cooperative",
+          pos: "cooperative",
+          online: "cooperative",
+          cheque: "cooperative",
+        };
+
+        await KiddiesTransaction.create({
+          kiddiesAccount: memberRef._id,
+          parent: memberRef.parent?._id || memberRef.parent,
+          type: kiddiesTypeMap[approval.paymentType] || "deposit",
+          amount: totalAmount,
+          balanceAfter,
+          description: approval.notes || `Admin ${approval.paymentType.replace(/-/g, " ")}`,
+          reference,
+          status: "completed",
+          paymentMethod: kiddiesMethodMap[approval.paymentMethod] || "cooperative",
         });
       }
-    }
 
-    /* ── Create AdminPayment record ── */
-    const adminPayment = await AdminPayment.create({
-      admin:         approval.initiatedBy,
-      member:        isKiddies ? undefined : memberRef._id,
-      kiddiesMember: isKiddies ? memberRef._id : undefined,
-      memberType:    isKiddies ? "kiddies" : "member",
-      paymentType:   approval.paymentType,
-      amount:        approval.amount,
-      chargeAmount:  approval.chargeAmount,
-      totalAmount:   approval.totalAmount,
-      loan:          approval.loan       || null,
-      chargeType:    approval.chargeType || null,
-      paymentMethod: approval.paymentMethod,
-      reference,
-      notes:         approval.notes,
-      balanceBefore,
-      balanceAfter,
-      status:        "successful",
-    });
-
-    /* ── Member transaction ledger ── */
-    let memberTransaction = null;
-
-    if (!isKiddies) {
-      // Map paymentType to the regular Transaction type enum
-      const regularTypeMap = {
-        "deposit":        "deposit",
-        "withdrawal":     "withdrawal",
-        "direct-debit":   "withdrawal",
-        "loan-repayment": "loan_payment",
+      /* ── Payment record ── */
+      const paymentTypeMap = {
+        deposit: "deposit",
+        withdrawal: "extra_charge",
+        "direct-debit": "extra_charge",
+        "loan-repayment": "loan_repayment",
       };
 
-      memberTransaction = await Transaction.create({
-        user:        memberRef._id,
-        type:        regularTypeMap[approval.paymentType] || "deposit",
-        amount:      totalAmount,
-        status:      "successful",
-        description: approval.notes || `Admin ${approval.paymentType.replace(/-/g, " ")}`,
-        reference,
-        method:      approval.paymentMethod,
+      await Payment.create({
+        user: isKiddies ? memberRef.parent?._id || memberRef.parent : memberRef._id,
+        email: memberDisplay.email,
+        amount: totalAmount,
+        reference: `APPR-${reference}`,
+        payeeName: memberDisplay.name,
+        paymentType: paymentTypeMap[approval.paymentType] || "deposit",
+        // the loan-payments dashboard filters on Payment.loanId existing
+        loanId: approval.paymentType === "loan-repayment" ? approval.loan : undefined,
+        status: "success",
       });
-    } else {
-      /* ── KiddiesTransaction schema constraints:
-           type          enum: "deposit" | "interest" | "fee" | "withdrawal"
-           status        enum: "pending" | "completed" | "failed"   ← NOT "successful"
-           paymentMethod enum: "paystack" | "cooperative" | "interest" | "system"
-           parent        ObjectId → User  (required)
-           balanceAfter  Number           (required)
-      ── */
-      const kiddiesTypeMap = {
-        "deposit":      "deposit",
-        "withdrawal":   "withdrawal",
-        "direct-debit": "fee",        // direct debit = a charge/fee on the account
+
+      /* ── Company ledger ── */
+      const ledgerTypeMap = {
+        deposit: isKiddies ? "kiddies_deposit_approve" : "deposit",
+        withdrawal: "withdrawal",
+        "direct-debit": "forced_withdrawal",
+        "loan-repayment": "loan_repayment",
       };
 
-      // All admin-processed methods map to "cooperative"
-      const kiddiesMethodMap = {
-        "cash":          "cooperative",
-        "bank-transfer": "cooperative",
-        "pos":           "cooperative",
-        "online":        "cooperative",
-        "cheque":        "cooperative",
+      const ledgerDirectionMap = {
+        deposit: "in",
+        withdrawal: "out",
+        "direct-debit": "out",
+        "loan-repayment": "in",
       };
 
-      await KiddiesTransaction.create({
-        kiddiesAccount: memberRef._id,
-        parent:         memberRef.parent?._id || memberRef.parent,  // required by schema
-        type:           kiddiesTypeMap[approval.paymentType] || "deposit",
-        amount:         totalAmount,
-        balanceAfter,                                               // required by schema
-        description:    approval.notes || `Admin ${approval.paymentType.replace(/-/g, " ")}`,
-        reference,
-        status:         "completed",                                // valid enum value
-        paymentMethod:  kiddiesMethodMap[approval.paymentMethod] || "cooperative",
-      });
-    }
-
-    /* ── Payment record ── */
-    const paymentTypeMap = {
-      "deposit":        "deposit",
-      "withdrawal":     "extra_charge",
-      "direct-debit":   "extra_charge",
-      "loan-repayment": "loan_repayment",
-    };
-
-    await Payment.create({
-      user:        isKiddies ? (memberRef.parent?._id || memberRef.parent) : memberRef._id,
-      email:       memberDisplay.email,
-      amount:      totalAmount,
-      reference:   `APPR-${reference}`,
-      payeeName:   memberDisplay.name,
-      paymentType: paymentTypeMap[approval.paymentType] || "deposit",
-      // Loan-repayment specific — the loan-payments dashboard filters on
-      // Payment.loanId existing, so without this the approved repayment
-      // never shows up there.
-      loanId:      approval.paymentType === "loan-repayment" ? approval.loan : undefined,
-      status:      "success",
-    });
-
-    /* ── Company ledger ── */
-    const ledgerTypeMap = {
-      "deposit":        isKiddies ? "kiddies_deposit_approve" : "deposit",
-      "withdrawal":     "withdrawal",
-      "direct-debit":   "forced_withdrawal",
-      "loan-repayment": "loan_repayment",
-    };
-
-    const ledgerDirectionMap = {
-      "deposit":        "in",
-      "withdrawal":     "out",
-      "direct-debit":   "out",
-      "loan-repayment": "in",
-    };
-
-    await CompanyLedger.create({
-      type:      ledgerTypeMap[approval.paymentType]      || "deposit",
-      direction: ledgerDirectionMap[approval.paymentType] || "in",
-      amount:    totalAmount,
-      relatedUser: isKiddies
-        ? (memberRef.parent?._id || memberRef.parent || undefined)
-        : memberRef._id,
-      relatedLoan:        updatedLoan?._id || undefined,
-      relatedTransaction: memberTransaction?._id || undefined,
-      description: `${approval.paymentType.replace(/-/g, " ")} — ${memberDisplay.name}${isKiddies ? " [Kiddies]" : ""} via admin approval`,
-      recordedBy:  processingUser?._id,
-      meta: {
-        adminPaymentId: adminPayment._id,
-        approvalId:     approval._id,
-        memberType:     isKiddies ? "kiddies" : "member",
-        membershipID:   memberDisplay.membershipID,
-        balanceBefore,
-        balanceAfter,
-        paymentMethod:  approval.paymentMethod,
-        reference,
-      },
-    });
-
-    /* ── Financial report recording ── */
-    if (approval.paymentType === "deposit") {
-      await DepositReport.create({
-        member:          isKiddies ? undefined : memberRef._id,
-        kiddiesMember:   isKiddies ? memberRef._id : undefined,
-        account:         account._id,
-        amount:          totalAmount,
-        type:            approval.paymentMethod || "bank_transfer",
-        reference:       `DEP-${reference}`,
-        description:     approval.notes || "Admin approved deposit",
-        status:          "approved",
-        balanceBefore,
-        balanceAfter,
-        processedBy:     processingUser?._id,
-        processedByRole: processingUser?.role?.name || "admin",
-        processedAt:     new Date(),
-        notes:           approval.notes,
-      });
-    }
-
-    if (approval.paymentType === "withdrawal" || approval.paymentType === "direct-debit") {
-      await WithdrawalReport.create({
-        member:          isKiddies ? undefined : memberRef._id,
-        kiddiesMember:   isKiddies ? memberRef._id : undefined,
-        account:         account._id,
-        amount:          totalAmount,
-        netAmount:       totalAmount,
-        type:            approval.paymentMethod || "bank_transfer",
-        reference:       `WDR-${reference}`,
-        description:     approval.notes || "Admin processed withdrawal",
-        status:          "approved",
-        balanceBefore,
-        balanceAfter,
-        approvedBy:      processingUser?._id,
-        approvedByRole:  processingUser?.role?.name || "admin",
-        approvedAt:      new Date(),
-        notes:           approval.notes,
-      });
-    }
-
-    /* ── Audit log ── */
-    await AdminActionLog.create({
-      admin:       processingUser?._id,
-      adminRole:   processingUser?.role?.name || "admin",
-      actionType:  approval.paymentType === "deposit" ? "deposit_approve" : "withdrawal_approve",
-      targetUser:  isKiddies ? undefined : memberRef._id,
-      targetModel: "AdminPayment",
-      targetId:    adminPayment._id,
-      description: `Processed ${approval.paymentType} for ${memberDisplay.email}${isKiddies ? " [Kiddies Account]" : ""}`,
-      changes: {
-        amount:        totalAmount,
-        balanceBefore,
-        balanceAfter,
-        reference,
-        memberType:    isKiddies ? "kiddies" : "member",
-      },
-      status: "success",
-    });
-
-    /* ── Finalise approval ── */
-    approval.adminPayment = adminPayment._id;
-    approval.status       = "processed";
-    approval.finalizedAt  = new Date();
-    await approval.save();
-
-    return {
-      success: true,
-      transaction: {
-        id:            adminPayment._id,
-        reference,
-        date:          adminPayment.createdAt,
-        type:          approval.paymentType,
-        amount:        approval.amount,
-        chargeAmount:  approval.chargeAmount,
-        totalAmount:   approval.totalAmount,
-        balanceBefore,
-        balanceAfter,
-        paymentMethod: approval.paymentMethod,
-        notes:         approval.notes,
-        memberType:    isKiddies ? "kiddies" : "member",
-        member: {
-          name:         memberDisplay.name,
+      await CompanyLedger.create({
+        type: ledgerTypeMap[approval.paymentType] || "deposit",
+        direction: ledgerDirectionMap[approval.paymentType] || "in",
+        amount: totalAmount,
+        relatedUser: isKiddies
+          ? memberRef.parent?._id || memberRef.parent || undefined
+          : memberRef._id,
+        relatedLoan: updatedLoan?._id || undefined,
+        relatedTransaction: memberTransaction?._id || undefined,
+        description: `${approval.paymentType.replace(/-/g, " ")} — ${memberDisplay.name}${isKiddies ? " [Kiddies]" : ""} via admin approval`,
+        recordedBy: processingUser?._id,
+        meta: {
+          adminPaymentId: adminPayment._id,
+          approvalId: approval._id,
+          memberType: isKiddies ? "kiddies" : "member",
           membershipID: memberDisplay.membershipID,
-          email:        memberDisplay.email,
-          phone:        memberDisplay.phone,
+          balanceBefore,
+          balanceAfter,
+          roiBefore: debitPlan ? roiBefore : undefined,
+          roiAfter: debitPlan ? roiAfter : undefined,
+          debitSource: debitPlan ? approval.debitSource : undefined,
+          fromBalance: debitPlan ? debitPlan.fromBalance : undefined,
+          fromRoi: debitPlan ? debitPlan.fromRoi : undefined,
+          paymentMethod: approval.paymentMethod,
+          reference,
         },
-        loan: updatedLoan ? {
-          id:                 updatedLoan._id,
+      });
+
+      /* ── Financial report recording ── */
+      if (approval.paymentType === "deposit") {
+        await DepositReport.create({
+          member: isKiddies ? undefined : memberRef._id,
+          kiddiesMember: isKiddies ? memberRef._id : undefined,
+          account: account._id,
+          amount: totalAmount,
+          type: approval.paymentMethod || "bank_transfer",
+          reference: `DEP-${reference}`,
+          description: approval.notes || "Admin approved deposit",
+          status: "approved",
+          balanceBefore,
+          balanceAfter,
+          processedBy: processingUser?._id,
+          processedByRole: processingUser?.role?.name || "admin",
+          processedAt: new Date(),
+          notes: approval.notes,
+        });
+      }
+
+      if (approval.paymentType === "withdrawal" || approval.paymentType === "direct-debit") {
+        await WithdrawalReport.create({
+          member: isKiddies ? undefined : memberRef._id,
+          kiddiesMember: isKiddies ? memberRef._id : undefined,
+          account: account._id,
+          amount: totalAmount,
+          netAmount: totalAmount,
+          type: approval.paymentMethod || "bank_transfer",
+          reference: `WDR-${reference}`,
+          description: approval.notes || "Admin processed withdrawal",
+          status: "approved",
+          balanceBefore,
+          balanceAfter,
+          approvedBy: processingUser?._id,
+          approvedByRole: processingUser?.role?.name || "admin",
+          approvedAt: new Date(),
+          notes: approval.notes,
+        });
+      }
+
+      /* ── Audit log ── */
+      await AdminActionLog.create({
+        admin: processingUser?._id,
+        adminRole: processingUser?.role?.name || "admin",
+        actionType: approval.paymentType === "deposit" ? "deposit_approve" : "withdrawal_approve",
+        targetUser: isKiddies ? undefined : memberRef._id,
+        targetModel: "AdminPayment",
+        targetId: adminPayment._id,
+        description: `Processed ${approval.paymentType} for ${memberDisplay.email}${isKiddies ? " [Kiddies Account]" : ""}${
+          debitPlan ? ` (debited ${approval.debitSource}: balance ${naira(debitPlan.fromBalance)}, ROI ${naira(debitPlan.fromRoi)})` : ""
+        }`,
+        changes: {
+          amount: totalAmount,
+          balanceBefore,
+          balanceAfter,
+          roiBefore: debitPlan ? roiBefore : undefined,
+          roiAfter: debitPlan ? roiAfter : undefined,
+          debitSource: debitPlan ? approval.debitSource : undefined,
+          reference,
+          memberType: isKiddies ? "kiddies" : "member",
+        },
+        status: "success",
+      });
+
+      /* ── Finalise approval ── */
+      approval.adminPayment = adminPayment._id;
+      approval.status = "processed";
+      approval.finalizedAt = new Date();
+      await approval.save();
+
+       if (debitPlan && updatedLoan && !isKiddies && memberRef.email) {
+        sendLoanRepaymentEmail({
+          email:              memberRef.email,
+          firstName:          memberRef.firstName,
+          amountPaid:         totalAmount,
+          debitSource:        approval.debitSource,
+          fromBalance:        debitPlan.fromBalance,
+          fromRoi:            debitPlan.fromRoi,
+          loanAmount:         updatedLoan.amount,
           totalRepay:         updatedLoan.totalRepay,
-          paidAmount:         updatedLoan.paidAmount,
           outstandingBalance: updatedLoan.outstandingBalance,
-          status:             updatedLoan.status,
-        } : null,
-        processedBy: processingUser
-          ? `${processingUser.firstName} ${processingUser.lastName}`
-          : "System",
-      },
-    };
+          loanCleared:        updatedLoan.status === "paid" || updatedLoan.outstandingBalance <= 0,
+          balanceAfter,
+          roiAfter,
+          reference,
+          dashboardUrl:       process.env.DASHBOARD_URL || "https://jesltd.com/login",
+        }).catch((mailErr) => {
+          console.error("Loan repayment email failed to send:", mailErr);
+        });
+      }
+
+      return {
+        success: true,
+        transaction: {
+          id: adminPayment._id,
+          reference,
+          date: adminPayment.createdAt,
+          type: approval.paymentType,
+          amount: approval.amount,
+          chargeAmount: approval.chargeAmount,
+          totalAmount: approval.totalAmount,
+          balanceBefore,
+          balanceAfter,
+          roiBefore: debitPlan ? roiBefore : null,
+          roiAfter: debitPlan ? roiAfter : null,
+          debitSource: debitPlan ? approval.debitSource : null,
+          fromBalance: debitPlan ? debitPlan.fromBalance : 0,
+          fromRoi: debitPlan ? debitPlan.fromRoi : 0,
+          paymentMethod: approval.paymentMethod,
+          notes: approval.notes,
+          memberType: isKiddies ? "kiddies" : "member",
+          member: {
+            name: memberDisplay.name,
+            membershipID: memberDisplay.membershipID,
+            email: memberDisplay.email,
+            phone: memberDisplay.phone,
+          },
+          loan: updatedLoan
+            ? {
+                id: updatedLoan._id,
+                totalRepay: updatedLoan.totalRepay,
+                paidAmount: updatedLoan.paidAmount,
+                outstandingBalance: updatedLoan.outstandingBalance,
+                status: updatedLoan.status,
+              }
+            : null,
+          processedBy: processingUser
+            ? `${processingUser.firstName} ${processingUser.lastName}`
+            : "System",
+        },
+      };
+    } catch (postErr) {
+      // A record-keeping step failed AFTER money moved. For loan repayments we
+      // can safely undo both the account debit and the loan change.
+      console.error("Finalize post-processing error:", postErr);
+
+      if (debitApplied && debitPlan && updatedLoan) {
+        try {
+          const AccountModel = account.constructor;
+          await AccountModel.findByIdAndUpdate(account._id, {
+            $inc: { balance: debitPlan.fromBalance, accumulativeROI: debitPlan.fromRoi },
+          });
+          updatedLoan.outstandingBalance = round2((updatedLoan.outstandingBalance || 0) + totalAmount);
+          updatedLoan.paidAmount = round2(Math.max((updatedLoan.paidAmount || 0) - totalAmount, 0));
+          if (updatedLoan.status === "paid") {
+            updatedLoan.status = "approved";
+            updatedLoan.paidAt = undefined;
+          }
+          await updatedLoan.save();
+          return { success: false, message: "Processing failed and the repayment was reversed. Please try again." };
+        } catch (revertErr) {
+          console.error("CRITICAL: could not reverse loan repayment:", revertErr);
+          return {
+            success: false,
+            message: "Processing failed part-way. Check the member account and loan manually before retrying.",
+          };
+        }
+      }
+      throw postErr;
+    }
   } catch (err) {
     console.error("Finalize transaction error:", err);
     return { success: false, message: "Transaction finalization failed" };
   }
 }
-
 
 
 // DEPOSITS ROUTE STARTS HERE 

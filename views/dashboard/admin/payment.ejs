@@ -84,6 +84,8 @@ main{margin-left:var(--sb);padding:24px 28px 40px;max-width:1400px}
 .notice i{color:var(--amber);margin-top:2px;flex:none}
 .notice.red{background:rgba(224,69,69,.08);border-color:rgba(224,69,69,.25)}.notice.red i{color:var(--red)}
 .notice.pink{background:rgba(219,39,119,.08);border-color:rgba(219,39,119,.25)}.notice.pink i{color:var(--pink)}
+.notice.blue{background:rgba(47,107,255,.08);border-color:rgba(47,107,255,.25)}.notice.blue i{color:var(--brand)}
+.notice.green{background:rgba(14,159,110,.08);border-color:rgba(14,159,110,.25)}.notice.green i{color:var(--green)}
 
 /* type cards */
 .types{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
@@ -112,7 +114,8 @@ textarea.in{resize:vertical}
 .ai{padding:12px 14px;cursor:pointer;border-bottom:1px solid var(--line)}
 .ai:last-child{border:0}.ai:hover{background:var(--card2)}
 .ai b{display:block;font-size:13.5px}.ai small{color:var(--mut);font-size:12px;display:block;overflow-wrap:anywhere}
-.bal{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:20px;background:rgba(14,159,110,.13);color:var(--green);font-size:11px;font-weight:700}
+.bal{display:inline-block;margin-top:4px;margin-right:4px;padding:2px 8px;border-radius:20px;background:rgba(14,159,110,.13);color:var(--green);font-size:11px;font-weight:700}
+.bal.roi{background:rgba(109,74,255,.13);color:var(--brand2)}
 .kt{display:inline-flex;gap:5px;align-items:center;padding:2px 8px;border-radius:20px;font-size:10.5px;font-weight:700;background:rgba(219,39,119,.13);color:var(--pink);margin-bottom:3px}
 .mres{padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card2);margin-bottom:16px;display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
 .mres.kid{border-color:rgba(219,39,119,.3)}
@@ -120,7 +123,7 @@ textarea.in{resize:vertical}
 .mres h4{font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere}
 .mres small{color:var(--mut);font-size:12px;overflow-wrap:anywhere}
 .tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(217,138,11,.14);color:var(--amber);white-space:nowrap}
-.tag.grn{background:rgba(14,159,110,.13);color:var(--green)}.tag.red{background:rgba(224,69,69,.14);color:var(--red)}.tag.pk{background:rgba(219,39,119,.13);color:var(--pink)}.tag.bl{background:rgba(47,107,255,.14);color:var(--brand)}
+.tag.grn{background:rgba(14,159,110,.13);color:var(--green)}.tag.red{background:rgba(224,69,69,.14);color:var(--red)}.tag.pk{background:rgba(219,39,119,.13);color:var(--pink)}.tag.bl{background:rgba(47,107,255,.14);color:var(--brand)}.tag.pu{background:rgba(109,74,255,.14);color:var(--brand2)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:12px;font-weight:600;font-size:13px;transition:.2s;line-height:1.25}
 .btn:hover{opacity:.9}.btn:disabled{opacity:.45;cursor:not-allowed}
 .btn-p{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
@@ -130,6 +133,18 @@ textarea.in{resize:vertical}
 .btn-w{width:100%}
 .lnbox{margin-top:10px;padding:12px;border-radius:12px;background:rgba(217,138,11,.08);border:1px solid rgba(217,138,11,.3);display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .lnbox small{display:block;color:var(--mut);font-size:11px}
+
+/* debit source picker (loan repayment) */
+.srcs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.src{display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;border:1.5px solid var(--line);background:var(--card2);cursor:pointer;transition:.2s;min-width:0}
+.src:hover{border-color:var(--brand)}
+.src.chk{border-color:var(--brand);background:linear-gradient(180deg,color-mix(in srgb,var(--brand) 9%,var(--card)),var(--card))}
+.src input{width:18px;height:18px;accent-color:var(--brand);flex:none}
+.src .i{flex:1;min-width:0}
+.src .i b{display:block;font-size:13px}
+.src .i small{display:block;font-size:11.5px;color:var(--mut);overflow-wrap:anywhere}
+.src .ck{color:var(--brand);display:none}.src.chk .ck{display:block}
+.src.disabled{opacity:.5;cursor:not-allowed}
 
 /* approvers */
 .apl{border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--card2);max-height:300px;overflow-y:auto}
@@ -213,6 +228,7 @@ textarea.in{resize:vertical}
   .tx{gap:10px}.ti{width:36px;height:36px}
   .dg{grid-template-columns:1fr}
   .lnbox{grid-template-columns:1fr}
+  .srcs{grid-template-columns:1fr}
 }
 @media print{body>*:not(#printReceipt){display:none!important}#printReceipt{display:block!important;color:#000;background:#fff;padding:20px}}
 </style>
@@ -304,7 +320,7 @@ textarea.in{resize:vertical}
     <div class="types">
       <button class="act" id="card-deposit" onclick="handlePaymentTypeClick('deposit',this)"><span class="ic c-green"><i class="fa-solid fa-plus"></i></span>Deposit<small>Add funds to an account</small></button>
       <button class="act" id="card-withdrawal" onclick="handlePaymentTypeClick('withdrawal',this)"><span class="ic c-red"><i class="fa-solid fa-minus"></i></span>Withdrawal<small>Debit an account</small></button>
-      <button class="act" id="card-loan-repayment" onclick="handlePaymentTypeClick('loan-repayment',this)"><span class="ic c-amber"><i class="fa-solid fa-hand-holding-dollar"></i></span>Loan Repayment<small>Members only</small></button>
+      <button class="act" id="card-loan-repayment" onclick="handlePaymentTypeClick('loan-repayment',this)"><span class="ic c-amber"><i class="fa-solid fa-hand-holding-dollar"></i></span>Loan Repayment<small>Debit balance / ROI</small></button>
       <button class="act" id="card-direct-debit" onclick="handlePaymentTypeClick('direct-debit',this)"><span class="ic c-purple"><i class="fa-solid fa-building-columns"></i></span>Direct Debit<small>Charges &amp; fees</small></button>
     </div>
   </section>
@@ -332,17 +348,15 @@ textarea.in{resize:vertical}
               <h4><span id="memberName"></span><span class="tag pk" id="kiddiesAccountBadge" style="display:none"><i class="fa-solid fa-baby"></i>Kiddies</span></h4>
               <small><span id="memberID"></span> · <span id="memberEmail"></span></small>
               <div id="kiddiesParentInfo" class="notice pink" style="display:none;margin-top:8px"><i class="fa-solid fa-user-group"></i><span>Parent: <b id="kiddiesParentName">—</b> · ID: <b id="kiddiesParentID">—</b></span></div>
-              <div style="margin-top:8px"><span class="tag grn"><i class="fa-solid fa-wallet"></i>₦<span id="memberBalance">0</span></span></div>
+              <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+                <span class="tag grn"><i class="fa-solid fa-wallet"></i>Balance ₦<span id="memberBalance">0</span></span>
+                <span class="tag pu"><i class="fa-solid fa-chart-line"></i>ROI ₦<span id="memberRoi">0</span></span>
+              </div>
             </div>
             <button class="btn btn-d btn-sm" onclick="clearMember()"><i class="fa-solid fa-xmark"></i>Clear</button>
           </div>
 
           <div id="kiddiesLoanWarning" class="notice" style="display:none;margin-bottom:16px"><i class="fa-solid fa-triangle-exclamation"></i>Kiddies accounts do not support loan repayment. Please pick a different payment type.</div>
-
-          <div class="fg">
-            <label class="l" for="paymentAmount"><span><i class="fa-solid fa-money-bill-wave"></i> Amount (₦) <span class="req">*</span></span></label>
-            <input type="number" inputmode="decimal" class="in" id="paymentAmount" placeholder="Enter amount" min="1" step="0.01" oninput="calculateTotal()">
-          </div>
 
           <div class="fg" id="loanSelection" style="display:none">
             <label class="l" for="loanSelect"><span><i class="fa-solid fa-file-contract"></i> Select Loan <span class="req">*</span></span></label>
@@ -351,6 +365,34 @@ textarea.in{resize:vertical}
               <div><small>Total Repayable</small><b>₦<span id="loanTotalRepay">0</span></b></div>
               <div><small>Balance Remaining</small><b style="color:var(--red)">₦<span id="loanBalanceRemaining">0</span></b></div>
             </div>
+          </div>
+
+          <div class="fg">
+            <label class="l" for="paymentAmount"><span><i class="fa-solid fa-money-bill-wave"></i> Amount (₦) <span class="req">*</span></span></label>
+            <input type="number" inputmode="decimal" class="in" id="paymentAmount" placeholder="Enter amount" min="1" step="0.01" oninput="calculateTotal()">
+          </div>
+
+          <!-- Which member funds to debit (loan repayment only) -->
+          <div class="fg" id="debitSourceDiv" style="display:none">
+            <label class="l">
+              <span><i class="fa-solid fa-wallet"></i> Debit From <span class="req">*</span></span>
+              <span class="tag red" id="debitSrcBadge"><i class="fa-solid fa-circle-exclamation"></i>Pick at least one</span>
+            </label>
+            <div class="srcs">
+              <label class="src" id="srcBalanceCard">
+                <input type="checkbox" id="srcBalance" onchange="handleSourceToggle()">
+                <div class="i"><b>Account Balance</b><small>Available ₦<span id="availBalance">0</span></small></div>
+                <i class="fa-solid fa-circle-check ck"></i>
+              </label>
+              <label class="src" id="srcRoiCard">
+                <input type="checkbox" id="srcRoi" onchange="handleSourceToggle()">
+                <div class="i"><b>ROI Account</b><small>Available ₦<span id="availRoi">0</span></small></div>
+                <i class="fa-solid fa-circle-check ck"></i>
+              </label>
+            </div>
+            <div class="notice blue" style="margin-top:10px"><i class="fa-solid fa-circle-info"></i><span>Tick <b>both</b> to combine them. The balance is used first and ROI covers whatever is left.</span></div>
+            <div class="notice red" id="debitMsg" style="display:none;margin-top:10px"><i class="fa-solid fa-triangle-exclamation"></i><span id="debitMsgText"></span></div>
+            <div class="notice green" id="debitSplit" style="display:none;margin-top:10px"><i class="fa-solid fa-code-branch"></i><span id="debitSplitText"></span></div>
           </div>
 
           <div class="fg" id="chargeTypeDiv" style="display:none">
@@ -417,7 +459,13 @@ textarea.in{resize:vertical}
           <div class="sr t"><span>Total</span><b style="color:var(--green)">₦<span id="summaryTotal">0</span></b></div>
           <div class="box">
             <div class="sr" style="padding-top:0"><span>Current balance</span><b>₦<span id="summaryCurrentBalance">0</span></b></div>
+            <div class="sr" id="rowFromBalance" style="display:none"><span>Debit from balance</span><b style="color:var(--red)">-₦<span id="summaryFromBalance">0</span></b></div>
             <div class="sr" style="padding-bottom:0"><span>Balance after</span><b style="color:var(--brand)">₦<span id="summaryNewBalance">0</span></b></div>
+          </div>
+          <div class="box" id="roiBox" style="display:none">
+            <div class="sr" style="padding-top:0"><span>Current ROI</span><b>₦<span id="summaryCurrentRoi">0</span></b></div>
+            <div class="sr"><span>Debit from ROI</span><b style="color:var(--red)">-₦<span id="summaryFromRoi">0</span></b></div>
+            <div class="sr" style="padding-bottom:0"><span>ROI after</span><b style="color:var(--brand2)">₦<span id="summaryNewRoi">0</span></b></div>
           </div>
           <div class="box"><small class="h"><i class="fa-solid fa-hashtag"></i> Reference</small><div id="summaryRefValue" style="color:var(--mut);font-style:italic;font-size:13px;overflow-wrap:anywhere">Not entered yet</div></div>
           <div class="box"><small class="h"><i class="fa-solid fa-user-check"></i> Approvers</small><div id="sidebarApproverList"><small style="color:var(--mut);font-style:italic">None selected yet</small></div></div>
@@ -472,6 +520,12 @@ textarea.in{resize:vertical}
           memberPhone: isKiddies ? (txn.kiddiesMember?.parent?.phone || 'N/A') : (txn.member?.phone || 'N/A'),
           isKiddies: isKiddies, amount: txn.amount, method: txn.paymentMethod.replace(/-/g,' ').toUpperCase(),
           fee: txn.chargeAmount || 0, balanceBefore: txn.balanceBefore, balanceAfter: txn.balanceAfter,
+          isLoan: txn.paymentType === 'loan-repayment',
+          debitSource: txn.debitSource || null,
+          fromBalance: txn.fromBalance || 0,
+          fromRoi: txn.fromRoi || 0,
+          roiBefore: (txn.roiBefore === undefined ? null : txn.roiBefore),
+          roiAfter: (txn.roiAfter === undefined ? null : txn.roiAfter),
           processedBy: processedBy, notes: txn.notes || 'No additional notes',
           approverNames: approverNames || 'N/A', approvalDetail: approvalDetail || 'N/A',
           finalizedAt: txn.finalizedAt ? new Date(txn.finalizedAt).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}) : 'N/A'
@@ -536,7 +590,9 @@ const PERMISSIONS = {
 };
 const $ = id => document.getElementById(id);
 const fmtN = n => Number(n||0).toLocaleString();
+const r2 = n => Math.round((Number(n||0)+Number.EPSILON)*100)/100;
 function escHtml(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function srcLabel(s){return s==='both'?'Balance + ROI':s==='roi'?'ROI account':s==='balance'?'Account balance':'—';}
 function openM(id){$(id).classList.add('show');document.body.style.overflow='hidden';}
 function closeM(id){$(id).classList.remove('show');if(!$('sidebar').classList.contains('open')&&!document.querySelector('.mo.show'))document.body.style.overflow='';}
 document.querySelectorAll('.mo').forEach(m=>m.addEventListener('click',e=>{if(e.target===m&&m.id!=='notifyModal')closeM(m.id);}));
@@ -611,6 +667,7 @@ function selectPaymentType(type,el){
   const t=titles[type]||['fa-file-invoice-dollar','Payment Details'];
   $('formTitle').innerHTML='<i class="fa-solid '+t[0]+'"></i>'+t[1];
   $('loanSelection').style.display=type==='loan-repayment'?'block':'none';
+  $('debitSourceDiv').style.display=type==='loan-repayment'?'block':'none';
   $('chargeTypeDiv').style.display=type==='direct-debit'?'block':'none';
   clearMember();
   const f=$('paymentForm');f.style.display='block';
@@ -631,7 +688,7 @@ function handleMemberSearch(){
       results.forEach(m=>{
         const k=m.entityType==='kiddies';
         const div=document.createElement('div');div.className='ai';
-        div.innerHTML=(k?'<span class="kt"><i class="fa-solid fa-baby"></i>Kiddies</span>':'')+'<b>'+escHtml(m.name)+'</b><small>'+escHtml(m.membershipID)+' · '+(k?'Parent: '+escHtml(m.parentName||'—'):escHtml(m.email))+'</small><span class="bal">₦'+fmtN(m.balance)+'</span>';
+        div.innerHTML=(k?'<span class="kt"><i class="fa-solid fa-baby"></i>Kiddies</span>':'')+'<b>'+escHtml(m.name)+'</b><small>'+escHtml(m.membershipID)+' · '+(k?'Parent: '+escHtml(m.parentName||'—'):escHtml(m.email))+'</small><span class="bal">Bal ₦'+fmtN(m.balance)+'</span>'+(k?'':'<span class="bal roi">ROI ₦'+fmtN(m.roi)+'</span>');
         div.addEventListener('click',()=>selectMember(m));
         dd.appendChild(div);
       });
@@ -645,6 +702,8 @@ function selectMember(m){
   $('memberSearch').value=m.name;$('autocompleteDropdown').classList.remove('show');
   $('memberName').textContent=m.name;$('memberID').textContent=m.membershipID;
   $('memberEmail').textContent=m.email||'N/A';$('memberBalance').textContent=fmtN(m.balance);
+  $('memberRoi').textContent=fmtN(m.roi);
+  $('availBalance').textContent=fmtN(m.balance);$('availRoi').textContent=fmtN(m.roi);
   $('summaryCurrentBalance').textContent=fmtN(m.balance);
   $('kiddiesAccountBadge').style.display=k?'':'none';
   const p=$('kiddiesParentInfo');
@@ -652,7 +711,11 @@ function selectMember(m){
   $('memberResultCard').classList.toggle('kid',k);
   const ls=$('loanSelect');ls.innerHTML='<option value="">— Select a loan —</option>';
   if(!k&&m.loans&&m.loans.length){
-    m.loans.forEach(l=>{const o=document.createElement('option');o.value=l.id;o.dataset.total=l.totalRepay;o.dataset.balance=l.balanceRemaining;o.textContent='₦'+fmtN(l.originalAmount)+' — '+l.duration;ls.appendChild(o);});
+    m.loans.forEach(l=>{
+      const o=document.createElement('option');o.value=l.id;o.dataset.total=l.totalRepay;o.dataset.balance=l.balanceRemaining;
+      o.textContent='₦'+fmtN(l.originalAmount)+' — '+l.duration+' · owing ₦'+fmtN(l.balanceRemaining)+(l.status==='overdue'?' (OVERDUE)':'');
+      ls.appendChild(o);
+    });
   }else{const o=document.createElement('option');o.disabled=true;o.textContent=k?'Not applicable for kiddies accounts':'No active loans found';ls.appendChild(o);}
   $('memberDetails').style.display='block';
   refreshKiddiesUI();calculateTotal();
@@ -663,7 +726,9 @@ function refreshKiddiesUI(){
   const k=selectedMember.entityType==='kiddies';const blocked=k&&currentPaymentType==='loan-repayment';
   $('kiddiesLoanWarning').style.display=blocked?'flex':'none';
   $('paymentAmount').disabled=blocked;
-  $('loanSelection').style.display=(currentPaymentType==='loan-repayment'&&!blocked)?'block':'none';
+  const showLoan=(currentPaymentType==='loan-repayment'&&!blocked);
+  $('loanSelection').style.display=showLoan?'block':'none';
+  $('debitSourceDiv').style.display=showLoan?'block':'none';
   updateSubmitButton();
 }
 
@@ -673,28 +738,97 @@ function clearMember(){
   $('loanSelect').value='';$('chargeSelect').value='';
   const r=$('referenceNumber');r.value='';r.classList.remove('bad','ok');
   $('paymentNotes').value='';$('loanDetailsBox').hidden=true;
+  $('srcBalance').checked=false;$('srcRoi').checked=false;
+  $('srcBalanceCard').classList.remove('chk');$('srcRoiCard').classList.remove('chk');
+  $('debitMsg').style.display='none';$('debitSplit').style.display='none';
   $('autocompleteDropdown').classList.remove('show');
   $('kiddiesLoanWarning').style.display='none';$('kiddiesParentInfo').style.display='none';
   $('kiddiesAccountBadge').style.display='none';$('memberResultCard').classList.remove('kid');
   $('summaryDetails').style.display='none';$('summaryPlaceholder').style.display='block';
+  updateDebitBadge();
   updateSubmitButton();
+}
+
+/* ── Loan-repayment debit source ── */
+function getDebitSource(){
+  const b=$('srcBalance').checked,r=$('srcRoi').checked;
+  return b&&r?'both':b?'balance':r?'roi':null;
+}
+function planLoanDebit(amount){
+  if(!selectedMember)return {ok:false,msg:''};
+  const bal=r2(selectedMember.balance),roi=r2(selectedMember.roi),src=getDebitSource();
+  if(!src)return {ok:false,msg:'Tick Account Balance, ROI, or both to choose what to debit.'};
+  let fb=0,fr=0;
+  if(src==='balance')fb=amount;
+  else if(src==='roi')fr=amount;
+  else{fb=Math.min(bal,amount);fr=r2(amount-fb);}
+  if(fb>bal)return {ok:false,msg:'Account balance (₦'+fmtN(bal)+') is not enough. Tick ROI as well, or reduce the amount.'};
+  if(fr>roi)return {ok:false,msg:src==='both'
+    ?'Balance + ROI (₦'+fmtN(r2(bal+roi))+') is not enough to cover ₦'+fmtN(amount)+'.'
+    :'ROI (₦'+fmtN(roi)+') is not enough. Tick Account Balance as well, or reduce the amount.'};
+  return {ok:true,src:src,fromBalance:r2(fb),fromRoi:r2(fr)};
+}
+function updateDebitBadge(){
+  const n=(+$('srcBalance').checked)+(+$('srcRoi').checked);
+  const b=$('debitSrcBadge');
+  if(n===0){b.className='tag red';b.innerHTML='<i class="fa-solid fa-circle-exclamation"></i>Pick at least one';}
+  else{b.className='tag grn';b.innerHTML='<i class="fa-solid fa-circle-check"></i>'+srcLabel(getDebitSource());}
+}
+function handleSourceToggle(){
+  $('srcBalanceCard').classList.toggle('chk',$('srcBalance').checked);
+  $('srcRoiCard').classList.toggle('chk',$('srcRoi').checked);
+  updateDebitBadge();
+  calculateTotal();
 }
 
 async function calculateTotal(){
   const amount=parseFloat($('paymentAmount').value)||0;
   if(!selectedMember||amount<=0){$('summaryDetails').style.display='none';$('summaryPlaceholder').style.display='block';updateSubmitButton();return;}
-  if((currentPaymentType==='withdrawal'||currentPaymentType==='direct-debit')&&amount>Number(selectedMember.balance)){
-    await showNotify({type:'error',title:'Insufficient Balance',message:'This amount (₦'+fmtN(amount)+") exceeds the account's\ncurrent balance of ₦"+fmtN(selectedMember.balance)+'.'});
-    $('paymentAmount').value='';updateSubmitButton();return;
-  }
-  let nb=Number(selectedMember.balance);
-  if(currentPaymentType==='deposit')nb+=amount;else if(currentPaymentType==='withdrawal'||currentPaymentType==='direct-debit')nb-=amount;
+
+  const isLoan=currentPaymentType==='loan-repayment';
   const labels={'deposit':'Deposit','withdrawal':'Withdrawal','loan-repayment':'Loan Repayment','direct-debit':'Direct Debit'};
   $('summaryType').textContent=labels[currentPaymentType]||'—';
   $('summaryAmount').textContent=fmtN(amount);$('summaryCharge').textContent='0';$('summaryTotal').textContent=fmtN(amount);
-  $('summaryCurrentBalance').textContent=fmtN(selectedMember.balance);$('summaryNewBalance').textContent=fmtN(nb);
+  $('summaryCurrentBalance').textContent=fmtN(selectedMember.balance);
   $('summaryMemberTypeRow').style.display=selectedMember.entityType==='kiddies'?'flex':'none';
-  $('chargeRow').style.display='none';$('summaryPlaceholder').style.display='none';$('summaryDetails').style.display='block';
+  $('chargeRow').style.display='none';
+
+  if(isLoan){
+    /* inline validation — no popups while typing */
+    const ls=$('loanSelect');const o=ls.options[ls.selectedIndex];
+    const remaining=(o&&o.value)?Number(o.dataset.balance):null;
+    let msg='';
+    if(remaining===null)msg='Select the loan being repaid.';
+    else if(amount>remaining+0.005)msg='Amount exceeds the loan outstanding balance of ₦'+fmtN(remaining)+'.';
+    const plan=planLoanDebit(amount);
+    if(!msg&&!plan.ok)msg=plan.msg;
+
+    const dm=$('debitMsg'),ds=$('debitSplit');
+    if(msg){$('debitMsgText').textContent=msg;dm.style.display='flex';}else dm.style.display='none';
+    if(plan.ok&&!msg){
+      $('debitSplitText').innerHTML='Debiting <b>₦'+fmtN(plan.fromBalance)+'</b> from balance'+(plan.fromRoi>0||plan.src!=='balance'?' and <b>₦'+fmtN(plan.fromRoi)+'</b> from ROI':'')+'.';
+      ds.style.display='flex';
+    }else ds.style.display='none';
+
+    const fb=plan.ok?plan.fromBalance:0,fr=plan.ok?plan.fromRoi:0;
+    $('rowFromBalance').style.display='flex';$('roiBox').style.display='block';
+    $('summaryFromBalance').textContent=fmtN(fb);
+    $('summaryNewBalance').textContent=fmtN(r2(Number(selectedMember.balance)-fb));
+    $('summaryCurrentRoi').textContent=fmtN(selectedMember.roi);
+    $('summaryFromRoi').textContent=fmtN(fr);
+    $('summaryNewRoi').textContent=fmtN(r2(Number(selectedMember.roi)-fr));
+  }else{
+    $('rowFromBalance').style.display='none';$('roiBox').style.display='none';
+    if((currentPaymentType==='withdrawal'||currentPaymentType==='direct-debit')&&amount>Number(selectedMember.balance)){
+      await showNotify({type:'error',title:'Insufficient Balance',message:'This amount (₦'+fmtN(amount)+") exceeds the account's\ncurrent balance of ₦"+fmtN(selectedMember.balance)+'.'});
+      $('paymentAmount').value='';updateSubmitButton();return;
+    }
+    let nb=Number(selectedMember.balance);
+    if(currentPaymentType==='deposit')nb+=amount;else if(currentPaymentType==='withdrawal'||currentPaymentType==='direct-debit')nb-=amount;
+    $('summaryNewBalance').textContent=fmtN(nb);
+  }
+
+  $('summaryPlaceholder').style.display='none';$('summaryDetails').style.display='block';
   updateSubmitButton();
 }
 
@@ -725,11 +859,19 @@ function updateApproverUI(){
   updateSubmitButton();
 }
 
+function loanReadyToSubmit(amount){
+  if(currentPaymentType!=='loan-repayment')return true;
+  const ls=$('loanSelect');const o=ls.options[ls.selectedIndex];
+  if(!o||!o.value)return false;
+  if(amount>Number(o.dataset.balance)+0.005)return false;
+  return planLoanDebit(amount).ok;
+}
+
 function updateSubmitButton(){
   const amount=parseFloat($('paymentAmount')?.value)||0;
   const ref=$('referenceNumber')?.value?.trim()||'';
   const blocked=selectedMember?.entityType==='kiddies'&&currentPaymentType==='loan-repayment';
-  const can=selectedMember&&amount>0&&ref.length>0&&selectedApproverIds.length>=3&&PERMISSIONS.processDeposits&&PERMISSIONS.authorizeTransactions&&!blocked;
+  const can=selectedMember&&amount>0&&ref.length>0&&selectedApproverIds.length>=3&&PERMISSIONS.processDeposits&&PERMISSIONS.authorizeTransactions&&!blocked&&loanReadyToSubmit(amount);
   const btn=$('submitBtn');if(btn)btn.disabled=!can;
   const ri=$('referenceNumber');
   if(ri&&selectedMember){ri.classList.toggle('ok',ref.length>0);ri.classList.toggle('bad',ref.length===0);}
@@ -751,14 +893,23 @@ async function submitForApproval(){
   if(selectedMember.entityType==='kiddies'&&currentPaymentType==='loan-repayment'){await showNotify({type:'error',title:'Not Supported',message:'Kiddies accounts do not support loan repayment.'});return;}
   if(currentPaymentType==='loan-repayment'&&!loanId){await showNotify({type:'warning',title:'Loan Not Selected',message:'Please select the loan you are repaying.'});return;}
   if(currentPaymentType==='direct-debit'&&!chargeType){await showNotify({type:'warning',title:'Charge Type Required',message:'Please select a charge type.'});return;}
+
+  let debitSource=null,plan=null;
+  if(currentPaymentType==='loan-repayment'){
+    plan=planLoanDebit(amount);
+    if(!plan.ok){await showNotify({type:'error',title:'Cannot Debit Account',message:plan.msg});return;}
+    debitSource=plan.src;
+  }
+
   const k=selectedMember.entityType==='kiddies';
   const label=k?selectedMember.name+' (Kiddies Account)':selectedMember.name;
-  const ok=await showNotify({type:'info',title:'Confirm Submission',message:'Submit a ₦'+fmtN(amount)+' '+currentPaymentType.replace(/-/g,' ')+' for '+label+'?\n\nReference: '+reference+'\n\nThis will notify all 3 approvers.',confirmLabel:'Yes, Submit',cancelLabel:'Cancel'});
+  const debitLine=plan?('\n\nDebit: '+srcLabel(debitSource)+'\n• From balance: ₦'+fmtN(plan.fromBalance)+'\n• From ROI: ₦'+fmtN(plan.fromRoi)):'';
+  const ok=await showNotify({type:'info',title:'Confirm Submission',message:'Submit a ₦'+fmtN(amount)+' '+currentPaymentType.replace(/-/g,' ')+' for '+label+'?'+debitLine+'\n\nReference: '+reference+'\n\nThis will notify all 3 approvers.',confirmLabel:'Yes, Submit',cancelLabel:'Cancel'});
   if(!ok)return;
   const btn=$('submitBtn');const orig=btn.innerHTML;
   btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i>Submitting…';
-  const r=await permFetch('/admin/submit-payment-for-approval',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({memberId:selectedMember.id,memberType:selectedMember.entityType,paymentType:currentPaymentType,amount,chargeAmount:0,paymentMethod:method,reference,notes:notes||undefined,loanId:loanId||undefined,chargeType:chargeType||undefined,selectedApprovers:selectedApproverIds})});
-  if(!r.ok){btn.disabled=false;btn.innerHTML=orig;return;}
+  const r=await permFetch('/admin/submit-payment-for-approval',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({memberId:selectedMember.id,memberType:selectedMember.entityType,paymentType:currentPaymentType,amount,chargeAmount:0,paymentMethod:method,reference,notes:notes||undefined,loanId:loanId||undefined,chargeType:chargeType||undefined,debitSource:debitSource||undefined,selectedApprovers:selectedApproverIds})});
+  if(!r.ok){btn.disabled=false;btn.innerHTML=orig;if(r.data&&r.data.message){await showNotify({type:'error',title:'Submission Failed',message:r.data.message});}return;}
   if(!r.data?.success){await showNotify({type:'error',title:'Submission Failed',message:r.data?.message||'The server rejected the submission. Please try again.'});btn.disabled=false;btn.innerHTML=orig;return;}
   btn.innerHTML=orig;
   $('approvalIdDisplay').textContent=r.data.approvalId||'—';openM('successModal');
@@ -792,11 +943,11 @@ function gatherExportRows(){
 function exportTransactions(){
   const t=gatherExportRows();
   if(!t.length){showNotify({type:'info',title:'Nothing to Export',message:'No transactions match the selected filter.'});return;}
-  const h=['Transaction ID','Date','Account Type','Name','Account ID','Email','Phone','Payment Type','Amount (N)','Fee (N)','Total (N)','Method','Balance Before (N)','Balance After (N)','Reference','Status','Processed By','Approvers','Approval Detail','Finalized At','Notes'];
+  const h=['Transaction ID','Date','Account Type','Name','Account ID','Email','Phone','Payment Type','Amount (N)','Fee (N)','Total (N)','Method','Debit Source','From Balance (N)','From ROI (N)','Balance Before (N)','Balance After (N)','Reference','Status','Processed By','Approvers','Approval Detail','Finalized At','Notes'];
   const lines=[h.join(',')];
   t.forEach(x=>{
     const fee=Number(x.fee||0),amt=Number(x.amount||0);
-    const c=[x.id,x.dateRaw||x.date,x.isKiddies?'Kiddies Account':'Member Account',x.memberName,x.memberId,x.memberEmail,x.memberPhone,x.type,amt,fee,amt+fee,x.method,Number(x.balanceBefore||0),Number(x.balanceAfter||0),x.reference,x.status,x.processedBy,x.approverNames,x.approvalDetail,x.finalizedAt,(x.notes||'').replace(/\n/g,' ')].map(v=>'"'+String(v??'—').replace(/"/g,'""')+'"');
+    const c=[x.id,x.dateRaw||x.date,x.isKiddies?'Kiddies Account':'Member Account',x.memberName,x.memberId,x.memberEmail,x.memberPhone,x.type,amt,fee,amt+fee,x.method,x.isLoan?srcLabel(x.debitSource):'',x.isLoan?Number(x.fromBalance||0):'',x.isLoan?Number(x.fromRoi||0):'',Number(x.balanceBefore||0),Number(x.balanceAfter||0),x.reference,x.status,x.processedBy,x.approverNames,x.approvalDetail,x.finalizedAt,(x.notes||'').replace(/\n/g,' ')].map(v=>'"'+String(v??'—').replace(/"/g,'""')+'"');
     lines.push(c.join(','));
   });
   const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});
@@ -810,7 +961,7 @@ function exportTransactionsPDF(){
   if(!t.length){showNotify({type:'info',title:'Nothing to Export',message:'No transactions match the selected filter.'});return;}
   const gen=new Date().toLocaleString('en-US',{year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
   const total=t.reduce((s,x)=>s+Number(x.amount||0),0);
-  const rows=t.map((x,i)=>'<tr style="background:'+(i%2?'#fff':'#f8fafc')+'"><td>'+escHtml(x.dateRaw)+'<br><small>'+escHtml(x.time)+'</small></td><td><b>'+escHtml(x.memberName)+'</b>'+(x.isKiddies?' (Kiddies)':'')+'<br><small>'+escHtml(x.memberId)+'</small></td><td>'+escHtml(x.type)+'</td><td style="text-align:right"><b>N'+fmtN(x.amount)+'</b></td><td>'+escHtml(x.method)+'</td><td>N'+fmtN(x.balanceBefore)+' → N'+fmtN(x.balanceAfter)+'</td><td style="color:'+escHtml(x.statusColor)+';font-weight:700;text-transform:uppercase">'+escHtml(x.status)+'</td><td>'+escHtml(x.reference)+'</td><td><small>'+escHtml(x.processedBy)+'</small></td></tr>').join('');
+  const rows=t.map((x,i)=>'<tr style="background:'+(i%2?'#fff':'#f8fafc')+'"><td>'+escHtml(x.dateRaw)+'<br><small>'+escHtml(x.time)+'</small></td><td><b>'+escHtml(x.memberName)+'</b>'+(x.isKiddies?' (Kiddies)':'')+'<br><small>'+escHtml(x.memberId)+'</small></td><td>'+escHtml(x.type)+(x.isLoan&&x.debitSource?'<br><small>'+escHtml(srcLabel(x.debitSource))+'</small>':'')+'</td><td style="text-align:right"><b>N'+fmtN(x.amount)+'</b></td><td>'+escHtml(x.method)+'</td><td>N'+fmtN(x.balanceBefore)+' → N'+fmtN(x.balanceAfter)+'</td><td style="color:'+escHtml(x.statusColor)+';font-weight:700;text-transform:uppercase">'+escHtml(x.status)+'</td><td>'+escHtml(x.reference)+'</td><td><small>'+escHtml(x.processedBy)+'</small></td></tr>').join('');
   const html='<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Transaction Report — Club De Stars</title><style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;color:#0f172a}@page{size:A4 landscape;margin:10mm}.bar{padding:12px 16px;background:#f1f5f9;display:flex;gap:10px;flex-wrap:wrap}.bar button{padding:9px 16px;border-radius:8px;border:0;background:#2f6bff;color:#fff;font-weight:700}.hd{background:linear-gradient(135deg,#12264f,#3a2f9e);color:#fff;padding:18px 22px}.wrap{padding:14px;overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:11px}th{background:#12264f;color:#fff;text-align:left;padding:8px 6px;font-size:10px;text-transform:uppercase}td{padding:7px 6px;border-bottom:1px solid #e2e8f0;vertical-align:top}small{color:#64748b}@media print{.bar{display:none}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{page-break-inside:avoid}}</style></head><body><div class="bar"><button onclick="window.print()">Print / Save as PDF</button><button onclick="window.close()" style="background:#64748b">Close</button></div><div class="hd"><h2 style="margin:0">CLUB DE STARS — Transaction Report</h2><div style="font-size:12px;opacity:.85;margin-top:4px">Generated '+gen+' · '+t.length+' records · Total N'+fmtN(total)+'</div></div><div class="wrap"><table><thead><tr><th>Date</th><th>Member</th><th>Type</th><th>Amount</th><th>Method</th><th>Balance</th><th>Status</th><th>Reference</th><th>Processed By</th></tr></thead><tbody>'+rows+'</tbody></table></div><p style="text-align:center;font-size:11px;color:#64748b;padding:10px">Powered by JESZ LIMITED</p></body></html>';
   const w=window.open('','_blank');
   if(!w){showNotify({type:'error',title:'Popup Blocked',message:'Allow popups for this site to generate the PDF report.'});return;}
@@ -822,12 +973,16 @@ function viewTransactionDetails(t){
   currentTransaction=t;
   const f=(l,v,full)=>'<div'+(full?' class="f"':'')+'><small>'+l+'</small><b>'+escHtml(v??'—')+'</b></div>';
   const appr=(t.approvalDetail&&t.approvalDetail!=='N/A')?t.approvalDetail.split(' | ').map(escHtml).join('<br>'):escHtml(t.approverNames||'—');
+  const debitRows=(t.isLoan&&t.debitSource)
+    ? f('Debited From',srcLabel(t.debitSource),1)+f('From Balance','₦'+fmtN(t.fromBalance))+f('From ROI','₦'+fmtN(t.fromRoi))+(t.roiBefore!==null?f('ROI Before','₦'+fmtN(t.roiBefore))+f('ROI After','₦'+fmtN(t.roiAfter)):'')
+    : '';
   $('detailGrid').innerHTML=
     f('Transaction ID',t.id,1)+f('Date & Time',t.date+' at '+t.time)+f('Status',t.status)+
     f('Type',t.type)+f('Reference',t.reference)+
     f('Name',t.memberName+(t.isKiddies?' (Kiddies)':''))+f('Account ID',t.memberId)+f('Email',t.memberEmail)+f('Phone',t.memberPhone)+
     '<div class="f"><small>Amount</small><b style="font-size:22px;color:'+escHtml(t.typeColor)+'">₦'+fmtN(t.amount)+'</b></div>'+
     f('Method',t.method)+f('Fee','₦'+fmtN(t.fee))+f('Balance Before','₦'+fmtN(t.balanceBefore))+f('Balance After','₦'+fmtN(t.balanceAfter))+
+    debitRows+
     f('Processed By',t.processedBy,1)+
     '<div class="f"><small>Approvers</small><b style="font-weight:500;font-size:13px">'+appr+'</b></div>'+
     f('Notes',t.notes,1);
@@ -836,11 +991,12 @@ function viewTransactionDetails(t){
 function printReceipt(){
   const t=currentTransaction;if(!t)return;
   const r=(l,v)=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed #ccc"><span style="color:#666">'+l+'</span><b style="text-align:right;overflow-wrap:anywhere">'+escHtml(v??'—')+'</b></div>';
+  const debit=(t.isLoan&&t.debitSource)?r('Debited From',srcLabel(t.debitSource))+r('From Balance','₦'+fmtN(t.fromBalance))+r('From ROI','₦'+fmtN(t.fromRoi)):'';
   $('printReceipt').innerHTML='<div style="max-width:720px;margin:0 auto;font-family:Arial,sans-serif"><div style="text-align:center;border-bottom:3px solid #2f6bff;padding-bottom:14px;margin-bottom:14px"><h2>CLUB DE STARS</h2><div style="color:#666;font-size:13px">Official Payment Receipt</div></div>'+
     r('Transaction ID',t.id)+r('Date & Time',t.date+' at '+t.time)+r('Type',t.type)+r('Status',t.status)+r('Reference',t.reference)+
     r('Name',t.memberName)+r('Account ID',t.memberId)+r('Account Type',t.isKiddies?'Kiddies Account':'Member Account')+
     '<div style="text-align:center;border:2px solid #0e9f6e;border-radius:10px;padding:14px;margin:16px 0"><div style="color:#666;font-size:12px">TRANSACTION AMOUNT</div><div style="font-size:30px;font-weight:800;color:#0e9f6e">₦'+fmtN(t.amount)+'.00</div></div>'+
-    r('Method',t.method)+r('Fee','₦'+fmtN(t.fee))+r('Balance Before','₦'+fmtN(t.balanceBefore))+r('Balance After','₦'+fmtN(t.balanceAfter))+
+    r('Method',t.method)+r('Fee','₦'+fmtN(t.fee))+r('Balance Before','₦'+fmtN(t.balanceBefore))+r('Balance After','₦'+fmtN(t.balanceAfter))+debit+
     r('Processed By',t.processedBy)+r('Approvers',t.approverNames)+r('Finalized At',t.finalizedAt)+r('Notes',t.notes)+
     '<p style="text-align:center;font-size:11px;color:#888;margin-top:18px">Computer-generated receipt · Generated '+new Date().toLocaleString()+'<br>Powered by JESZ LIMITED</p></div>';
   setTimeout(()=>window.print(),150);
