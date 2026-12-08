@@ -388,6 +388,43 @@ main{margin-left:var(--sb);padding:24px 28px 40px;max-width:1280px}
 .lock-warning-text{font-size:12px;color:var(--red);line-height:1.6;}
 .lock-warning-text strong{color:var(--red);display:block;margin-bottom:2px;font-size:13px;}
 
+/* ══ ROI CONVERSION + MONTHLY HISTORY ══ */
+.roi-actions{margin-top:16px}
+.roi-actions .btn{padding:11px 12px;font-size:12.5px}
+.roi-hint{font-size:11.5px;color:var(--mut);margin-top:10px;text-align:center}
+.amount-wrap{position:relative}
+.amount-wrap .form-control{padding-right:76px}
+.max-btn{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:700;color:var(--accent);background:rgba(79,130,250,.12);border-radius:8px;padding:6px 11px}
+.max-btn:hover{background:rgba(79,130,250,.2)}
+.rh-period{background:linear-gradient(135deg,rgba(47,107,255,.12),rgba(109,74,255,.1));border:1px solid rgba(79,130,250,.22);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.rh-period small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:3px}
+.rh-period .rh-total{font-size:26px;font-weight:800;letter-spacing:-.8px;color:var(--accent)}
+.rh-period .rh-meta{font-size:11.5px;color:var(--muted);margin-top:2px}
+.rh-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.rh-stats>div{background:var(--bg-card2);border:1px solid var(--border);border-radius:12px;padding:10px 11px;min-width:0}
+.rh-stats small{display:block;font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:2px}
+.rh-stats b{font-size:12.5px;word-break:break-word}
+.rh-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;-webkit-overflow-scrolling:touch}
+.rh-chips button{flex:none;font-size:12px;font-weight:600;padding:6px 14px;border-radius:20px;color:var(--muted);background:var(--bg-card2);border:1px solid var(--border)}
+.rh-chips button.on{background:rgba(79,130,250,.14);color:var(--accent);border-color:rgba(79,130,250,.3)}
+.rh-list{max-height:280px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--border);border-radius:12px}
+.rh-row{padding:11px 14px;border-bottom:1px solid var(--border)}
+.rh-row:last-child{border-bottom:0}
+.rh-row-top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
+.rh-row-top b{font-weight:600}
+.rh-row-top .rh-amt{font-weight:700;color:var(--green)}
+.rh-row-top .rh-amt.zero{color:var(--muted);font-weight:500}
+.rh-now{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;background:rgba(79,130,250,.14);color:var(--accent);padding:1px 7px;border-radius:20px;margin-left:6px}
+.rh-bar{height:5px;border-radius:5px;background:var(--bar-bg);margin-top:7px;overflow:hidden}
+.rh-bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s ease}
+.rh-empty{text-align:center;padding:26px 14px;color:var(--muted);font-size:12.5px}
+.rh-sub{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:16px 0 8px}
+.rh-conv{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;padding:9px 0;border-bottom:1px solid var(--border)}
+.rh-conv:last-child{border-bottom:0}
+.rh-conv span:first-child{color:var(--muted)}
+.rh-conv b{color:var(--accent)}
+.rh-loading{text-align:center;padding:30px 0;color:var(--muted);font-size:13px}
+
 
 
 @media(max-width:1000px){.grid{grid-template-columns:1fr}}
@@ -470,6 +507,8 @@ img,svg,video{max-width:100%}
   .modal-footer{padding:0 18px 20px}
   .method-grid{gap:8px}
   .rollover-summary,.summary-box,.fee-breakdown,.bank-box{padding-left:12px;padding-right:12px}
+  .rh-stats{grid-template-columns:1fr 1fr}
+  .rh-stats>div:first-child{grid-column:1/-1}
 }
 
 @media(max-width:480px){
@@ -694,9 +733,9 @@ img,svg,video{max-width:100%}
                const type    = String(t.type || '').toLowerCase();
                const pending = String(t.status || '').toLowerCase() === 'pending';
                const failed  = String(t.status || '').toLowerCase() === 'failed';
-               const credit  = ['deposit','roi','credit'].includes(type);
-               const icon    = failed ? 'xmark' : pending ? 'hourglass-half' : type === 'roi' ? 'chart-line' : credit ? 'arrow-down' : type.indexOf('loan') > -1 || type === 'repayment' ? 'credit-card' : 'arrow-up';
-               const bg      = failed ? 'bg-r' : pending ? 'bg-a' : type === 'roi' ? 'bg-b' : credit ? 'bg-g' : 'bg-r';
+               const credit  = ['deposit','roi','credit','roi_conversion'].includes(type);
+               const icon    = failed ? 'xmark' : pending ? 'hourglass-half' : type === 'roi_conversion' ? 'right-left' : type === 'roi' ? 'chart-line' : credit ? 'arrow-down' : type.indexOf('loan') > -1 || type === 'repayment' ? 'credit-card' : 'arrow-up';
+               const bg      = failed ? 'bg-r' : pending ? 'bg-a' : (type === 'roi' || type === 'roi_conversion') ? 'bg-b' : credit ? 'bg-g' : 'bg-r';
                const amt     = Number(t.amount || 0).toLocaleString();
           %>
           <div class="tx">
@@ -811,6 +850,15 @@ img,svg,video{max-width:100%}
         <div class="r"><span>Accumulated ROI</span><b class="up">₦<%= (accumulativeROI || 0).toLocaleString() %></b></div>
         <div class="bar" style="margin-top:14px"><i style="width:<%= Math.min(parseFloat(sharePercentage),100) %>%;min-width:10px"></i></div>
         <div class="pr"><span>Share of cooperative pool</span><b style="color:var(--text)"><%= sharePercentage %>%</b></div>
+
+        <!-- ROI actions -->
+        <div class="row roi-actions">
+          <button class="btn btn-p" id="roiConvertBtn" onclick="openRoiConvert()" <%= (accumulativeROI || 0) >= 1 ? '' : 'disabled' %>><i class="fa-solid fa-right-left"></i>Convert to Savings</button>
+          <button class="btn btn-o" onclick="openRoiHistory()"><i class="fa-solid fa-calendar-days"></i>Monthly ROI</button>
+        </div>
+        <% if ((accumulativeROI || 0) < 1) { %>
+        <div class="roi-hint"><i class="fa-solid fa-circle-info" style="font-size:10px;margin-right:4px"></i>Conversion unlocks once you have at least ₦1 in ROI earnings.</div>
+        <% } %>
       </section>
 
       <!-- Admin polls -->
@@ -1520,6 +1568,99 @@ img,svg,video{max-width:100%}
       <div class="result-title">Liquidation Failed</div>
       <div class="result-msg" id="liqFailedMsg">Please try again.</div>
       <button class="btn btn-danger" onclick="closeModal('liquidationFailedModal')" style="max-width:200px;margin:0 auto;">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ ROI → SAVINGS CONVERSION MODAL ════ -->
+<div class="modal-backdrop" id="roiConvertModal">
+  <div class="modal-box"><div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-title"><i class="fas fa-right-left" style="color:var(--accent);margin-right:8px;font-size:14px;"></i>Convert ROI to Savings</span>
+      <button class="modal-close" onclick="closeModal('roiConvertModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="lob-box">
+        <div class="lob-label">Available ROI</div>
+        <div class="lob-amount" id="roiConvAvail">₦0</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Amount to convert (₦)</label>
+        <div class="amount-wrap">
+          <input type="text" inputmode="decimal" class="form-control money-input" id="roiConvAmount" placeholder="0.00" data-max="0" oninput="updateRoiConvertPreview()" autocomplete="off">
+          <button type="button" class="max-btn" onclick="setRoiConvertMax()">Max</button>
+        </div>
+        <div class="form-hint">Minimum ₦1. Converted ROI becomes part of your savings and counts toward your share of future ROI and your loan limit.</div>
+      </div>
+
+      <div id="roiConvPreview" class="fee-breakdown" style="display:none;">
+        <div class="fee-row"><span class="fee-row-label">Savings now</span><span id="rcp_savingsNow">₦0</span></div>
+        <div class="fee-row"><span class="fee-row-label">Converting</span><span id="rcp_amount" style="color:var(--accent);">₦0</span></div>
+        <hr class="fee-divider">
+        <div class="fee-row fee-total"><span>Savings after</span><span id="rcp_savingsAfter" style="color:var(--green);">₦0</span></div>
+        <div class="fee-row"><span class="fee-row-label">ROI earnings after</span><span id="rcp_roiAfter">₦0</span></div>
+        <div class="fee-row"><span class="fee-row-label">Loan limit after (3×)</span><span id="rcp_loanLimit">₦0</span></div>
+      </div>
+
+      <div class="modal-warn"><i class="fas fa-triangle-exclamation" style="margin-right:6px;"></i>Conversion is instant and <strong>cannot be reversed</strong>. Your combined balance (savings + ROI) stays the same.</div>
+
+      <div id="roiConvError" class="modal-danger" style="display:none;margin-bottom:0;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('roiConvertModal')">Cancel</button>
+      <button class="btn btn-primary" id="roiConvSubmit" onclick="submitRoiConvert()" disabled><i class="fas fa-right-left" style="margin-right:5px;font-size:11px;"></i>Convert to Savings</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="roiConvertSuccessModal">
+  <div class="modal-box"><div class="modal-handle"></div>
+    <div class="result-modal">
+      <div class="result-icon success"><i class="fas fa-check"></i></div>
+      <div class="result-title">ROI Converted</div>
+      <div class="result-msg" id="roiConvSuccessMsg">Your ROI has been added to your savings.</div>
+      <button class="btn btn-primary" onclick="location.reload()" style="max-width:200px;margin:0 auto;">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ MONTHLY ROI HISTORY MODAL ════ -->
+<div class="modal-backdrop" id="roiHistoryModal">
+  <div class="modal-box"><div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-title"><i class="fas fa-calendar-days" style="color:var(--accent);margin-right:8px;font-size:14px;"></i>Monthly ROI</span>
+      <button class="modal-close" onclick="closeModal('roiHistoryModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div id="rh_loading" class="rh-loading"><i class="fas fa-spinner fa-spin" style="margin-right:6px;"></i>Loading ROI history…</div>
+      <div id="rh_error" class="modal-danger" style="display:none;"></div>
+
+      <div id="rh_content" style="display:none;">
+        <div class="rh-period">
+          <small id="rh_periodLabel">All time</small>
+          <div class="rh-total" id="rh_periodTotal">₦0</div>
+          <div class="rh-meta" id="rh_periodMeta"></div>
+        </div>
+
+        <div class="rh-stats">
+          <div><small>Lifetime earned</small><b id="rh_lifetime">₦0</b></div>
+          <div><small>Converted</small><b id="rh_converted">₦0</b></div>
+          <div><small>Available now</small><b id="rh_available" style="color:var(--green);">₦0</b></div>
+        </div>
+
+        <div class="rh-chips" id="rh_chips"></div>
+        <div class="rh-list" id="rh_list"></div>
+
+        <div id="rh_convWrap" style="display:none;">
+          <div class="rh-sub">Recent conversions</div>
+          <div id="rh_convList"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('roiHistoryModal')">Close</button>
+      <button class="btn btn-primary" id="rh_convertBtn" onclick="closeModal('roiHistoryModal');openRoiConvert();"><i class="fas fa-right-left" style="margin-right:5px;font-size:11px;"></i>Convert to Savings</button>
     </div>
   </div>
 </div>
@@ -2325,6 +2466,221 @@ async function proceedWithLiquidation(){
   } catch(e){
     failMsg.textContent = 'Network error. Please try again.';
     openModal('liquidationFailedModal');
+  }
+}
+
+/* ══════════════════════════════════
+   ROI → SAVINGS CONVERSION
+══════════════════════════════════ */
+const MIN_ROI_CONVERSION = 1;
+const ROI_MAX_CONVERT    = Math.floor((Number(USER_ROI) || 0) * 100) / 100;
+const r2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+
+function openRoiConvert(){
+  if(USER_STATUS === 'pending'){ openModal('pendingAccountModal'); return; }
+  if(ROI_MAX_CONVERT < MIN_ROI_CONVERSION){
+    showError('Nothing to convert', 'You need at least ₦' + MIN_ROI_CONVERSION + ' in ROI earnings to convert.');
+    return;
+  }
+  const input = document.getElementById('roiConvAmount');
+  input.value = '';
+  input.dataset.max = ROI_MAX_CONVERT;
+  document.getElementById('roiConvAvail').textContent = fmt(ROI_MAX_CONVERT);
+  updateRoiConvertPreview();
+  openModal('roiConvertModal');
+}
+
+function setRoiConvertMax(){
+  setMoney(document.getElementById('roiConvAmount'), ROI_MAX_CONVERT);
+  updateRoiConvertPreview();
+}
+
+function updateRoiConvertPreview(){
+  const amount  = num('roiConvAmount');
+  const box     = document.getElementById('roiConvPreview');
+  const btn     = document.getElementById('roiConvSubmit');
+  const errBox  = document.getElementById('roiConvError');
+
+  errBox.style.display = 'none';
+  box.style.display    = 'none';
+  btn.disabled         = true;
+
+  if(amount <= 0) return;
+
+  if(amount < MIN_ROI_CONVERSION){
+    errBox.textContent   = 'Minimum conversion is ₦' + MIN_ROI_CONVERSION + '.';
+    errBox.style.display = 'block';
+    return;
+  }
+  if(amount > ROI_MAX_CONVERT){
+    errBox.textContent   = 'Amount exceeds your available ROI (' + fmt(ROI_MAX_CONVERT) + ').';
+    errBox.style.display = 'block';
+    return;
+  }
+
+  const savingsAfter = r2(USER_BALANCE + amount);
+  const roiAfter     = r2(USER_ROI - amount);
+
+  document.getElementById('rcp_savingsNow').textContent   = fmt(USER_BALANCE);
+  document.getElementById('rcp_amount').textContent       = '+ ' + fmt(amount);
+  document.getElementById('rcp_savingsAfter').textContent = fmt(savingsAfter);
+  document.getElementById('rcp_roiAfter').textContent     = fmt(Math.max(0, roiAfter));
+  document.getElementById('rcp_loanLimit').textContent    = fmt(savingsAfter * 3);
+
+  box.style.display = 'block';
+  btn.disabled      = false;
+}
+
+async function submitRoiConvert(){
+  const amount = num('roiConvAmount');
+  const btn    = document.getElementById('roiConvSubmit');
+  const errBox = document.getElementById('roiConvError');
+  errBox.style.display = 'none';
+
+  if(amount < MIN_ROI_CONVERSION || amount > ROI_MAX_CONVERT){ updateRoiConvertPreview(); return; }
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-right:5px;"></i>Converting…';
+
+  try{
+    const res  = await fetch('/cds-cooperative/roi/convert', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ amount })
+    });
+    const data = await res.json();
+    if(!res.ok || !data.success) throw new Error(data.message || 'Conversion failed.');
+
+    const s = data.summary;
+    document.getElementById('roiConvSuccessMsg').innerHTML =
+      '<strong>' + fmt(s.amount) + '</strong> moved from ROI to savings.' +
+      '<br><span style="font-size:12px;line-height:1.9;">Savings now: <strong style="color:var(--green);">' + fmt(s.balanceAfter) + '</strong>' +
+      '<br>ROI remaining: <strong>' + fmt(s.roiAfter) + '</strong></span>';
+    closeModal('roiConvertModal');
+    openModal('roiConvertSuccessModal');
+  } catch(e){
+    errBox.textContent   = e.message || 'Network error. Please try again.';
+    errBox.style.display = 'block';
+  } finally {
+    btn.innerHTML = '<i class="fas fa-right-left" style="margin-right:5px;font-size:11px;"></i>Convert to Savings';
+    btn.disabled  = !(num('roiConvAmount') >= MIN_ROI_CONVERSION);
+  }
+}
+
+/* ══════════════════════════════════
+   MONTHLY ROI HISTORY
+══════════════════════════════════ */
+let roiHist = null;
+let roiHistYear = 'all';
+
+const escHtml = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function roiMonthLabel(key){
+  const m = /^(\d{4})-(\d{2})$/.exec(String(key));
+  if(!m) return String(key);
+  return new Date(Number(m[1]), Number(m[2]) - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+}
+
+function currentMonthKey(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+
+async function openRoiHistory(){
+  openModal('roiHistoryModal');
+  const loading = document.getElementById('rh_loading');
+  const content = document.getElementById('rh_content');
+  const errBox  = document.getElementById('rh_error');
+  loading.style.display = 'block';
+  content.style.display = 'none';
+  errBox.style.display  = 'none';
+  document.getElementById('rh_convertBtn').disabled = ROI_MAX_CONVERT < MIN_ROI_CONVERSION;
+
+  try{
+    const res  = await fetch('/cds-cooperative/roi/history', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } });
+    const data = await res.json();
+    if(!res.ok || !data.success) throw new Error(data.message || 'Could not load ROI history.');
+    roiHist = data;
+
+    const years = Array.from(new Set((data.months || []).map(m => String(m.month).slice(0, 4)))).sort().reverse();
+    roiHistYear = years.length ? years[0] : 'all';
+
+    loading.style.display = 'none';
+    content.style.display = 'block';
+    renderRoiHistory();
+  } catch(e){
+    loading.style.display = 'none';
+    errBox.textContent    = e.message || 'Network error. Please try again.';
+    errBox.style.display  = 'block';
+  }
+}
+
+function setRoiYear(y){
+  roiHistYear = y;
+  renderRoiHistory();
+}
+
+function renderRoiHistory(){
+  if(!roiHist) return;
+  const all    = roiHist.months || [];
+  const years  = Array.from(new Set(all.map(m => String(m.month).slice(0, 4)))).sort().reverse();
+  const rows   = roiHistYear === 'all' ? all : all.filter(m => String(m.month).startsWith(roiHistYear));
+  const total  = r2(rows.reduce((s, m) => s + Number(m.roi || 0), 0));
+  const avg    = rows.length ? r2(total / rows.length) : 0;
+  const maxRoi = rows.reduce((mx, m) => Math.max(mx, Number(m.roi || 0)), 0);
+  const nowKey = currentMonthKey();
+
+  document.getElementById('rh_periodLabel').textContent = roiHistYear === 'all' ? 'All-time ROI' : roiHistYear + ' ROI';
+  document.getElementById('rh_periodTotal').textContent = fmt(total);
+  document.getElementById('rh_periodMeta').textContent  = rows.length
+    ? rows.length + ' month' + (rows.length === 1 ? '' : 's') + ' · avg ' + fmt(avg) + '/month'
+    : 'No ROI recorded for this period';
+
+  document.getElementById('rh_lifetime').textContent  = fmt(roiHist.lifetimeEarned || 0);
+  document.getElementById('rh_converted').textContent = fmt(roiHist.totalConverted || 0);
+  document.getElementById('rh_available').textContent = fmt(roiHist.available || 0);
+
+  /* year chips */
+  const chips = document.getElementById('rh_chips');
+  if(years.length){
+    chips.style.display = 'flex';
+    chips.innerHTML = years.map(y =>
+      '<button class="' + (roiHistYear === y ? 'on' : '') + '" onclick="setRoiYear(\'' + escHtml(y) + '\')">' + escHtml(y) + '</button>'
+    ).join('') + '<button class="' + (roiHistYear === 'all' ? 'on' : '') + '" onclick="setRoiYear(\'all\')">All</button>';
+  } else {
+    chips.style.display = 'none';
+    chips.innerHTML = '';
+  }
+
+  /* month list */
+  const list = document.getElementById('rh_list');
+  if(!rows.length){
+    list.innerHTML = '<div class="rh-empty"><i class="fa-regular fa-calendar" style="display:block;font-size:26px;margin-bottom:10px;opacity:.5"></i>No monthly ROI yet. ROI is credited as the cooperative earns interest.</div>';
+  } else {
+    list.innerHTML = rows.map(m => {
+      const roi = Number(m.roi || 0);
+      const pct = maxRoi > 0 ? Math.max(3, Math.round((roi / maxRoi) * 100)) : 0;
+      return '<div class="rh-row">' +
+        '<div class="rh-row-top"><span><b>' + escHtml(roiMonthLabel(m.month)) + '</b>' +
+        (m.month === nowKey ? '<span class="rh-now">This month</span>' : '') + '</span>' +
+        '<span class="rh-amt' + (roi > 0 ? '' : ' zero') + '">' + fmt(roi) + '</span></div>' +
+        '<div class="rh-bar"><i style="width:' + pct + '%"></i></div></div>';
+    }).join('');
+  }
+
+  /* recent conversions */
+  const conv     = roiHist.conversions || [];
+  const convWrap = document.getElementById('rh_convWrap');
+  if(conv.length){
+    convWrap.style.display = 'block';
+    document.getElementById('rh_convList').innerHTML = conv.map(c =>
+      '<div class="rh-conv"><span>' +
+      escHtml(new Date(c.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })) +
+      '</span><b>' + fmt(c.amount) + '</b></div>'
+    ).join('');
+  } else {
+    convWrap.style.display = 'none';
   }
 }
 </script>

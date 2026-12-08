@@ -1475,7 +1475,139 @@ router.post(
   }
 );
 
+// ─────────────────────────────────────────────
+// Admin: convert a member's ROI → savings
+// Moves `amount` from accumulativeROI into balance. Combined total is
+// unchanged, so the ₦10,000 floor is never affected.
+// ─────────────────────────────────────────────
+const ADMIN_MIN_ROI_CONVERSION = 1;
 
+router.post(
+  "/admin/members/roi-convert/:id",
+  ensureAdmin("authorize_transactions"), // swap for a dedicated permission if you prefer
+  async (req, res) => {
+    try {
+      const amount = round2(req.body.amount);
+
+      if (!Number.isFinite(amount) || amount <= 0) {
+        return res.status(400).json({ status: false, message: "Enter a valid amount." });
+      }
+      if (amount < ADMIN_MIN_ROI_CONVERSION) {
+        return res.status(400).json({
+          status: false,
+          message: `Minimum conversion is ₦${ADMIN_MIN_ROI_CONVERSION.toLocaleString()}.`,
+        });
+      }
+
+      const user = await User.findById(req.params.id);
+      if (!user) {
+        return res.status(404).json({ status: false, message: "Member not found." });
+      }
+      if (user.status === "pending" || user.status === "rejected") {
+        return res.status(400).json({
+          status: false,
+          message: `Cannot convert ROI for a ${user.status} member.`,
+        });
+      }
+
+      const account = await Account.findOne({ ownerType: "User", ownerId: user._id });
+      if (!account) {
+        return res.status(404).json({ status: false, message: "Member account not found." });
+      }
+
+      const roiBefore     = Number(account.accumulativeROI || 0);
+      const balanceBefore = Number(account.balance || 0);
+
+      if (amount > roiBefore) {
+        return res.status(400).json({
+          status: false,
+          message: `Amount exceeds the member's available ROI (₦${roiBefore.toLocaleString("en-NG", { minimumFractionDigits: 2 })}).`,
+        });
+      }
+
+      const reference = `RC-ADM-${uuidv4()}`;
+
+      // Atomic: only succeeds if ROI is still >= amount
+      const updated = await Account.findOneAndUpdate(
+        { _id: account._id, accumulativeROI: { $gte: amount } },
+        {
+          $inc:  { balance: amount, accumulativeROI: -amount },
+          $set:  { updatedAt: new Date() },
+          $push: { roiConversionHistory: { amount, reference, createdAt: new Date() } },
+        },
+        { new: true }
+      );
+
+      if (!updated) {
+        return res.status(400).json({
+          status: false,
+          message: "The member's ROI balance changed. Refresh and try again.",
+        });
+      }
+
+      const balanceAfter = round2(updated.balance);
+      const roiAfter     = round2(updated.accumulativeROI);
+      const adminName    = `${req.user.firstName} ${req.user.lastName}`;
+
+      // Everything below is best-effort — money has already moved safely.
+      try {
+        await Transaction.create({
+          user:        user._id,
+          type:        "roi_conversion",
+          amount,
+          status:      "success",
+          method:      "internal",
+          reference,
+          description: `ROI converted to savings by admin (${adminName}) — ₦${amount.toLocaleString()}`,
+        });
+      } catch (e) { console.error("Admin ROI conversion transaction log failed:", e.message); }
+
+      try {
+        await Notification.create({
+          recipient: user._id,
+          sender:    req.user._id,
+          title:     "ROI converted to savings",
+          message:   `₦${amount.toLocaleString()} was moved from your ROI earnings to your savings balance. Ref: ${reference}`,
+          type:      "roi",
+          actionUrl: "/cds-cooperative/dashboard",
+        });
+      } catch (e) { console.error("Admin ROI conversion notification failed:", e.message); }
+
+      try {
+        await AdminActionLog.create({
+          admin:       req.user._id,
+          adminRole:   req.user.role?.name || "admin",
+          actionType:  "roi_convert",
+          targetUser:  user._id,
+          targetModel: "Account",
+          targetId:    account._id,
+          description: `Converted ₦${amount.toLocaleString()} ROI → savings for ${user.firstName} ${user.lastName} (${user.membershipID}). Ref: ${reference}`,
+          changes: { amount, balanceBefore, balanceAfter, roiBefore, roiAfter, reference },
+          ipAddress:   req.ip,
+          userAgent:   req.headers["user-agent"],
+          status:      "success",
+        });
+      } catch (e) { console.error("Admin ROI conversion log failed:", e.message); }
+
+      return res.json({
+        status: true,
+        message: "ROI converted to savings.",
+        reference,
+        summary: {
+          amount,
+          balanceBefore: round2(balanceBefore),
+          balanceAfter,
+          roiBefore: round2(roiBefore),
+          roiAfter,
+          combinedTotal: round2(balanceAfter + roiAfter),
+        },
+      });
+    } catch (err) {
+      console.error("Admin ROI conversion error:", err);
+      return res.status(500).json({ status: false, message: "Unable to convert ROI right now." });
+    }
+  }
+);
 
 
 

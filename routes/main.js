@@ -29,6 +29,9 @@ function daysUntil(due, from = new Date()) {
   return Math.round((day(due) - day(from)) / 86400000);
 }
 
+// Money helper — always 2dp, avoids float drift
+const round2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+
 
 
 
@@ -652,6 +655,190 @@ router.post("/withdraw", async (req, res) => {
   }
 });
 // ENDS -------------- EDISON OVICIAL 
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ROI → SAVINGS CONVERSION
+   Moves `amount` from account.accumulativeROI into account.balance.
+   Combined (savings + ROI) total is unchanged, so the ₦10,000 floor is never
+   affected. Atomic: the $gte guard on accumulativeROI makes double-submits and
+   concurrent withdrawals safe.
+═══════════════════════════════════════════════════════════════════════════ */
+const MIN_ROI_CONVERSION = 1; // ₦1
+
+router.post("/cds-cooperative/roi/convert", async (req, res) => {
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ success: false, message: "Unauthorized" });
+  }
+
+  try {
+    const amount = round2(req.body.amount);
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return res.status(400).json({ success: false, message: "Enter a valid amount." });
+    }
+    if (amount < MIN_ROI_CONVERSION) {
+      return res.status(400).json({
+        success: false,
+        message: `Minimum conversion is ₦${MIN_ROI_CONVERSION.toLocaleString()}.`,
+      });
+    }
+
+    const user = await User.findById(req.user._id).populate("account");
+    if (!user || !user.account) {
+      return res.status(404).json({ success: false, message: "Account not found." });
+    }
+    if (user.status === "pending") {
+      return res.status(403).json({
+        success: false,
+        message: "Complete KYC verification before converting ROI.",
+      });
+    }
+
+    const account       = user.account;
+    const roiBefore     = Number(account.accumulativeROI || 0);
+    const balanceBefore = Number(account.balance || 0);
+
+    if (amount > roiBefore) {
+      return res.status(400).json({
+        success: false,
+        message: `Amount exceeds your available ROI (₦${roiBefore.toLocaleString("en-NG", { minimumFractionDigits: 2 })}).`,
+      });
+    }
+
+    const reference = `RC-${crypto.randomUUID()}`;
+
+    // Atomic: only succeeds if ROI is still >= amount
+    const updated = await Account.findOneAndUpdate(
+      { _id: account._id, accumulativeROI: { $gte: amount } },
+      {
+        $inc:  { balance: amount, accumulativeROI: -amount },
+        $set:  { updatedAt: new Date() },
+        $push: { roiConversionHistory: { amount, reference, createdAt: new Date() } },
+      },
+      { new: true }
+    );
+
+    if (!updated) {
+      return res.status(400).json({
+        success: false,
+        message: "Your ROI balance changed. Refresh and try again.",
+      });
+    }
+
+    // Ledger entry — must never block the conversion.
+    // NOTE: if your Transaction schema restricts `type` with an enum, add "roi_conversion" to it.
+    try {
+      await Transaction.create({
+        user:        user._id,
+        type:        "roi_conversion",
+        amount,
+        status:      "success",
+        method:      "internal",
+        reference,
+        description: `ROI converted to savings — ₦${amount.toLocaleString()}`,
+      });
+    } catch (txErr) {
+      console.error("ROI conversion transaction log failed:", txErr.message);
+    }
+
+    // In-app notification — best effort
+    try {
+      await Notification.create({
+        recipient: user._id,
+        title:     "ROI converted to savings",
+        message:   `₦${amount.toLocaleString()} was moved from your ROI earnings to your savings balance.`,
+        type:      "roi",
+        actionUrl: "/cds-cooperative/dashboard",
+      });
+    } catch (nErr) {
+      console.error("ROI conversion notification failed:", nErr.message);
+    }
+
+    const balanceAfter = round2(Number(updated.balance || 0));
+    const roiAfter     = round2(Number(updated.accumulativeROI || 0));
+
+    return res.status(200).json({
+      success: true,
+      message: "ROI converted to savings.",
+      reference,
+      summary: {
+        amount,
+        balanceBefore: round2(balanceBefore),
+        balanceAfter,
+        roiBefore:     round2(roiBefore),
+        roiAfter,
+        combinedTotal: round2(balanceAfter + roiAfter),
+      },
+    });
+  } catch (err) {
+    console.error("ROI conversion error:", err);
+    return res.status(500).json({ success: false, message: "Unable to convert ROI right now." });
+  }
+});
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MONTHLY ROI HISTORY — per-month totals + overall totals
+═══════════════════════════════════════════════════════════════════════════ */
+router.get("/cds-cooperative/roi/history", async (req, res) => {
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ success: false, message: "Unauthorized" });
+  }
+
+  try {
+    const user = await User.findById(req.user._id).select("account").lean();
+    if (!user || !user.account) {
+      return res.status(404).json({ success: false, message: "Account not found." });
+    }
+
+    const account = await Account.findById(user.account)
+      .select("balance accumulativeROI monthlyRoiHistory roiConversionHistory")
+      .lean();
+
+    if (!account) {
+      return res.status(404).json({ success: false, message: "Account not found." });
+    }
+
+    // Collapse duplicate entries for the same month
+    const byMonth = new Map();
+    (account.monthlyRoiHistory || []).forEach(m => {
+      if (!m || !m.month) return;
+      byMonth.set(m.month, round2((byMonth.get(m.month) || 0) + Number(m.roi || 0)));
+    });
+
+    const months = Array.from(byMonth.entries())
+      .map(([month, roi]) => ({ month, roi }))
+      .sort((a, b) => (a.month < b.month ? 1 : -1)); // newest first
+
+    const lifetimeEarned = round2(months.reduce((s, m) => s + m.roi, 0));
+
+    const conversions = (account.roiConversionHistory || [])
+      .slice()
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    const totalConverted = round2(conversions.reduce((s, c) => s + Number(c.amount || 0), 0));
+
+    return res.json({
+      success: true,
+      months,
+      lifetimeEarned,
+      totalConverted,
+      available: round2(Number(account.accumulativeROI || 0)),
+      savings:   round2(Number(account.balance || 0)),
+      conversions: conversions.slice(0, 10).map(c => ({
+        amount:    Number(c.amount || 0),
+        reference: c.reference,
+        createdAt: c.createdAt,
+      })),
+    });
+  } catch (err) {
+    console.error("ROI history error:", err);
+    return res.status(500).json({ success: false, message: "Could not load ROI history." });
+  }
+});
+
+
 
 router.get("/cds-cooperative/transaction", async (req, res) => {
   try {
