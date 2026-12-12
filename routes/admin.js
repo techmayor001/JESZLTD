@@ -1533,7 +1533,7 @@ router.post(
         {
           $inc:  { balance: amount, accumulativeROI: -amount },
           $set:  { updatedAt: new Date() },
-          $push: { roiConversionHistory: { amount, reference, createdAt: new Date() } },
+          $push: { roiConversionHistory: { amount, reference, createdAt: new Date(), balanceBefore, roiBefore } },
         },
         { new: true }
       );
@@ -1610,8 +1610,405 @@ router.post(
 );
 
 
+// ─────────────────────────────────────────────
+// ROI conversion audit + reversal (admin)
+// ─────────────────────────────────────────────
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const lagosStart = (d) => new Date(`${d}T00:00:00.000+01:00`); // Africa/Lagos = UTC+1
+const lagosEnd   = (d) => new Date(`${d}T23:59:59.999+01:00`);
 
+// GET /admin/members/roi-conversions?from=YYYY-MM-DD&to=YYYY-MM-DD
+router.get(
+  "/admin/members/roi-conversions",
+  ensureAdmin("authorize_transactions"),
+  async (req, res) => {
+    try {
+      const { from, to } = req.query;
+      if (!ISO_DATE.test(from || "") || !ISO_DATE.test(to || "")) {
+        return res.status(400).json({ status: false, message: "Choose a valid From and To date." });
+      }
+      const start = lagosStart(from);
+      const end   = lagosEnd(to);
+      if (start > end) {
+        return res.status(400).json({ status: false, message: "'From' must be on or before 'To'." });
+      }
 
+      // Any account with a conversion at/after range start (we need later ones for the "before" estimate)
+      const accounts = await Account.find({
+        ownerType: "User",
+        "roiConversionHistory.createdAt": { $gte: start },
+      })
+        .select("ownerId balance accumulativeROI roiConversionHistory")
+        .lean();
+
+      const users = await User.find({ _id: { $in: accounts.map((a) => a.ownerId) } })
+        .select("firstName lastName membershipID")
+        .lean();
+      const userMap = new Map(users.map((u) => [String(u._id), u]));
+
+      const rows = [];
+      for (const acc of accounts) {
+        const hist    = acc.roiConversionHistory || [];
+        const inRange = hist.filter((h) => h.createdAt >= start && h.createdAt <= end);
+        if (!inRange.length) continue;
+
+        const sum = (arr) => round2(arr.reduce((s, h) => s + Number(h.amount || 0), 0));
+
+        const activeInRange   = inRange.filter((h) => !h.reversed);
+        const reversedInRange = inRange.filter((h) => h.reversed);
+        const activeSinceStart = hist.filter((h) => h.createdAt >= start && !h.reversed);
+
+        const savingsNow = round2(acc.balance);
+        const roiNow     = round2(acc.accumulativeROI);
+        const convertedInRange   = sum(activeInRange);
+        const convertedSinceStart = sum(activeSinceStart);
+        const u = userMap.get(String(acc.ownerId));
+
+        rows.push({
+          memberId:     String(acc.ownerId),
+          name:         u ? `${u.firstName} ${u.lastName}` : "Unknown",
+          membershipID: u?.membershipID || "N/A",
+          conversions:  inRange
+            .sort((a, b) => a.createdAt - b.createdAt)
+            .map((h) => ({
+              reference: h.reference,
+              amount:    Number(h.amount || 0),
+              createdAt: h.createdAt,
+              reversed:  !!h.reversed,
+            })),
+          convertedInRange,
+          reversedInRange: sum(reversedInRange),
+          savingsNow,
+          roiNow,
+          // estimates (see note): state of the account just before the first conversion in the range
+          savingsBeforeEst: round2(savingsNow - convertedSinceStart),
+          roiBeforeEst:     round2(roiNow + convertedSinceStart),
+          canReverse: convertedInRange > 0 && savingsNow >= convertedInRange,
+        });
+      }
+
+      rows.sort((a, b) => b.convertedInRange - a.convertedInRange);
+
+      return res.json({
+        status: true,
+        rows,
+        totals: {
+          members:   rows.length,
+          converted: round2(rows.reduce((s, r) => s + r.convertedInRange, 0)),
+          reversed:  round2(rows.reduce((s, r) => s + r.reversedInRange, 0)),
+        },
+      });
+    } catch (err) {
+      console.error("ROI conversion audit error:", err);
+      return res.status(500).json({ status: false, message: "Could not load ROI conversions." });
+    }
+  }
+);
+
+/* ─────────────────────────────────────────────
+   Email: ROI conversion reversal (maintenance apology)
+───────────────────────────────────────────── */
+async function sendRoiReversalEmail({
+  email, firstName, amount,
+  balanceBefore, balanceAfter, roiBefore, roiAfter,
+  reference, dashboardUrl,
+}) {
+  const f = (n) => "₦" + Number(n || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const combined = Number(balanceAfter || 0) + Number(roiAfter || 0);
+
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "api-key": process.env.BREVO_API_KEY },
+    body: JSON.stringify({
+      sender: {
+        name: process.env.BREVO_SENDER_NAME || "Club De Stars Cooperative",
+        email: process.env.BREVO_SENDER_EMAIL,
+      },
+      to: [{ email }],
+      subject: `Update on your ROI conversion — system maintenance`,
+      htmlContent: `
+        <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:32px 24px;background:#f8fafc;">
+          <div style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);border-radius:16px;padding:28px;text-align:center;">
+            <h1 style="color:#fff;font-size:20px;margin:0;">CLUB DE STARS</h1>
+            <p style="color:#dbeafe;font-size:12px;margin:4px 0 0;">Multipurpose Cooperative Society Ltd</p>
+          </div>
+
+          <div style="background:#fff;border-radius:16px;padding:28px;margin-top:16px;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+            <h2 style="color:#111827;font-size:18px;margin:0 0 12px;">Hi ${firstName || "there"},</h2>
+            <p style="color:#4b5563;font-size:14px;line-height:1.6;">
+              As part of ongoing system maintenance, a recent ROI-to-savings conversion on your account has been
+              <b>reversed</b>. We sincerely apologise for the inconvenience this may cause.
+            </p>
+            <p style="color:#4b5563;font-size:14px;line-height:1.6;">
+              Your money is safe. <b>${f(amount)}</b> was moved from your savings back to your ROI earnings.
+              Your combined balance did not change.
+            </p>
+
+            <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:18px;margin:20px 0;">
+              <p style="color:#6b7280;font-size:11px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.05em;">Before reversal</p>
+              <table style="width:100%;font-size:13px;color:#374151;border-collapse:collapse;">
+                <tr><td style="padding:4px 0;">Savings</td><td style="text-align:right;font-weight:700;">${f(balanceBefore)}</td></tr>
+                <tr><td style="padding:4px 0;">ROI earnings</td><td style="text-align:right;font-weight:700;">${f(roiBefore)}</td></tr>
+              </table>
+            </div>
+
+            <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:18px;margin:20px 0;">
+              <p style="color:#6b7280;font-size:11px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.05em;">After reversal</p>
+              <table style="width:100%;font-size:13px;color:#374151;border-collapse:collapse;">
+                <tr><td style="padding:4px 0;">Savings</td><td style="text-align:right;font-weight:700;">${f(balanceAfter)}</td></tr>
+                <tr><td style="padding:4px 0;">ROI earnings</td><td style="text-align:right;font-weight:700;color:#15803d;">${f(roiAfter)}</td></tr>
+                <tr><td style="padding:4px 0;border-top:1px solid #d1fae5;">Combined total</td><td style="text-align:right;font-weight:800;border-top:1px solid #d1fae5;">${f(combined)}</td></tr>
+              </table>
+            </div>
+
+            <p style="color:#4b5563;font-size:14px;line-height:1.6;">
+              We are still carrying out other maintenance work and appreciate your patience and understanding.
+              If anything looks incorrect on your dashboard, please contact the administrator.
+            </p>
+            <p style="color:#9ca3af;font-size:12px;">Reference: ${reference}</p>
+
+            <div style="text-align:center;margin:24px 0 8px;">
+              <a href="${dashboardUrl}" style="display:inline-block;background:#1d4ed8;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 28px;border-radius:8px;">
+                View Your Dashboard
+              </a>
+            </div>
+          </div>
+
+          <p style="text-align:center;color:#9ca3af;font-size:11px;margin-top:16px;">
+            Club De Stars Multipurpose Cooperative Society Ltd · Powered by JESZ LTD
+          </p>
+        </div>
+      `,
+    }),
+  });
+
+  if (!res.ok) {
+    const errBody = await res.text();
+    throw new Error(`Brevo send failed: ${res.status} ${errBody}`);
+  }
+}
+
+/* ─────────────────────────────────────────────
+   Shared reversal logic (used by single + bulk)
+   Returns { ok, status?, message?, summary?, reference?, emailPayload? }
+───────────────────────────────────────────── */
+async function reverseRoiForMember(userId, { references, from, to } = {}, adminUser, reqMeta = {}) {
+  const user = await User.findById(userId);
+  if (!user) return { ok: false, status: 404, message: "Member not found." };
+
+  const account = await Account.findOne({ ownerType: "User", ownerId: user._id });
+  if (!account) return { ok: false, status: 404, message: "Member account not found." };
+
+  const hist = account.roiConversionHistory || [];
+  let targets;
+  if (Array.isArray(references) && references.length) {
+    targets = hist.filter((h) => references.includes(h.reference) && !h.reversed);
+  } else {
+    if (!ISO_DATE.test(from || "") || !ISO_DATE.test(to || "")) {
+      return { ok: false, status: 400, message: "Choose a valid date range." };
+    }
+    const start = lagosStart(from), end = lagosEnd(to);
+    targets = hist.filter((h) => h.createdAt >= start && h.createdAt <= end && !h.reversed);
+  }
+
+  if (!targets.length) {
+    return { ok: false, status: 400, message: "No un-reversed conversions found for this member." };
+  }
+
+  const refs  = targets.map((t) => t.reference);
+  const total = round2(targets.reduce((s, t) => s + Number(t.amount || 0), 0));
+
+  const balanceBefore = round2(account.balance);
+  const roiBefore     = round2(account.accumulativeROI);
+
+  if (balanceBefore < total) {
+    return {
+      ok: false, status: 400,
+      message: `Cannot reverse ₦${total.toLocaleString()} — savings are only ₦${balanceBefore.toLocaleString("en-NG", { minimumFractionDigits: 2 })} now (some has already been used).`,
+    };
+  }
+
+  const reversalRef = `RV-${uuidv4()}`;
+  const now = new Date();
+
+  const updated = await Account.findOneAndUpdate(
+    {
+      _id: account._id,
+      balance: { $gte: total },
+      $and: refs.map((r) => ({
+        roiConversionHistory: { $elemMatch: { reference: r, reversed: { $ne: true } } },
+      })),
+    },
+    {
+      $inc: { balance: -total, accumulativeROI: total },
+      $set: {
+        updatedAt: now,
+        "roiConversionHistory.$[c].reversed": true,
+        "roiConversionHistory.$[c].reversedAt": now,
+        "roiConversionHistory.$[c].reversedBy": adminUser._id,
+        "roiConversionHistory.$[c].reversalReference": reversalRef,
+      },
+    },
+    { new: true, arrayFilters: [{ "c.reference": { $in: refs }, "c.reversed": { $ne: true } }] }
+  );
+
+  if (!updated) {
+    return { ok: false, status: 400, message: "Balance changed or already reversed. Reload and try again." };
+  }
+
+  const flagged = (updated.roiConversionHistory || []).filter((h) => refs.includes(h.reference) && h.reversed).length;
+  if (flagged !== refs.length) {
+    await Account.findByIdAndUpdate(account._id, { $inc: { balance: total, accumulativeROI: -total } });
+    console.error("ROI reversal aborted: 'reversed' field missing from roiConversionHistory schema.");
+    return { ok: false, status: 500, message: "Reversal aborted (schema missing 'reversed' field). Nothing was changed." };
+  }
+
+  const balanceAfter = round2(updated.balance);
+  const roiAfter     = round2(updated.accumulativeROI);
+  const adminName    = `${adminUser.firstName} ${adminUser.lastName}`;
+
+  // Best-effort records — money has already moved safely.
+  try {
+    await Transaction.create({
+      user: user._id, type: "roi_conversion_reversal", amount: total,
+      status: "success", method: "internal", reference: reversalRef,
+      description: `ROI conversion reversed by admin (${adminName}) — ₦${total.toLocaleString()} moved back from savings to ROI`,
+    });
+  } catch (e) { console.error("ROI reversal transaction log failed:", e.message); }
+
+  try {
+    await Notification.create({
+      recipient: user._id, sender: adminUser._id,
+      title: "ROI conversion reversed",
+      message: `As part of system maintenance, ₦${total.toLocaleString()} was moved from your savings back to your ROI earnings. We apologise for the inconvenience. Ref: ${reversalRef}`,
+      type: "roi", actionUrl: "/cds-cooperative/dashboard",
+    });
+  } catch (e) { console.error("ROI reversal notification failed:", e.message); }
+
+  try {
+    await AdminActionLog.create({
+      admin: adminUser._id, adminRole: adminUser.role?.name || "admin",
+      actionType: "roi_convert_reverse", targetUser: user._id,
+      targetModel: "Account", targetId: account._id,
+      description: `Reversed ₦${total.toLocaleString()} ROI conversion(s) for ${user.firstName} ${user.lastName} (${user.membershipID}). Refs: ${refs.join(", ")} → ${reversalRef}`,
+      changes: { amount: total, references: refs, balanceBefore, balanceAfter, roiBefore, roiAfter, reversalRef },
+      ipAddress: reqMeta.ip, userAgent: reqMeta.ua, status: "success",
+    });
+  } catch (e) { console.error("ROI reversal log failed:", e.message); }
+
+  return {
+    ok: true,
+    reference: reversalRef,
+    summary: {
+      amount: total, reversedCount: refs.length,
+      balanceBefore, balanceAfter, roiBefore, roiAfter,
+      combinedTotal: round2(balanceAfter + roiAfter),
+    },
+    emailPayload: user.email ? {
+      email: user.email,
+      firstName: user.firstName,
+      amount: total,
+      balanceBefore, balanceAfter, roiBefore, roiAfter,
+      reference: reversalRef,
+      dashboardUrl: process.env.DASHBOARD_URL || "https://jesltd.com/login",
+    } : null,
+  };
+}
+
+// POST /admin/members/roi-convert-reverse/:id   body: { references: [...] }  (or { from, to })
+router.post(
+  "/admin/members/roi-convert-reverse/:id",
+  ensureAdmin("authorize_transactions"),
+  async (req, res) => {
+    try {
+      const { from, to, references } = req.body;
+      const r = await reverseRoiForMember(
+        req.params.id, { from, to, references }, req.user,
+        { ip: req.ip, ua: req.headers["user-agent"] }
+      );
+
+      if (!r.ok) return res.status(r.status || 400).json({ status: false, message: r.message });
+
+      // Email the member (never blocks the reversal)
+      if (r.emailPayload) {
+        sendRoiReversalEmail(r.emailPayload).catch((e) =>
+          console.error("ROI reversal email failed:", e.message)
+        );
+      }
+
+      return res.json({
+        status: true,
+        message: "ROI conversion reversed.",
+        reference: r.reference,
+        summary: r.summary,
+      });
+    } catch (err) {
+      console.error("ROI reversal error:", err);
+      return res.status(500).json({ status: false, message: "Unable to reverse ROI conversion right now." });
+    }
+  }
+);
+
+// POST /admin/members/roi-convert-reverse-all   body: { items: [{ memberId, references: [...] }] }
+router.post(
+  "/admin/members/roi-convert-reverse-all",
+  ensureAdmin("authorize_transactions"),
+  async (req, res) => {
+    try {
+      const items = Array.isArray(req.body.items) ? req.body.items : [];
+      if (!items.length) {
+        return res.status(400).json({ status: false, message: "Nothing to reverse." });
+      }
+
+      const meta = { ip: req.ip, ua: req.headers["user-agent"] };
+      const results = [];
+      const emails  = [];
+
+      // Sequential on purpose: each reversal is atomic, and this keeps DB load predictable
+      for (const it of items) {
+        if (!it || !mongoose.Types.ObjectId.isValid(it.memberId) || !Array.isArray(it.references) || !it.references.length) {
+          results.push({ memberId: it?.memberId, ok: false, message: "Invalid item." });
+          continue;
+        }
+        try {
+          const r = await reverseRoiForMember(it.memberId, { references: it.references }, req.user, meta);
+          if (r.ok) {
+            results.push({ memberId: it.memberId, ok: true, reference: r.reference, summary: r.summary });
+            if (r.emailPayload) emails.push(r.emailPayload);
+          } else {
+            results.push({ memberId: it.memberId, ok: false, message: r.message });
+          }
+        } catch (e) {
+          console.error("Bulk ROI reversal item failed:", e);
+          results.push({ memberId: it.memberId, ok: false, message: "Unexpected error." });
+        }
+      }
+
+      const done = results.filter((r) => r.ok);
+      const failed = results.filter((r) => !r.ok);
+
+      res.json({
+        status: true,
+        reversedMembers: done.length,
+        failedMembers: failed.length,
+        totalReversed: round2(done.reduce((s, r) => s + r.summary.amount, 0)),
+        results,
+      });
+
+      // Emails go out AFTER the response, one at a time, so Brevo isn't flooded
+      for (const payload of emails) {
+        try { await sendRoiReversalEmail(payload); }
+        catch (e) { console.error("ROI reversal email failed:", payload.email, e.message); }
+        await new Promise((r) => setTimeout(r, 150));
+      }
+    } catch (err) {
+      console.error("Bulk ROI reversal error:", err);
+      if (!res.headersSent) {
+        return res.status(500).json({ status: false, message: "Unable to complete bulk reversal." });
+      }
+    }
+  }
+);
 
 
 
@@ -5071,13 +5468,6 @@ router.post(
 // Exchange rate constant
 const EXCHANGE_RATE = 1400;
 
-/* ============================================================
-   CANONICAL SUBSCRIPTION DATA
-   Single source of truth for what each service SHOULD look like.
-   Edit values here whenever a price/provider changes — the sync
-   function below pushes it into the DB automatically every time
-   the Manage Subscriptions page loads. No separate script to run.
-============================================================ */
 const SERVICE_DEFINITIONS = [
   {
     serviceKey: 'domain',
@@ -6893,4 +7283,57 @@ router.post('/admin/settings/referral-program', ensureAdmin('manage_settings'), 
     res.status(500).json({ success: false, message: 'Failed to update referral program.' });
   }
 });
+
+
+
+
+
+
+
+
+
+// ─────────────────────────────────────────────
+// Toggle ROI → Savings Conversion (member-facing)
+// ─────────────────────────────────────────────
+router.post("/admin/settings/roi-conversion", ensureAdmin("manage_settings"), async (req, res) => {
+  try {
+    const enabled = req.body.enabled === true || req.body.enabled === "true";
+
+    const settings = await Settings.getSettings();
+
+    settings.roiConversion = {
+      enabled,
+      updatedAt: new Date(),
+      updatedBy: req.user?._id || null,
+    };
+    await settings.save();
+
+    try {
+      await AdminActionLog.create({
+        admin:       req.user._id,
+        adminRole:   req.user.role?.name || "admin",
+        actionType:  "settings_update",
+        targetModel: "Settings",
+        targetId:    settings._id,
+        description: `ROI conversion ${enabled ? "enabled" : "disabled"} for members`,
+        ipAddress:   req.ip,
+        userAgent:   req.headers["user-agent"],
+        status:      "success",
+      });
+    } catch (logErr) {
+      console.error("ROI conversion toggle log failed:", logErr.message);
+    }
+
+    return res.json({
+      success: true,
+      enabled,
+      message: `ROI conversion ${enabled ? "enabled" : "disabled"} for members.`,
+    });
+  } catch (err) {
+    console.error("Toggle ROI conversion error:", err);
+    res.status(500).json({ success: false, message: "Failed to update ROI conversion setting." });
+  }
+});
+
+
 module.exports = router;

@@ -119,7 +119,7 @@ main{margin-left:var(--sb);padding:24px 28px 40px;max-width:1400px}
 .hl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;display:flex;align-items:center;gap:8px}
 .h-title{font-size:clamp(24px,6vw,32px);font-weight:800;letter-spacing:-.8px;margin:8px 0 6px;line-height:1.15}
 .h-sub{font-size:13px;opacity:.78;max-width:56ch;line-height:1.55}
-.hs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.hs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:22px}
 .hs>div{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px;min-width:0}
 .hs small{display:block;font-size:11px;opacity:.7;margin-bottom:3px}
 .hs b{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
@@ -321,9 +321,6 @@ select.inp{cursor:pointer;appearance:auto}
   .erase-grid{grid-template-columns:1fr}
   .code-in{letter-spacing:2px}
 }
-@media(max-width:420px){
-  .hs{grid-template-columns:1fr}
-}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media print{.sb,.top,.tabs,.toasts,.mdl{display:none!important}main{margin:0;padding:0}}
 </style>
@@ -363,6 +360,10 @@ select.inp{cursor:pointer;appearance:auto}
   const mm        = settings.maintenanceMode || {};
   const refOn     = !!(settings.referralProgram && settings.referralProgram.enabled);
   const refUpdate = settings.referralProgram ? settings.referralProgram.updatedAt : null;
+
+  // ROI → savings conversion (defaults to ON when never set)
+  const rcOn      = settings.roiConversion ? settings.roiConversion.enabled !== false : true;
+  const rcUpdate  = settings.roiConversion ? settings.roiConversion.updatedAt : null;
 
   const rw        = settings.rolloverWindow || {};
   const rwEnabled = rw.enabled !== false;
@@ -458,6 +459,7 @@ select.inp{cursor:pointer;appearance:auto}
         <div><small>Portal</small><b><span class="dot <%= mm.enabled ? 'off' : '' %>"></span><%= mm.enabled ? 'Offline' : 'Online' %></b></div>
         <div><small>Loan rollover</small><b><span class="dot <%= rwEnabled ? '' : 'off' %>"></span><%= rwEnabled ? 'Enabled' : 'Disabled' %></b></div>
         <div><small>Referral program</small><b><span class="dot <%= refOn ? '' : 'off' %>"></span><%= refOn ? 'Active' : 'Disabled' %></b></div>
+        <div><small>ROI conversion</small><b><span class="dot <%= rcOn ? '' : 'off' %>"></span><%= rcOn ? 'Enabled' : 'Disabled' %></b></div>
       </div>
     </section>
 
@@ -742,6 +744,36 @@ select.inp{cursor:pointer;appearance:auto}
       </div>
 
       <div class="hint" style="margin:0"><i class="fa-solid fa-circle-info"></i><span>Turning this off stops new signups from being attributed to a referrer and blocks bonus payouts on approval. Referral relationships already recorded are unaffected either way.</span></div>
+    </section>
+
+    <!-- ── ROI CONVERSION ── -->
+    <section class="card">
+      <div class="chd">
+        <div class="ic c-green"><i class="fa-solid fa-arrow-right-arrow-left"></i></div>
+        <div>
+          <h2>ROI conversion</h2>
+          <p>Control whether members can convert their ROI earnings into savings balance.</p>
+        </div>
+      </div>
+
+      <div class="state <%= rcOn ? 'online' : 'offline' %>">
+        <div>
+          <div class="ttl">ROI conversion is <strong><%= rcOn ? 'ENABLED' : 'DISABLED' %></strong></div>
+          <div class="meta">
+            <% if (rcUpdate) { %>
+              Last changed: <strong><%= new Date(rcUpdate).toLocaleString() %></strong>
+            <% } else { %>
+              No changes yet. Using default (enabled).
+            <% } %>
+          </div>
+        </div>
+        <label class="sw">
+          <input type="checkbox" id="roiConversionToggle" aria-label="Enable ROI conversion" <%= rcOn ? 'checked' : '' %> onchange="toggleRoiConversion(this.checked)">
+          <span class="tr"></span>
+        </label>
+      </div>
+
+      <div class="hint" style="margin:0"><i class="fa-solid fa-circle-info"></i><span>When off, members cannot move ROI into their savings balance. Their ROI stays untouched and keeps accumulating. Conversions already completed are unaffected, and admin-initiated conversions from Manage Members still work.</span></div>
     </section>
 
     <!-- ── COMPANY BANK ACCOUNT ── -->
@@ -1125,6 +1157,32 @@ async function toggleReferralProgram(enabled) {
   } catch {
     toggle.checked = !enabled;
     showToast('Error updating referral program.', 'error');
+  } finally {
+    toggle.disabled = false;
+  }
+}
+
+// ══════ ROI CONVERSION ══════
+async function toggleRoiConversion(enabled) {
+  const toggle = document.getElementById('roiConversionToggle');
+  toggle.disabled = true;
+  try {
+    const res = await fetch('/admin/settings/roi-conversion', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled })
+    });
+    const result = await res.json();
+    if (result.success) {
+      showToast(result.message || (enabled ? 'ROI conversion enabled.' : 'ROI conversion disabled.'));
+      setTimeout(() => location.reload(), 1200);
+    } else {
+      toggle.checked = !enabled;
+      showToast(result.message || 'Failed to update ROI conversion.', 'error');
+    }
+  } catch {
+    toggle.checked = !enabled;
+    showToast('Error updating ROI conversion.', 'error');
   } finally {
     toggle.disabled = false;
   }

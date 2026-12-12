@@ -131,6 +131,22 @@ const SettingsSchema = new mongoose.Schema(
       },
     },
 
+    roiConversion: {
+      enabled: {
+        type: Boolean,
+        default: true,
+      },
+      updatedAt: {
+        type: Date,
+        default: null,
+      },
+      updatedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        default: null,
+      },
+    },
+
     // ============================
     // COMPANY BANK ACCOUNT
     // ============================

@@ -11,6 +11,7 @@ const Withdrawal = require("../models/Withdrawal");
 const Role = require("../models/Role");
 const Poll = require("../models/Poll");
 const { sendAdminWithdrawalAlert } = require("../utils/withdrawalAdmin");
+const { isRoiConversionEnabled, ROI_CONVERSION_OFF_MSG } = require("../utils/roiConversionGuard");
 
 const Notification = require("../models/Notification");
 const mongoose     = require("mongoose");
@@ -320,6 +321,7 @@ router.get("/cds-cooperative/dashboard", async (req, res) => {
       companyAccount,
       maintenanceMode,
       rolloverPending,
+      roiConversionEnabled: settings.roiConversion?.enabled !== false,
  
       polls,
     });
@@ -666,12 +668,22 @@ router.post("/withdraw", async (req, res) => {
 ═══════════════════════════════════════════════════════════════════════════ */
 const MIN_ROI_CONVERSION = 1; // ₦1
 
+
 router.post("/cds-cooperative/roi/convert", async (req, res) => {
   if (!req.isAuthenticated()) {
     return res.status(401).json({ success: false, message: "Unauthorized" });
   }
 
   try {
+    // ── Admin kill-switch (Settings → ROI conversion) ──
+    if (!(await isRoiConversionEnabled())) {
+      return res.status(403).json({
+        success: false,
+        roiConversionDisabled: true,
+        message: ROI_CONVERSION_OFF_MSG,
+      });
+    }
+
     const amount = round2(req.body.amount);
 
     if (!Number.isFinite(amount) || amount <= 0) {
@@ -714,7 +726,7 @@ router.post("/cds-cooperative/roi/convert", async (req, res) => {
       {
         $inc:  { balance: amount, accumulativeROI: -amount },
         $set:  { updatedAt: new Date() },
-        $push: { roiConversionHistory: { amount, reference, createdAt: new Date() } },
+        $push: { roiConversionHistory: { amount, reference, createdAt: new Date(), balanceBefore, roiBefore } },
       },
       { new: true }
     );
@@ -814,7 +826,7 @@ router.get("/cds-cooperative/roi/history", async (req, res) => {
     const lifetimeEarned = round2(months.reduce((s, m) => s + m.roi, 0));
 
     const conversions = (account.roiConversionHistory || [])
-      .slice()
+      .filter(c => !c.reversed)
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
     const totalConverted = round2(conversions.reduce((s, c) => s + Number(c.amount || 0), 0));
@@ -838,7 +850,19 @@ router.get("/cds-cooperative/roi/history", async (req, res) => {
   }
 });
 
-
+// Lightweight live status — polled by the dashboard so the UI reacts to the admin toggle without a refresh
+router.get("/cds-cooperative/roi/status", async (req, res) => {
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ success: false, message: "Unauthorized" });
+  }
+  try {
+    res.set("Cache-Control", "no-store");
+    return res.json({ success: true, enabled: await isRoiConversionEnabled() });
+  } catch (err) {
+    console.error("ROI status error:", err);
+    return res.status(500).json({ success: false });
+  }
+});
 
 router.get("/cds-cooperative/transaction", async (req, res) => {
   try {

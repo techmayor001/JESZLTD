@@ -588,6 +588,7 @@ img,svg,video{max-width:100%}
     : (forceWithdrawalCharge || 2.5);
 
   const MIN_BALANCE = 10000;
+  const roiConvOn = (typeof roiConversionEnabled === 'undefined') ? true : !!roiConversionEnabled;
 %>
 
 <!-- MAINTENANCE -->
@@ -853,12 +854,20 @@ img,svg,video{max-width:100%}
 
         <!-- ROI actions -->
         <div class="row roi-actions">
-          <button class="btn btn-p" id="roiConvertBtn" onclick="openRoiConvert()" <%= (accumulativeROI || 0) >= 1 ? '' : 'disabled' %>><i class="fa-solid fa-right-left"></i>Convert to Savings</button>
+          <button class="btn btn-p" id="roiConvertBtn" onclick="openRoiConvert()"
+                  <%= (roiConvOn && (accumulativeROI || 0) >= 1) ? '' : 'disabled' %>
+                  <%- roiConvOn ? '' : 'title="Conversion is currently disabled by the administrator"' %>>
+            <i class="fa-solid fa-<%= roiConvOn ? 'right-left' : 'lock' %>"></i><%= roiConvOn ? 'Convert to Savings' : 'Conversion Off' %>
+          </button>
           <button class="btn btn-o" onclick="openRoiHistory()"><i class="fa-solid fa-calendar-days"></i>Monthly ROI</button>
         </div>
-        <% if ((accumulativeROI || 0) < 1) { %>
-        <div class="roi-hint"><i class="fa-solid fa-circle-info" style="font-size:10px;margin-right:4px"></i>Conversion unlocks once you have at least ₦1 in ROI earnings.</div>
-        <% } %>
+        <div class="roi-hint" id="roiHint" <%- (roiConvOn && (accumulativeROI || 0) >= 1) ? 'style="display:none"' : '' %>>
+          <% if (!roiConvOn) { %>
+            <i class="fa-solid fa-lock" style="font-size:10px;margin-right:4px"></i>ROI conversion is currently disabled by the administrator. Your ROI keeps accumulating.
+          <% } else { %>
+            <i class="fa-solid fa-circle-info" style="font-size:10px;margin-right:4px"></i>Conversion unlocks once you have at least ₦1 in ROI earnings.
+          <% } %>
+        </div>
       </section>
 
       <!-- Admin polls -->
@@ -1677,6 +1686,7 @@ const ONDEMAND_FEE_PERCENT      = <%= forceWithdrawalPenalty %>;
 const ONDEMAND_COUNT_THIS_YEAR  = <%= forcefulWithdrawalCount || 0 %>;
 const MAX_ONDEMAND_PER_YEAR     = 2;
 const MIN_BALANCE               = 10000;
+let ROI_CONVERSION_ENABLED      = <%- roiConvOn ? 'true' : 'false' %>;
 
 /* ── Theme (follows system until the user toggles; choice saved) ── */
 (function(){
@@ -2476,7 +2486,67 @@ const MIN_ROI_CONVERSION = 1;
 const ROI_MAX_CONVERT    = Math.floor((Number(USER_ROI) || 0) * 100) / 100;
 const r2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
-function openRoiConvert(){
+
+/* ── Live admin toggle: UI reacts without a refresh ── */
+function applyRoiConversionState(enabled){
+  ROI_CONVERSION_ENABLED = enabled;
+  const hasRoi = ROI_MAX_CONVERT >= MIN_ROI_CONVERSION;
+
+  const btn = document.getElementById('roiConvertBtn');
+  if(btn){
+    btn.disabled  = !(enabled && hasRoi);
+    btn.title     = enabled ? '' : 'Conversion is currently disabled by the administrator';
+    btn.innerHTML = enabled
+      ? '<i class="fa-solid fa-right-left"></i>Convert to Savings'
+      : '<i class="fa-solid fa-lock"></i>Conversion Off';
+  }
+
+  const hint = document.getElementById('roiHint');
+  if(hint){
+    if(!enabled){
+      hint.style.display = '';
+      hint.innerHTML = '<i class="fa-solid fa-lock" style="font-size:10px;margin-right:4px"></i>ROI conversion is currently disabled by the administrator. Your ROI keeps accumulating.';
+    } else if(!hasRoi){
+      hint.style.display = '';
+      hint.innerHTML = '<i class="fa-solid fa-circle-info" style="font-size:10px;margin-right:4px"></i>Conversion unlocks once you have at least ₦1 in ROI earnings.';
+    } else {
+      hint.style.display = 'none';
+    }
+  }
+
+  const hb = document.getElementById('rh_convertBtn');
+  if(hb) hb.disabled = !(enabled && hasRoi);
+
+  // Admin switched it off while the member had the convert dialog open
+  if(!enabled && document.getElementById('roiConvertModal').classList.contains('open')){
+    closeModal('roiConvertModal');
+    showError('Conversion Unavailable', 'ROI conversion was just disabled by the administrator.');
+  }
+}
+
+async function checkRoiConversionStatus(){
+  try{
+    const res = await fetch('/cds-cooperative/roi/status', {
+      credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json' }
+    });
+    if(!res.ok) return;
+    const d = await res.json();
+    if(d.success && typeof d.enabled === 'boolean' && d.enabled !== ROI_CONVERSION_ENABLED){
+      applyRoiConversionState(d.enabled);
+    }
+  } catch(e){ /* offline: keep current state */ }
+}
+
+setInterval(function(){ if(!document.hidden) checkRoiConversionStatus(); }, 15000);
+document.addEventListener('visibilitychange', function(){ if(!document.hidden) checkRoiConversionStatus(); });
+window.addEventListener('focus', checkRoiConversionStatus);
+
+async function openRoiConvert(){
+  await checkRoiConversionStatus();   // live check, in case the admin just toggled it
+  if(!ROI_CONVERSION_ENABLED){
+    showError('Conversion Unavailable', 'ROI conversion is currently disabled by the administrator. Please check back later.');
+    return;
+  }
   if(USER_STATUS === 'pending'){ openModal('pendingAccountModal'); return; }
   if(ROI_MAX_CONVERT < MIN_ROI_CONVERSION){
     showError('Nothing to convert', 'You need at least ₦' + MIN_ROI_CONVERSION + ' in ROI earnings to convert.');
@@ -2550,6 +2620,7 @@ async function submitRoiConvert(){
       body: JSON.stringify({ amount })
     });
     const data = await res.json();
+    if(data && data.roiConversionDisabled){ applyRoiConversionState(false); return; }
     if(!res.ok || !data.success) throw new Error(data.message || 'Conversion failed.');
 
     const s = data.summary;
@@ -2595,7 +2666,7 @@ async function openRoiHistory(){
   loading.style.display = 'block';
   content.style.display = 'none';
   errBox.style.display  = 'none';
-  document.getElementById('rh_convertBtn').disabled = ROI_MAX_CONVERT < MIN_ROI_CONVERSION;
+  document.getElementById('rh_convertBtn').disabled = ROI_MAX_CONVERT < MIN_ROI_CONVERSION || !ROI_CONVERSION_ENABLED;
 
   try{
     const res  = await fetch('/cds-cooperative/roi/history', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } });

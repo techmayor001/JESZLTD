@@ -281,6 +281,9 @@ main{margin-left:var(--sb);padding:24px 28px 40px;max-width:1400px}
 .rca-amount{position:relative}
 .rca-amount .form-control{padding-right:72px}
 .rca-max{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:700;color:var(--brand);background:rgba(47,107,255,.12);border-radius:8px;padding:6px 11px}
+
+#notifyModal, #unauthorizedModal { z-index: 1090; }
+.modal-backdrop ~ .modal-backdrop { z-index: 1085; }
 </style>
 </head>
 <body>
@@ -429,6 +432,9 @@ main{margin-left:var(--sb);padding:24px 28px 40px;max-width:1400px}
           <li><a class="dropdown-item py-2" href="#" onclick="exportKycReport(); return false;"><i class="fas fa-user-shield me-2" style="color:var(--amber);"></i>Incomplete KYC (Excel)</a></li>
         </ul>
       </div>
+      <button class="btn btn-outline-primary" onclick="openRoiAudit()">
+        <i class="fa-solid fa-magnifying-glass-chart"></i><span>Audit ROI</span>
+     </button>
       <button class="btn btn-outline-primary" onclick="openRoiConvertAdmin()">
         <i class="fa-solid fa-right-left"></i><span>Convert ROI</span>
       </button>
@@ -523,6 +529,49 @@ main{margin-left:var(--sb);padding:24px 28px 40px;max-width:1400px}
             </div>
         </div>
     </div>
+</div>
+
+<!-- ADMIN: ROI CONVERSION AUDIT + REVERSE -->
+<div class="modal fade" id="roiAuditModal" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header" style="background:linear-gradient(135deg,#0a8a5f 0%,#0e9f6e 100%)!important;">
+        <h5 class="modal-title"><i class="fas fa-magnifying-glass-chart me-2"></i>ROI Conversions by Date</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3 align-items-end mb-3">
+          <div class="col-md-4"><label class="form-label">From</label><input type="date" id="ra_from" class="form-control"></div>
+          <div class="col-md-4"><label class="form-label">To</label><input type="date" id="ra_to" class="form-control"></div>
+          <div class="col-md-4"><button class="btn btn-primary w-100" id="ra_load" onclick="raLoad()"><i class="fas fa-search"></i>Load conversions</button></div>
+        </div>
+
+        <div id="ra_error" class="alert alert-danger py-2" style="display:none;font-size:.85rem;"></div>
+
+        <div id="ra_summary" class="kpis mb-3" style="display:none;">
+          <div class="kpi"><small>Members affected</small><b id="ra_tMembers">0</b></div>
+          <div class="kpi"><small>Converted (active)</small><b id="ra_tConverted">₦0</b></div>
+          <div class="kpi"><small>Already reversed</small><b id="ra_tReversed">₦0</b></div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table">
+            <thead><tr>
+              <th>Member</th><th>Conversions in range</th><th style="text-align:right;">Converted</th>
+              <th style="text-align:right;">Savings before*</th><th style="text-align:right;">Savings now</th>
+              <th style="text-align:right;">ROI before*</th><th style="text-align:right;">ROI now</th><th>Action</th>
+            </tr></thead>
+            <tbody id="ra_body"><tr><td colspan="8" class="text-center text-muted py-4">Pick a date range and click “Load conversions”.</td></tr></tbody>
+          </table>
+        </div>
+        <small class="text-muted d-block mt-2">* Estimated as current balance minus conversions since the start date. Deposits/withdrawals made after the conversion are not accounted for. Reversing moves the exact converted amount from savings back to ROI.</small>
+      </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            <button type="button" class="btn btn-danger" id="ra_reverseAll" onclick="raReverseAll()" style="display:none;"><i class="fas fa-rotate-left"></i><span id="ra_reverseAllLabel">Reverse All</span></button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- UNAUTHORIZED MODAL -->
@@ -901,7 +950,12 @@ function showNotify({ type='info', title='', message='', confirmLabel='OK', canc
             const cb = document.createElement('button'); cb.className='notify-btn-cancel'; cb.id='notifyCancelBtn'; cb.textContent=cancelLabel; cb.onclick=notifyCancel;
             document.getElementById('notifyFooter').insertBefore(cb, ok);
         }
-        new bootstrap.Modal(document.getElementById('notifyModal'),{backdrop:'static',keyboard:false}).show();
+        const nm = new bootstrap.Modal(document.getElementById('notifyModal'),{backdrop:'static',keyboard:false});
+        nm.show();
+        setTimeout(() => {
+        const bds = document.querySelectorAll('.modal-backdrop');
+        if (bds.length) bds[bds.length - 1].style.zIndex = 1085;
+        }, 0);
     });
 }
 function notifyClose()  { bootstrap.Modal.getInstance(document.getElementById('notifyModal'))?.hide(); if(_notifyResolve){_notifyResolve(true);_notifyResolve=null;} }
@@ -1940,6 +1994,178 @@ async function rcaSubmit() {
         btn.disabled = !(rcaMember && Number(document.getElementById('rca_amount').value) >= 1);
     }
 }
+
+
+
+
+
+
+/* ══════════════════════════════════
+   ADMIN: ROI CONVERSION AUDIT + REVERSE
+══════════════════════════════════ */
+let raRows = [];
+
+function openRoiAudit() {
+    const f = document.getElementById('ra_from'), t = document.getElementById('ra_to');
+    if (!f.value) f.value = new Date().getFullYear() + '-12-11';                       // day after the Dec 10 cut-off
+    if (!t.value) t.value = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('roiAuditModal')).show();
+}
+
+async function raLoad() {
+    const from = document.getElementById('ra_from').value, to = document.getElementById('ra_to').value;
+    const err = document.getElementById('ra_error'), btn = document.getElementById('ra_load');
+    err.style.display = 'none';
+    if (!from || !to) { err.textContent = 'Choose both dates.'; err.style.display = 'block'; return; }
+    btn.disabled = true;
+    try {
+        const r = await permFetch(`/admin/members/roi-conversions?from=${from}&to=${to}`, {}, document.getElementById('roiAuditModal'));
+        if (!r.ok) return;
+        if (!r.data?.status) { err.textContent = r.data?.message || 'Could not load.'; err.style.display = 'block'; return; }
+        raRows = r.data.rows;
+        document.getElementById('ra_summary').style.display = 'grid';
+        document.getElementById('ra_tMembers').textContent   = r.data.totals.members;
+        document.getElementById('ra_tConverted').textContent = fmt(r.data.totals.converted);
+        document.getElementById('ra_tReversed').textContent  = fmt(r.data.totals.reversed);
+        raRender();
+        raUpdateBulkBtn();
+    } catch (e) {
+        err.textContent = e.message || 'Network error.'; err.style.display = 'block';
+    } finally { btn.disabled = false; }
+}
+
+function raRender() {
+    const body = document.getElementById('ra_body');
+    if (!raRows.length) { body.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">No ROI conversions in this range.</td></tr>'; return; }
+    body.innerHTML = raRows.map(r => {
+        const list = r.conversions.map(c =>
+            `<div style="font-size:11.5px;${c.reversed ? 'text-decoration:line-through;opacity:.55;' : ''}">${new Date(c.createdAt).toLocaleString('en-NG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${fmt(c.amount)}${c.reversed ? ' (reversed)' : ''}</div>`
+        ).join('');
+        let action;
+        if (r.convertedInRange <= 0) action = '<span class="badge bg-secondary">Reversed</span>';
+        else if (!r.canReverse) action = '<span class="badge bg-danger" title="Savings are lower than the converted amount">Insufficient savings</span>';
+        else action = `<button class="btn btn-danger btn-sm" onclick="raReverse('${rcaEsc(r.memberId)}')"><i class="fas fa-rotate-left"></i>Reverse ${fmt(r.convertedInRange)}</button>`;
+        return `<tr>
+          <td><div class="fw-semibold">${rcaEsc(r.name)}</div><small class="text-muted">${rcaEsc(r.membershipID)}</small></td>
+          <td>${list}</td>
+          <td style="text-align:right;"><strong style="color:var(--green);">${fmt(r.convertedInRange)}</strong></td>
+          <td style="text-align:right;">${fmt(r.savingsBeforeEst)}</td>
+          <td style="text-align:right;"><strong>${fmt(r.savingsNow)}</strong></td>
+          <td style="text-align:right;">${fmt(r.roiBeforeEst)}</td>
+          <td style="text-align:right;"><strong>${fmt(r.roiNow)}</strong></td>
+          <td>${action}</td></tr>`;
+    }).join('');
+}
+
+function raReversibleRows() {
+    return raRows.filter(r => r.convertedInRange > 0 && r.canReverse);
+}
+
+function raUpdateBulkBtn() {
+    const btn = document.getElementById('ra_reverseAll');
+    const rows = raReversibleRows();
+    btn.style.display = rows.length ? '' : 'none';
+    const total = rcaR2(rows.reduce((s, r) => s + r.convertedInRange, 0));
+    document.getElementById('ra_reverseAllLabel').textContent = `Reverse All (${rows.length} · ${fmt(total)})`;
+}
+
+async function raReverseAll() {
+    const rows = raReversibleRows();
+    if (!rows.length) return;
+    const total = rcaR2(rows.reduce((s, r) => s + r.convertedInRange, 0));
+    const skipped = raRows.filter(r => r.convertedInRange > 0 && !r.canReverse).length;
+
+    const ok = await showNotify({
+        type: 'warning', title: 'Reverse ALL ROI Conversions',
+        message: `Reverse ${fmt(total)} across ${rows.length} member(s)?\n\nEach member's savings will be moved back to ROI and each will receive a maintenance apology email with their before/after balances.` +
+                 (skipped ? `\n\n${skipped} member(s) with insufficient savings will be skipped.` : ''),
+        confirmLabel: 'Yes, Reverse All', cancelLabel: 'Cancel'
+    });
+    if (!ok) return;
+
+    const btn = document.getElementById('ra_reverseAll');
+    btn.disabled = true;
+    const original = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Reversing…';
+
+    try {
+        const res = await permFetch('/admin/members/roi-convert-reverse-all', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                items: rows.map(r => ({
+                    memberId: r.memberId,
+                    references: r.conversions.filter(c => !c.reversed).map(c => c.reference)
+                }))
+            })
+        });
+        if (!res.ok) return;
+        if (!res.data?.status) {
+            await showNotify({ type: 'error', title: 'Bulk Reversal Failed', message: res.data?.message || 'Failed.' });
+            return;
+        }
+
+        // keep the members table in sync
+        (res.data.results || []).forEach(r => {
+            if (!r.ok) return;
+            const m = members.find(x => x.id === r.memberId);
+            if (!m) return;
+            m.balance = r.summary.balanceAfter;
+            m.memberStats.memberSavings   = r.summary.balanceAfter;
+            m.memberStats.accumulativeROI = r.summary.roiAfter;
+            m.memberStats.totalBalance    = r.summary.combinedTotal;
+            if (m.account) m.account.balance = r.summary.balanceAfter;
+        });
+        updateStats(); renderMembers(_currentFilteredMembers, currentPage);
+
+        const failed = (res.data.results || []).filter(r => !r.ok);
+        await showNotify({
+            type: failed.length ? 'warning' : 'success',
+            title: 'Bulk Reversal Complete',
+            message: `${res.data.reversedMembers} member(s) reversed — ${fmt(res.data.totalReversed)} moved back to ROI.\nEmails are being sent to each member.` +
+                     (failed.length ? `\n\n${failed.length} could not be reversed (see below):\n` + failed.slice(0, 5).map(f => '• ' + (f.message || 'Error')).join('\n') : '')
+        });
+        raLoad();
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = original;
+    }
+}
+
+async function raReverse(memberId) {
+    const r = raRows.find(x => x.memberId === memberId); if (!r) return;
+    const ok = await showNotify({
+        type: 'warning', title: 'Reverse ROI Conversion',
+        message: `Move ${fmt(r.convertedInRange)} from ${r.name}'s savings back to ROI?\n\nSavings: ${fmt(r.savingsNow)} → ${fmt(r.savingsNow - r.convertedInRange)}\nROI: ${fmt(r.roiNow)} → ${fmt(r.roiNow + r.convertedInRange)}\n\nThe member will be notified.`,
+        confirmLabel: 'Yes, Reverse', cancelLabel: 'Cancel'
+    });
+    if (!ok) return;
+    const res = await permFetch(`/admin/members/roi-convert-reverse/${memberId}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+        references: r.conversions.filter(c => !c.reversed).map(c => c.reference)
+        })
+    });
+    if (!res.ok) return;
+    if (!res.data?.status) { await showNotify({ type: 'error', title: 'Reversal Failed', message: res.data?.message || 'Failed.' }); return; }
+    const s = res.data.summary;
+    const m = members.find(x => x.id === memberId);
+    if (m) {
+        m.balance = s.balanceAfter;
+        m.memberStats.memberSavings = s.balanceAfter;
+        m.memberStats.accumulativeROI = s.roiAfter;
+        m.memberStats.totalBalance = s.combinedTotal;
+        if (m.account) m.account.balance = s.balanceAfter;
+    }
+    updateStats(); renderMembers(_currentFilteredMembers, currentPage);
+    await showNotify({ type: 'success', title: 'Reversed', message: `${fmt(s.amount)} moved back to ROI.\n\nSavings now: ${fmt(s.balanceAfter)}\nROI now: ${fmt(s.roiAfter)}\nRef: ${res.data.reference}` });
+    raLoad();
+}
+
+
+
+
+
+
 
 /* Approval-requests sidebar badge */
 async function loadSidebarPendingCount() {
