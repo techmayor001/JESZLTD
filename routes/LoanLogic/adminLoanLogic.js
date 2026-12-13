@@ -15,6 +15,7 @@ const Role = require("../../models/Role");
 const KiddiesAccount = require("../../models/Kiddies/kiddiesAccount");
 const Transaction = require("../../models/Transaction");
 const OperatingLedger = require("../../models/OperatingLedger");
+const Notification = require("../../models/Notification");
 
 
 
@@ -2922,7 +2923,700 @@ router.post("/api/loans/:loanId/waive-penalty", ensureAdmin("approve_loans"), as
   }
 });
 
+// ═════════════════════════════════════════════════════════════════════════════
+// LOAN REVERSAL v2 — chain-aware (rollovers, penalties, payments, ROI, overpayments)
+//
+// REPLACE the whole block that starts at
+//     "// LOAN REVERSAL (+ reversal of the ROI distributed from that loan's interest)"
+// and ends just before "// USER ROLLOVER APPROVAL / module.exports = router;"
+// with everything in this file.
+//
+// SCHEMA CHECKLIST (updates bypass validators, but add these so saves/reads stay valid):
+//   Loan.status            enum += "reversed"   (+ reversal* fields you already added)
+//   Payment.status         enum += "reversed"
+//   ExtraCharge.status     enum += "cancelled"
+// ═════════════════════════════════════════════════════════════════════════════
 
+const round2 = (n) => Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
+const floor2 = (n) => Math.floor(Number(n || 0) * 100 + 1e-6) / 100;
+const naira  = (n) => "₦" + Number(n || 0).toLocaleString("en-NG", { minimumFractionDigits: 2 });
+const lid    = (x) => String(x && x._id ? x._id : x);
+
+const REVERSIBLE_STATUSES = ["approved", "overdue", "rolled_over", "paid"];
+const REV_MANUAL_PREFIXES = ["COOP-", "LOAN-MANUAL-", "LOAN-INT-", "EXT-LOAN-", "ROLLOVER-", "PENALTY-", "APPR-"];
+const REV_MANUAL_METHODS  = ["Manual", "Cash", "Bank Transfer", "manual", "cooperative"];
+
+const isRolloverPay = (p) => p.type === "rollover_request" || p.paymentType === "rollover_request";
+const isSettledPay  = (p) => ["success", "paid"].includes(p.status);
+const payNaira = (p) => {
+  const manual =
+    REV_MANUAL_METHODS.includes(p.method) || REV_MANUAL_METHODS.includes(p.paymentType) ||
+    REV_MANUAL_PREFIXES.some(x => (p.reference || "").startsWith(x)) || isRolloverPay(p);
+  return round2(manual ? Number(p.amount || 0) : Number(p.amount || 0) / 100);
+};
+
+// ── Walk back to the root loan, then forward to the tip. Returns ids oldest → newest. ──
+async function resolveLoanChain(loanId) {
+  const start = await Loan.findById(loanId).select("_id rolledIntoLoan");
+  if (!start) return null;
+
+  let root = start;
+  const seen = new Set([lid(start)]);
+  for (let i = 0; i < 50; i++) {
+    const prev = await Loan.findOne({ rolledIntoLoan: root._id }).select("_id rolledIntoLoan");
+    if (!prev || seen.has(lid(prev))) break;
+    seen.add(lid(prev));
+    root = prev;
+  }
+
+  const ids = [lid(root)];
+  let node = root;
+  for (let i = 0; i < 50; i++) {
+    if (!node.rolledIntoLoan) break;
+    const next = await Loan.findById(node.rolledIntoLoan).select("_id rolledIntoLoan");
+    if (!next || ids.includes(lid(next))) break;
+    ids.push(lid(next));
+    node = next;
+  }
+  return ids;
+}
+
+// ── ROI recipients for the loans being undone (one row per member ROI transaction) ──
+async function collectRoiRows(undoneIds) {
+  if (!undoneIds.length) return [];
+  const idStrs = undoneIds.map(String);
+
+  const roiTxs = await Transaction.find({
+    type: "roi",
+    status: { $ne: "declined" },                       // already-reversed ROI is skipped
+    description: new RegExp(`^ROI from loan (${idStrs.join("|")}) \\(`),
+  }).select("user amount description").lean();
+  if (!roiTxs.length) return [];
+
+  const userIds = [...new Set(roiTxs.map(t => String(t.user)))];
+  const [users, memberAccs, kidDocs] = await Promise.all([
+    User.find({ _id: { $in: userIds } }).select("firstName lastName membershipID").lean(),
+    Account.find({ ownerType: "User", ownerId: { $in: userIds } }).select("ownerId accumulativeROI").lean(),
+    KiddiesAccount.find({ parent: { $in: userIds } }).select("parent childFirstName childLastName account accountID").lean(),
+  ]);
+  const kidAccs = await Account.find({ _id: { $in: kidDocs.map(k => k.account).filter(Boolean) } })
+    .select("accumulativeROI").lean();
+
+  const userMap   = new Map(users.map(u => [String(u._id), u]));
+  const memAccMap = new Map(memberAccs.map(a => [String(a.ownerId), a]));
+  const kidAccMap = new Map(kidAccs.map(a => [String(a._id), a]));
+
+  return roiTxs.map(t => {
+    const desc   = String(t.description || "");
+    const loanId = (desc.match(/^ROI from loan (\w+) \(/) || [])[1];
+    const isKid  = /kiddies account \(/.test(desc);
+    const month  = (desc.match(/\((\d{4}-\d{2})\)/) || [])[1] || null;
+    const owner  = userMap.get(String(t.user));
+    const ownerName = owner ? `${owner.firstName} ${owner.lastName}` : "Unknown";
+
+    let accountId = null, available0 = 0, name = ownerName, membershipID = owner?.membershipID || "";
+    if (isKid) {
+      const child = ((desc.match(/kiddies account \((.+)\)\s*$/) || [])[1] || "").trim();
+      const kid = kidDocs.find(k =>
+        String(k.parent) === String(t.user) &&
+        `${k.childFirstName} ${k.childLastName}`.trim().toLowerCase() === child.toLowerCase());
+      name = `${child || "Child"} (kiddies · parent ${ownerName})`;
+      membershipID = kid?.accountID || "";
+      if (kid?.account) { accountId = kid.account; available0 = Number(kidAccMap.get(String(kid.account))?.accumulativeROI || 0); }
+    } else {
+      const acc = memAccMap.get(String(t.user));
+      if (acc) { accountId = acc._id; available0 = Number(acc.accumulativeROI || 0); }
+    }
+    return {
+      txId: t._id, userId: t.user, loanId, kind: isKid ? "kiddies" : "member",
+      accountId, name, membershipID, month, amount: round2(t.amount), available0,
+    };
+  }).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * Read-only. Works out whether a loan (and its whole rollover chain) can be reversed and
+ * exactly what it would touch. Used by BOTH the preview and the real reversal.
+ *
+ * restoreTo = null            → undo the entire chain
+ * restoreTo = <loanId>        → undo every rollover AFTER that stage and make it the live loan again
+ */
+async function buildLoanReversalPlan(loanId, restoreTo = null) {
+  if (!mongoose.Types.ObjectId.isValid(loanId)) return { notFound: true };
+  const ids = await resolveLoanChain(loanId);
+  if (!ids) return { notFound: true };
+
+  const rawLoans = await Loan.find({ _id: { $in: ids } }).populate("user", "firstName lastName membershipID email");
+  const byId  = new Map(rawLoans.map(l => [lid(l), l]));
+  const chain = ids.map(id => byId.get(id)).filter(Boolean);
+
+  const blockers = [], issues = [];
+  const keepIdx = restoreTo ? chain.findIndex(l => lid(l) === String(restoreTo)) : -1;
+
+  if (restoreTo && keepIdx < 0) blockers.push("The stage you chose to restore isn't part of this loan's rollover chain.");
+  if (keepIdx >= 0 && keepIdx === chain.length - 1) blockers.push("Nothing to undo — that stage is already the latest one.");
+  if (keepIdx >= 0 && chain[keepIdx].status !== "rolled_over") blockers.push("The stage to restore is not a rolled-over loan.");
+
+  const kept    = keepIdx >= 0 ? chain[keepIdx] : null;
+  const undone  = keepIdx >= 0 ? chain.slice(keepIdx + 1) : chain;
+  const undoneSet = new Set(undone.map(lid));
+  const undoneIds = undone.map(l => l._id);
+
+  if (chain.some(l => l.status === "reversed"))
+    blockers.push("This loan (or part of its rollover chain) has already been reversed.");
+  undone.forEach(l => {
+    if (!REVERSIBLE_STATUSES.includes(l.status) && l.status !== "reversed")
+      blockers.push(`Only approved, overdue, rolled-over or paid loans can be reversed. A stage in this chain is "${l.status}".`);
+  });
+
+  // ── Payments across the chain ──
+  const pays = await Payment.find({ loanId: { $in: ids } }).lean();
+  const pending = pays.filter(p => !["success", "paid", "failed", "rejected", "reversed"].includes(p.status)).length;
+  if (pending > 0)
+    blockers.push(`${pending} payment/rollover request(s) are still pending on this loan chain. Approve or reject them first.`);
+
+  const undonePays = pays.filter(p => {
+    if (!isSettledPay(p)) return false;
+    if (isRolloverPay(p)) {
+      const target = String(p.meta?.newLoanId || "");
+      return target ? undoneSet.has(target) : (undoneSet.has(lid(p.loanId)) || (kept && lid(p.loanId) === lid(kept)));
+    }
+    return undoneSet.has(lid(p.loanId));
+  });
+  const refs = new Set(undonePays.map(p => p.reference).filter(Boolean));
+
+  // ── Company ledger entries to counter ──
+  const ledgerAll = await CompanyLedger.find({
+    relatedLoan: { $in: ids },
+    "meta.reversalOf": { $exists: false },
+    "meta.reversed":   { $ne: true },
+  }).lean();
+  const ledgerToReverse = ledgerAll.filter(e => undoneSet.has(String(e.relatedLoan)) || refs.has(e.meta?.reference));
+  const sumLedger = (type, dir) => round2(ledgerToReverse
+    .filter(e => e.type === type && (!dir || e.direction === dir))
+    .reduce((s, e) => s + Number(e.amount || 0), 0));
+
+  const opEntries = undoneIds.length ? await OperatingLedger.find({
+    relatedLoan: { $in: undoneIds }, type: "operating_charge", direction: "in",
+    "meta.reversed": { $ne: true }, "meta.reversalOf": { $exists: false },
+  }).lean() : [];
+
+  // ── Original principal per stage (Loan.amount gets reduced/zeroed by repayments) ──
+  const disb = await LoanLedger.find({ loan: { $in: ids }, transactionType: "disbursement" }).lean();
+  const disbByLoan = new Map(disb.map(d => [String(d.loan), d]));
+
+  // ── ROI history for display, ROI rows for the stages being undone ──
+  const roiDocs = await CompanyROI.find({ "loanRoiHistory.loan": { $in: ids } });
+  const histByLoan = new Map();
+  roiDocs.forEach(doc => doc.loanRoiHistory.forEach(h => histByLoan.set(String(h.loan), { doc, hist: h })));
+
+  const roiRows = await collectRoiRows(undoneIds);
+  const avail = new Map();
+  roiRows.forEach(r => {
+    if (!r.accountId) { r.available = 0; r.clawable = 0; r.shortfall = r.amount; return; }
+    const k = String(r.accountId);
+    if (!avail.has(k)) avail.set(k, floor2(Math.max(r.available0, 0)));
+    r.available = avail.get(k);
+    r.clawable  = round2(Math.min(r.amount, r.available));
+    r.shortfall = round2(r.amount - r.clawable);
+    avail.set(k, round2(r.available - r.clawable));
+  });
+  const roiTotals = {
+    members:   new Set(roiRows.map(r => String(r.userId))).size,
+    found:     round2(roiRows.reduce((s, r) => s + r.amount, 0)),
+    clawable:  round2(roiRows.reduce((s, r) => s + r.clawable, 0)),
+    shortfall: round2(roiRows.reduce((s, r) => s + r.shortfall, 0)),
+  };
+
+  // ── Overpayment credits that went into member savings ──
+  const overEntries = ledgerToReverse.filter(e => e.type === "overpayment_refund");
+  const overUserIds = [...new Set(overEntries.map(e => String(e.relatedUser)))];
+  const [overAccs, overUsers] = overEntries.length ? await Promise.all([
+    Account.find({ ownerType: "User", ownerId: { $in: overUserIds } }).select("ownerId balance").lean(),
+    User.find({ _id: { $in: overUserIds } }).select("firstName lastName membershipID").lean(),
+  ]) : [[], []];
+  const overAccMap = new Map(overAccs.map(a => [String(a.ownerId), a]));
+  const overUserMap = new Map(overUsers.map(u => [String(u._id), u]));
+  const overAvail = new Map();
+  const overRows = overEntries.map(e => {
+    const acc = overAccMap.get(String(e.relatedUser));
+    const u = overUserMap.get(String(e.relatedUser));
+    const amount = round2(e.amount);
+    let debit = 0;
+    if (acc) {
+      const k = String(acc._id);
+      if (!overAvail.has(k)) overAvail.set(k, floor2(Math.max(Number(acc.balance || 0), 0)));
+      debit = round2(Math.min(amount, overAvail.get(k)));
+      overAvail.set(k, round2(overAvail.get(k) - debit));
+    }
+    return {
+      entryId: e._id, userId: e.relatedUser, accountId: acc?._id || null, reference: e.meta?.reference || "",
+      name: u ? `${u.firstName} ${u.lastName}` : "Unknown", membershipID: u?.membershipID || "",
+      amount, debit, shortfall: round2(amount - debit),
+    };
+  });
+  const overTotals = {
+    amount:    round2(overRows.reduce((s, r) => s + r.amount, 0)),
+    debit:     round2(overRows.reduce((s, r) => s + r.debit, 0)),
+    shortfall: round2(overRows.reduce((s, r) => s + r.shortfall, 0)),
+  };
+
+  // ── Stage-by-stage breakdown (stats, differences, interest/penalty at each state) ──
+  const stages = chain.map((l, i) => {
+    const led       = disbByLoan.get(lid(l));
+    const principal = round2(led ? led.amount : l.amount);
+    const regPays   = pays.filter(p => lid(p.loanId) === lid(l) && isSettledPay(p) && !isRolloverPay(p));
+    const rollPay   = pays.find(p => lid(p.loanId) === lid(l) && isSettledPay(p) && isRolloverPay(p));
+    const h         = histByLoan.get(lid(l))?.hist;
+    const prev      = chain[i - 1];
+    const prevPrincipal = prev ? round2(disbByLoan.get(lid(prev))?.amount ?? prev.amount) : null;
+    const lastRoll  = (l.rolloverHistory || [])[(l.rolloverHistory || []).length - 1];
+    return {
+      loanId: lid(l), short: lid(l).slice(-6).toUpperCase(), index: i + 1, status: l.status,
+      undone: undoneSet.has(lid(l)), kept: !!kept && lid(kept) === lid(l),
+      principal, principalDelta: prev ? round2(principal - prevPrincipal) : null,
+      interestRate: l.interestRate || 0, rateDelta: prev ? round2((l.interestRate || 0) - (prev.interestRate || 0)) : null,
+      interestAmount: round2(l.interestAmount), totalRepay: round2(l.totalRepay),
+      paidAmount: round2(l.paidAmount), outstanding: round2(l.outstandingBalance),
+      penaltyOutstanding: round2(l.totalPenalty),
+      penaltyApplied: round2((l.penaltyHistory || []).reduce((s, p) => s + Number(p.penaltyAmount || 0), 0)),
+      rolloverFee: lastRoll ? round2(lastRoll.rolloverFee) : null,
+      rolloverCount: l.rolloverCount || 0,
+      disbursementDate: l.disbursementDate || null, dueDate: l.dueDate || null,
+      payments: { count: regPays.length, total: round2(regPays.reduce((s, p) => s + payNaira(p), 0)) },
+      rolloverPayment: rollPay ? {
+        reference: rollPay.reference,
+        interestPaid: round2(rollPay.meta?.interestPaid), penaltyPaid: round2(rollPay.meta?.penaltyPaid),
+        newInterestRate: rollPay.meta?.newInterestRate ?? null, payPenalty: !!rollPay.meta?.payPenalty,
+      } : null,
+      roi: h ? { interest: round2(h.interestForLoan), charge: round2(h.companyChargeForLoan), net: round2(h.netInterestForLoan) } : null,
+    };
+  });
+
+  // ── Totals ──
+  const totals = {
+    stagesUndone:    undone.length,
+    rolloversUndone: keepIdx >= 0 ? undone.length : Math.max(chain.length - 1, 0),
+    paymentsCount:   undonePays.length,
+    disbursement:    sumLedger("loan_disbursement", "out"),
+    repayments:      sumLedger("loan_repayment", "in"),
+    rolloverInterest: sumLedger("interest_income", "in"),
+    penaltyPaid:     sumLedger("penalty_income", "in"),
+    penaltyWaived:   round2(undone.reduce((s, l) => s + Number(l.totalPenalty || 0), 0)),
+    companyCharge:   sumLedger("external_income", "in"),
+    overpayments:    overTotals.amount,
+  };
+  totals.cashToRefund = round2(totals.repayments + totals.rolloverInterest + totals.penaltyPaid);
+
+  // ── Non-blocking warnings ──
+  if (totals.cashToRefund > 0)
+    issues.push(`${naira(totals.cashToRefund)} the borrower paid in (repayments, rollover interest, penalties) is reversed in the books only. Refund the cash/bank transfer separately.`);
+  if (roiTotals.shortfall > 0)
+    issues.push(`${naira(roiTotals.shortfall)} of ROI can't be recovered because members already converted or withdrew it.`);
+  if (roiRows.some(r => !r.accountId))
+    issues.push("Some ROI recipients have no matching account, so their ROI can't be clawed back.");
+  if (overTotals.shortfall > 0)
+    issues.push(`${naira(overTotals.shortfall)} of overpayment credit can't be taken back from member savings (balance too low).`);
+  undone.forEach(l => {
+    if (!histByLoan.get(lid(l)))
+      issues.push(`Stage ${lid(l).slice(-6).toUpperCase()} has no ROI distribution record, so no member ROI is reversed for it.`);
+  });
+  undone.forEach(l => {
+    const doc = histByLoan.get(lid(l))?.doc;
+    if (doc && doc.status && doc.status !== "open") issues.push(`The ${doc.month} ROI period is "${doc.status}", not open.`);
+  });
+
+  return {
+    chain, undone, kept, keepIdx, blockers, issues, stages, totals,
+    undonePays, ledgerToReverse, opEntries, histByLoan, disbByLoan,
+    roi: { rows: roiRows, totals: roiTotals }, over: { rows: overRows, totals: overTotals },
+  };
+}
+
+/** Atomically take back up to `wanted` from a member's ROI. Returns what was actually taken. */
+async function clawBackRoi(accountId, wanted, month) {
+  wanted = round2(wanted);
+  const monthKey = month || (() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  })();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const acc = await Account.findById(accountId).select("accumulativeROI").lean();
+    if (!acc) return 0;
+    const take = round2(Math.min(wanted, floor2(Math.max(Number(acc.accumulativeROI || 0), 0))));
+    if (take <= 0) return 0;
+    const upd = await Account.findOneAndUpdate(
+      { _id: accountId, accumulativeROI: { $gte: take } },
+      { $inc: { accumulativeROI: -take },
+        $push: { monthlyRoiHistory: { month: monthKey, roi: -take, createdAt: new Date() } },
+        $set: { updatedAt: new Date() } },
+      { new: true }
+    );
+    if (upd) return take;
+  }
+  return 0;
+}
+
+/** Atomically take back up to `wanted` from a member's savings balance. */
+async function debitAccount(accountId, wanted) {
+  wanted = round2(wanted);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const acc = await Account.findById(accountId).select("balance").lean();
+    if (!acc) return 0;
+    const take = round2(Math.min(wanted, floor2(Math.max(Number(acc.balance || 0), 0))));
+    if (take <= 0) return 0;
+    const upd = await Account.findOneAndUpdate(
+      { _id: accountId, balance: { $gte: take } },
+      { $inc: { balance: -take }, $set: { updatedAt: new Date() } },
+      { new: true }
+    );
+    if (upd) return take;
+  }
+  return 0;
+}
+
+// ── GET /api/loans/:loanId/reversal-preview?restoreTo=<loanId> ───────────────
+router.get("/api/loans/:loanId/reversal-preview", ensureAdmin("view_loans"), async (req, res) => {
+  try {
+    const restoreTo = req.query.restoreTo ? String(req.query.restoreTo) : null;
+    const plan = await buildLoanReversalPlan(req.params.loanId, restoreTo);
+    if (plan.notFound) return res.status(404).json({ success: false, message: "Loan not found." });
+
+    const first = plan.chain.find(l => lid(l) === String(req.params.loanId)) || plan.chain[0];
+    const borrower = first.user
+      ? `${first.user.firstName} ${first.user.lastName}`
+      : (first.external?.borrowerName || "External borrower");
+
+    return res.json({
+      success:  true,
+      eligible: plan.blockers.length === 0,
+      blockers: plan.blockers,
+      issues:   plan.issues,
+      restoreTo,
+      loan: { _id: lid(first), status: first.status, amount: first.amount, borrower, chainLength: plan.chain.length },
+      stages:   plan.stages,
+      totals:   plan.totals,
+      roi: {
+        totals: plan.roi.totals,
+        rows: plan.roi.rows.map(r => ({
+          name: r.name, membershipID: r.membershipID, kind: r.kind, loan: String(r.loanId || "").slice(-6).toUpperCase(),
+          amount: r.amount, available: r.available, clawable: r.clawable, shortfall: r.shortfall,
+        })),
+      },
+      overpayments: {
+        totals: plan.over.totals,
+        rows: plan.over.rows.map(r => ({
+          name: r.name, membershipID: r.membershipID, reference: r.reference,
+          amount: r.amount, debit: r.debit, shortfall: r.shortfall,
+        })),
+      },
+    });
+  } catch (err) {
+    console.error("Loan reversal preview error:", err);
+    return res.status(500).json({ success: false, message: "Could not build the reversal preview." });
+  }
+});
+
+// ── POST /api/loans/:loanId/reverse ──────────────────────────────────────────
+// body: { reason, mode: "cancel"|"reopen" (full reversal only), restoreTo: loanId|null, confirmIssues }
+router.post("/api/loans/:loanId/reverse", ensureAdmin("approve_loans"), async (req, res) => {
+  try {
+    const reason        = String(req.body.reason || "").trim();
+    const restoreTo     = req.body.restoreTo ? String(req.body.restoreTo) : null;
+    const mode          = restoreTo ? "restore" : (req.body.mode === "reopen" ? "reopen" : "cancel");
+    const confirmIssues = req.body.confirmIssues === true || req.body.confirmIssues === "true";
+
+    if (reason.length < 5)
+      return res.status(400).json({ success: false, message: "Give a reason for the reversal (at least 5 characters)." });
+
+    if (!Loan.schema.path("reversalReference") || !Loan.schema.path("reversedAt") ||
+        !(Loan.schema.path("status").enumValues || []).includes("reversed"))
+      return res.status(500).json({ success: false, message: "Loan model is missing the reversal fields/status. Update the schema and restart. Nothing was changed." });
+
+    const plan = await buildLoanReversalPlan(req.params.loanId, restoreTo);
+    if (plan.notFound) return res.status(404).json({ success: false, message: "Loan not found." });
+    if (plan.blockers.length)
+      return res.status(400).json({ success: false, message: plan.blockers[0], blockers: plan.blockers });
+    if (plan.issues.length && !confirmIssues)
+      return res.status(409).json({ success: false, needsConfirmation: true, message: "Review the warnings and confirm to continue.", issues: plan.issues });
+
+    const { chain, undone, kept } = plan;
+    const now         = new Date();
+    const adminName   = `${req.user.firstName || ""} ${req.user.lastName || ""}`.trim() || "Admin";
+    const reversalRef = `LR-${crypto.randomUUID()}`;
+    const undoneIds   = undone.map(l => l._id);
+    const undoneSet   = new Set(undone.map(lid));
+    const firstLoan   = chain[0];
+    const borrowerName = firstLoan.user
+      ? `${firstLoan.user.firstName} ${firstLoan.user.lastName}`
+      : (firstLoan.external?.borrowerName || "External borrower");
+    const ledgerUser  = firstLoan.user?._id ?? firstLoan.initiatedBy ?? req.user._id;
+    const failures    = [];
+    const safe = async (label, fn) => { try { return await fn(); } catch (e) { failures.push(`${label}: ${e.message}`); console.error("[reversal]", label, e); } };
+
+    // ── 1. Claim every stage being undone atomically (blocks double-clicks / two admins) ──
+    const prevStatus = new Map(undone.map(l => [lid(l), l.status]));
+    const claim = await Loan.updateMany(
+      { _id: { $in: undoneIds }, status: { $in: REVERSIBLE_STATUSES } },
+      { $set: { status: "reversed", reversalReference: reversalRef, updatedAt: now } }
+    );
+    if (claim.modifiedCount !== undone.length) {
+      for (const [id, st] of prevStatus)
+        await Loan.updateOne({ _id: id, reversalReference: reversalRef }, { $set: { status: st }, $unset: { reversalReference: "" } });
+      return res.status(409).json({ success: false, message: "This loan chain changed while you were reversing it. Reload and try again." });
+    }
+
+    // ── 2. Mark the payments as reversed ──
+    const payIds = plan.undonePays.map(p => p._id);
+    if (payIds.length) await safe("payments", () => Payment.updateMany({ _id: { $in: payIds } }, {
+      $set: { status: "reversed", "paystackResponse.reversedAt": now, "paystackResponse.reversalReference": reversalRef, "paystackResponse.adminNote": `Reversed: ${reason}` },
+    }));
+
+    // ── 3. Claw back ROI (every undone stage) ──
+    let clawedTotal = 0, shortfallTotal = 0;
+    const clawedByLoan = new Map(), clawedByUser = new Map(), roiResults = [];
+    for (const row of plan.roi.rows) {
+      let clawed = 0;
+      if (row.accountId) clawed = (await safe(`roi ${row.name}`, () => clawBackRoi(row.accountId, row.amount, row.month))) || 0;
+      const shortfall = round2(row.amount - clawed);
+      clawedTotal = round2(clawedTotal + clawed);
+      shortfallTotal = round2(shortfallTotal + shortfall);
+      clawedByLoan.set(String(row.loanId), round2((clawedByLoan.get(String(row.loanId)) || 0) + clawed));
+      clawedByUser.set(String(row.userId), round2((clawedByUser.get(String(row.userId)) || 0) + clawed));
+      roiResults.push({ name: row.name, membershipID: row.membershipID, loan: String(row.loanId).slice(-6), received: row.amount, clawed, shortfall });
+
+      await safe("roi tx", async () => {
+        const orig = await Transaction.findById(row.txId).select("description");
+        await Transaction.updateOne({ _id: row.txId }, { $set: {
+          status: "declined",
+          description: `REVERSED — ${orig?.description || "ROI"} (loan reversed${shortfall > 0 ? `; ${naira(shortfall)} not recoverable` : ""})`,
+        } });
+      });
+    }
+
+    // ── 4. Company ROI period totals (per stage) ──
+    for (const l of undone) {
+      const entry = plan.histByLoan.get(lid(l));
+      if (!entry) continue;
+      const h = entry.hist;
+      await safe(`company roi ${lid(l)}`, () => CompanyROI.updateOne({ _id: entry.doc._id }, {
+        $inc: {
+          totalInterestCollected: -Number(h.interestForLoan || 0),
+          companyCharge:          -Number(h.companyChargeForLoan || 0),
+          netInterestForRoi:      -Number(h.netInterestForLoan || 0),
+          totalRoiDistributed:    -(clawedByLoan.get(lid(l)) || 0),
+        },
+        $pull: { loanRoiHistory: { loan: l._id } },
+      }));
+    }
+
+    // ── 5. Company ledger: mark originals reversed + counter-entries (disbursement, repayments,
+    //       rollover interest, penalties, operating charge, overpayment refunds) ──
+    for (const e of plan.ledgerToReverse) {
+      await safe(`ledger ${e.type}`, async () => {
+        await CompanyLedger.updateOne({ _id: e._id }, { $set: { "meta.reversed": true, "meta.reversedAt": now, "meta.reversalReference": reversalRef } });
+        await CompanyLedger.create({
+          type: e.type, direction: e.direction === "in" ? "out" : "in", amount: e.amount,
+          relatedUser: e.relatedUser, relatedLoan: e.relatedLoan,
+          description: `REVERSAL — ${e.description}`, recordedBy: req.user._id,
+          meta: { reversalOf: e.type, reversedEntry: e._id, reversalReference: reversalRef, reason },
+        });
+      });
+    }
+
+    // ── 6. Operating ledger (running balance stays consistent) ──
+    for (const o of plan.opEntries) {
+      await safe("operating ledger", async () => {
+        const last = await OperatingLedger.findOne().sort({ createdAt: -1 }).select("runningBalance");
+        const prev = last?.runningBalance ?? 0;
+        await OperatingLedger.updateOne({ _id: o._id }, { $set: { "meta.reversed": true, "meta.reversedAt": now, "meta.reversalReference": reversalRef } });
+        await OperatingLedger.create({
+          type: "operating_charge", direction: "out", amount: o.amount, runningBalance: prev - o.amount,
+          relatedLoan: o.relatedLoan, relatedUser: o.relatedUser || ledgerUser, recordedBy: req.user._id,
+          description: `REVERSAL — operating charge on loan for ${borrowerName} reversed`,
+          meta: { reversalOf: "operating_charge", reversalReference: reversalRef },
+        });
+      });
+    }
+
+    // ── 7. Overpayment credits taken back from member savings ──
+    let overDebited = 0, overShort = 0;
+    for (const r of plan.over.rows) {
+      let taken = 0;
+      if (r.accountId) taken = (await safe(`overpayment ${r.name}`, () => debitAccount(r.accountId, r.amount))) || 0;
+      overDebited = round2(overDebited + taken);
+      overShort   = round2(overShort + (r.amount - taken));
+      if (r.reference) {
+        await safe("overpayment tx", async () => {
+          const txs = await Transaction.find({ reference: `${r.reference}-overpay` }).select("description");
+          for (const t of txs) await Transaction.updateOne({ _id: t._id }, { $set: { status: "declined", description: `REVERSED — ${t.description}` } });
+          await DepositReport.updateMany({ member: r.userId, reference: r.reference },
+            { $set: { status: "rejected", notes: `REVERSED (${reversalRef}) — loan reversed` } });
+        });
+      }
+    }
+
+    // ── 8. Borrower transactions: payments, rollover disbursements, loan-settled markers ──
+    await safe("transactions", async () => {
+      const refList = [...new Set(plan.undonePays.map(p => p.reference).filter(Boolean))];
+      const txs = refList.length ? await Transaction.find({ reference: { $in: refList } }).select("description status") : [];
+      for (const t of txs) if (t.status !== "declined")
+        await Transaction.updateOne({ _id: t._id }, { $set: { status: "declined", description: `REVERSED — ${t.description || ""}` } });
+
+      for (const l of undone) {
+        if (!l.user) continue;
+        const idx  = chain.findIndex(c => lid(c) === lid(l));
+        const prev = idx > 0 ? chain[idx - 1] : null;
+        const principal = round2(plan.disbByLoan.get(lid(l))?.amount ?? l.amount);
+        const filters = [];
+        filters.push(prev
+          ? { user: l.user._id, type: "loan_payment", description: new RegExp(`original loan: ${lid(prev)}`) }
+          : { user: l.user._id, type: "loan_payment", amount: principal, description: /^Loan approved and disbursed/ });
+        filters.push({ user: l.user._id, type: "loan_repayment", description: new RegExp(`Loan ${lid(l)} marked as fully repaid`) });
+        if (prevStatus.get(lid(l)) === "paid" && l.paidAt) {
+          const from = new Date(new Date(l.paidAt).getTime() - 120000), to = new Date(new Date(l.paidAt).getTime() + 120000);
+          filters.push({ user: l.user._id, type: "loan_repayment", amount: 0, description: /fully settled/, createdAt: { $gte: from, $lte: to } });
+        }
+        for (const f of filters) {
+          const docs = await Transaction.find({ ...f, status: { $ne: "declined" } }).select("description");
+          for (const t of docs) await Transaction.updateOne({ _id: t._id }, { $set: { status: "declined", description: `REVERSED — ${t.description || ""}` } });
+        }
+      }
+    });
+
+    // ── 9. Loan ledger notes + paid penalty charges ──
+    await safe("loan ledger", async () => {
+      const entries = await LoanLedger.find({ loan: { $in: undoneIds } });
+      for (const led of entries) if (!String(led.notes || "").startsWith("[REVERSED")) {
+        led.notes = `[REVERSED ${now.toISOString().slice(0, 10)}] ${led.notes || ""}`;
+        await led.save();
+      }
+    });
+    await safe("extra charges", async () => {
+      const or = [{ relatedLoan: { $in: undoneIds } }];
+      if (kept) or.push({ relatedLoan: kept._id, description: /via rollover/ });
+      await ExtraCharge.updateMany({ chargeType: "penalty", status: "paid", $or: or },
+        { $set: { status: "cancelled", description: `REVERSED (${reversalRef})` } });
+    });
+
+    // ── 10. Final loan state ──
+    for (const l of undone) {
+      const snap = plan.stages.find(s => s.loanId === lid(l));
+      const principal = snap.principal;
+      const isPrimaryRoot = lid(l) === lid(chain[0]);
+      const reopen = mode === "reopen" && isPrimaryRoot;
+
+      const set = {
+        amount: principal, outstandingBalance: 0, totalPenalty: 0, paidAmount: 0,
+        reversedAt: now, reversedBy: req.user._id, reversedByName: adminName,
+        reversalReason: reason, reversalReference: reversalRef, reversalMode: mode, updatedAt: now,
+        status: reopen ? "pending" : "reversed",
+      };
+      const update = { $set: set };
+      if (snap.penaltyOutstanding > 0) update.$push = { penaltyWaiverHistory: {
+        waivedAt: now, waivedAmount: snap.penaltyOutstanding, waivedBy: req.user._id, waivedByName: adminName,
+        balanceBefore: snap.outstanding, balanceAfter: 0, reason: `Waived — loan reversed (${reversalRef})`,
+      } };
+      if (reopen) {
+        Object.assign(set, { rolloverCount: 0, rolloverHistory: [], penaltyHistory: [] });
+        update.$unset = { approvedAt: "", disbursementDate: "", disbursementMethod: "", overdueAt: "", paidAt: "", rolledIntoLoan: "", lastPenaltyAppliedAt: "" };
+      }
+      await safe(`loan ${lid(l)}`, () => Loan.updateOne({ _id: l._id }, update));
+    }
+
+    // Restore the kept stage as the live loan (undo-last-rollover(s) mode)
+    if (kept) {
+      await safe("restore stage", async () => {
+        const hist  = kept.rolloverHistory || [];
+        const last  = hist[hist.length - 1];
+        const rp    = plan.undonePays.find(p => isRolloverPay(p) && lid(p.loanId) === lid(kept));
+        const payPen = !!rp?.meta?.payPenalty;
+        const penPaid = round2(rp?.meta?.penaltyPaid);
+        const outstanding = last ? round2(last.balanceBefore) : round2(kept.totalRepay);
+        const upd = {
+          $set: {
+            status: kept.dueDate && new Date(kept.dueDate) < now ? "overdue" : "approved",
+            outstandingBalance: outstanding,
+            rolloverCount: Math.max(0, (kept.rolloverCount || 1) - 1),
+            rolloverHistory: hist.slice(0, -1),
+            updatedAt: now,
+          },
+          $unset: { rolledIntoLoan: "" },
+        };
+        if (payPen && penPaid > 0) {
+          upd.$set.totalPenalty = penPaid;
+          upd.$set.penaltyHistory = [{ appliedAt: now, periodLabel: "Restored after rollover reversal", penaltyRate: kept.penaltyPercentage || 0,
+            penaltyAmount: penPaid, balanceBefore: Math.max(0, outstanding - penPaid), balanceAfter: outstanding }];
+        }
+        await Loan.updateOne({ _id: kept._id }, upd);
+      });
+    }
+
+    // ── 11. Notifications ──
+    const notifyUser = async (userId, title, message, type) => safe("notification", () =>
+      Notification.create({ recipient: userId, sender: req.user._id, title, message, type, priority: "high", actionUrl: "/cds-cooperative/dashboard" }));
+    if (firstLoan.user) {
+      await notifyUser(firstLoan.user._id,
+        kept ? "Loan rollover reversed" : (mode === "reopen" ? "Loan approval reversed" : "Loan reversed"),
+        kept
+          ? `Your loan was restored to an earlier stage after a rollover reversal. Ref: ${reversalRef}`
+          : `Your loan of ${naira(plan.stages[0].principal)} was reversed${mode === "reopen" ? " and sent back for review" : ""}. Reason: ${reason.slice(0, 200)}. Ref: ${reversalRef}`,
+        "loan");
+    }
+    for (const [uid, amt] of clawedByUser) if (amt > 0)
+      await notifyUser(uid, "ROI adjusted", `${naira(amt)} was removed from your ROI because a loan it came from was reversed. Ref: ${reversalRef}`, "roi");
+
+    // ── 12. Summary + audit log ──
+    const summary = {
+      mode, restoredStage: kept ? lid(kept) : null,
+      stagesUndone: undone.length, rolloversUndone: plan.totals.rolloversUndone,
+      paymentsReversed: plan.undonePays.length,
+      disbursementReversed: plan.totals.disbursement, repaymentsReversed: plan.totals.repayments,
+      rolloverInterestReversed: plan.totals.rolloverInterest, penaltyPaidReversed: plan.totals.penaltyPaid,
+      penaltyWaived: plan.totals.penaltyWaived, companyChargeReversed: plan.totals.companyCharge,
+      cashToRefund: plan.totals.cashToRefund,
+      roiClawedBack: clawedTotal, roiShortfall: shortfallTotal,
+      overpaymentsReclaimed: overDebited, overpaymentShortfall: overShort,
+      stages: plan.stages.filter(s => s.undone), members: roiResults, failures,
+    };
+    const primaryId = undoneSet.has(String(req.params.loanId)) ? req.params.loanId : lid(undone[undone.length - 1]);
+    await safe("summary", () => Loan.updateOne({ _id: primaryId }, { $set: { reversalSummary: summary } }));
+
+    await safe("admin log", () => AdminActionLog.create({
+      admin: req.user._id, adminRole: req.user.role?.name || "admin",
+      actionType: "loan_reverse", targetUser: firstLoan.user?._id || null,
+      targetModel: "Loan", targetId: primaryId,
+      description: `Reversed ${undone.length} loan stage(s) for ${borrowerName} (${mode}). ROI clawed back ${naira(clawedTotal)}${shortfallTotal > 0 ? `, ${naira(shortfallTotal)} unrecoverable` : ""}; cash to refund ${naira(plan.totals.cashToRefund)}. Reason: ${reason}`,
+      ipAddress: req.ip, userAgent: req.headers["user-agent"], status: failures.length ? "partial" : "success",
+      meta: { reversalReference: reversalRef, ...summary },
+    }));
+
+    return res.json({
+      success: true,
+      message: kept ? "Rollover(s) undone and earlier stage restored." : (mode === "reopen" ? "Loan chain reversed; original returned to Pending." : "Loan chain reversed."),
+      reference: reversalRef, summary, warnings: failures,
+    });
+  } catch (err) {
+    console.error("Loan reversal error:", err);
+    return res.status(500).json({ success: false, message: "Unable to reverse this loan right now." });
+  }
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// SMALL PATCHES ELSEWHERE IN THIS FILE (so reversed payments can't be re-processed)
+//
+// 1) POST /admin/loans/:id/approve-payment  → findOneAndUpdate filter:
+//        status: { $nin: ["success", "paid", "reversed"] },
+// 2) POST /admin/loans/:id/reject-payment   → findOneAndUpdate filter:
+//        status: { $nin: ["success", "paid", "rejected", "failed", "reversed"] },
+// 3) GET /admin/loan-payments → status normalisation:
+//        const status =
+//          payment.status === "paid" || payment.status === "success" ? "approved"
+//          : payment.status === "failed" || payment.status === "rejected" ? "rejected"
+//          : payment.status === "reversed" ? "reversed"
+//          : "pending";
+//    and in its stats keep `approved` as is (reversed rows are excluded automatically).
+// ═════════════════════════════════════════════════════════════════════════════
 
 
 

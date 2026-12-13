@@ -244,15 +244,25 @@ const loanSchema = new mongoose.Schema({
   status: {
     type: String,
     enum: [
-      "pending",      // awaiting guarantor acceptance + admin approval
-      "approved",     // active loan being repaid
-      "overdue",      // past due date — set by cron
-      "rejected",     // declined by admin
-      "paid",         // fully settled by repayment
-      "rolled_over"   // closed by a rollover — replaced by a new loan
+      "pending",
+      "approved",
+      "overdue",
+      "rejected",
+      "paid",
+      "rolled_over",
+      "reversed"
     ],
     default: "pending"
   },
+
+  // ─── Reversal Tracking ───
+  reversedAt:        { type: Date, default: null },
+  reversedBy:        { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+  reversedByName:    { type: String, default: null },
+  reversalReason:    { type: String },
+  reversalReference: { type: String },
+  reversalMode:      { type: String, enum: ["cancel", "reopen"] },
+  reversalSummary:   { type: mongoose.Schema.Types.Mixed },
 
   overdueAt: {
     type: Date,

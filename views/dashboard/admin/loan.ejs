@@ -318,6 +318,17 @@ select.inp{cursor:pointer;font-weight:600}
 }
 @media(max-width:340px){.tabs{left:8px;right:8px}.tabs a{font-size:9.5px}.tabs a i{font-size:15px}.kpis{grid-template-columns:1fr}}
 @media print{.sb,.top,.tabs{display:none!important}main{margin:0;padding:0}}
+
+.mh.grad-r{background:linear-gradient(135deg,#b91c1c,#ef4444);color:#fff;border-bottom:0}
+.ab.d{background:rgba(224,69,69,.14);color:var(--red)}
+.rtw{overflow:auto;max-height:300px;border:1px solid var(--line);border-radius:12px}
+.rtbl{width:100%;border-collapse:collapse;font-size:12.5px;min-width:560px}
+.rtbl th{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card2);white-space:nowrap}
+.rtbl td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.rtbl td.r,.rtbl th.r{text-align:right}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;margin-bottom:8px;background:var(--card2);font-size:12.5px}
+.opt input{margin-top:3px;flex:none}
+
 </style>
 </head>
 <body>
@@ -325,7 +336,7 @@ select.inp{cursor:pointer;font-weight:600}
 <%
   const initials = ((admin.firstName || 'A').charAt(0) + (admin.lastName || '').charAt(0)).toUpperCase();
   const roleName = (admin.role && admin.role.name ? admin.role.name : 'Super Admin');
-  const statusClsMap = { pending:'b-warn', approved:'b-ok', rejected:'b-bad', overdue:'b-bad', paid:'b-blue', rolled_over:'b-pu' };
+  const statusClsMap = { pending:'b-warn', approved:'b-ok', rejected:'b-bad', overdue:'b-bad', paid:'b-blue', rolled_over:'b-pu', reversed:'b-gray' };
 %>
 <%
   const daysUntil = (due, from = new Date()) => {
@@ -475,6 +486,7 @@ select.inp{cursor:pointer;font-weight:600}
       <button class="pb"    data-filter="rejected"    onclick="filterLoans('rejected',event)"><i class="fa-solid fa-xmark"></i>Rejected <span class="n" id="count-rejected">0</span></button>
       <button class="pb"    data-filter="paid"        onclick="filterLoans('paid',event)"><i class="fa-solid fa-check-double"></i>Paid <span class="n" id="count-paid">0</span></button>
       <button class="pb"    data-filter="rolled_over" onclick="filterLoans('rolled_over',event)"><i class="fa-solid fa-rotate"></i>Rolled Over <span class="n" id="count-rolled_over">0</span></button>
+      <button class="pb" data-filter="reversed" onclick="filterLoans('reversed',event)"><i class="fa-solid fa-rotate-left"></i>Reversed <span class="n" id="count-reversed">0</span></button>
     </div>
 
     <!-- Loans -->
@@ -573,6 +585,9 @@ select.inp{cursor:pointer;font-weight:600}
                   <% if (statusLower === 'approved' || statusLower === 'overdue') { %>
                     <button class="ab r" onclick="sendReminder('<%= loan._id %>')" title="Send Reminder" aria-label="Send reminder"><i class="fa-solid fa-bell"></i></button>
                     <button class="ab o rolloverLoanBtn" data-id="<%= loan._id %>" title="<%= isRolloverBlocked ? 'Rollover blocked for this member' : 'Rollover Loan' %>" aria-label="Rollover loan" <%= isRolloverBlocked ? 'disabled' : '' %>><i class="fa-solid fa-rotate"></i></button>
+                  <% } %>
+                  <% if (['approved','overdue','rolled_over','paid'].includes(statusLower)) { %>
+                    <button class="ab d reverseLoanBtn" data-id="<%= loan._id %>" title="Reverse Loan" aria-label="Reverse loan"><i class="fa-solid fa-rotate-left"></i></button>
                   <% } %>
                 </div>
               </td>
@@ -684,6 +699,11 @@ select.inp{cursor:pointer;font-weight:600}
         <div id="rejectionDetailsRow" style="display:none"><strong>Details:</strong> <span id="loanRejectionDetails"></span></div>
       </div>
 
+      <div id="reversalSection" style="display:none" class="al al-warn mt12">
+        <div style="font-weight:800;margin-bottom:4px"><i class="fa-solid fa-rotate-left"></i> Previously Reversed</div>
+        <div id="loanReversalText"></div>
+      </div>
+
       <div class="sec-t text-brand">Guarantors (Members)</div>
       <div id="guarantorList"></div>
 
@@ -696,6 +716,7 @@ select.inp{cursor:pointer;font-weight:600}
       <button type="button" class="btn btn-o" onclick="closeM('viewLoanModal')">Close</button>
       <button type="button" class="btn btn-o" id="printOfferBtnModal" onclick="printLoanOffer()" style="display:none"><i class="fa-solid fa-print"></i>Print Offer</button>
       <button type="button" class="btn btn-v" id="rolloverBtnModal" onclick="openAdminRolloverModal()" style="display:none"><i class="fa-solid fa-rotate"></i>Rollover</button>
+      <button type="button" class="btn btn-d" id="reverseBtnModal" onclick="openReverseLoan(selectedLoan._id)" style="display:none"><i class="fa-solid fa-rotate-left"></i>Reverse Loan</button>
       <button type="button" class="btn btn-d" id="rejectBtnModal" onclick="rejectLoanFromModal()" style="display:none"><i class="fa-solid fa-xmark"></i>Reject</button>
       <button type="button" class="btn btn-g" id="approveBtnModal" onclick="approveLoan()" style="display:none"><i class="fa-solid fa-check"></i>Approve</button>
     </div>
@@ -857,6 +878,65 @@ select.inp{cursor:pointer;font-weight:600}
   </div>
 </div>
 
+<!-- ══ REVERSE LOAN MODAL (chain-aware) ══ -->
+<div class="modal" id="reverseLoanModal">
+  <div class="mbox lg">
+    <div class="mh grad-r">
+      <h5><i class="fa-solid fa-rotate-left"></i>Reverse Loan</h5>
+      <button class="mx" onclick="closeM('reverseLoanModal')" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="mb">
+      <div id="rv_loading" class="empty"><i class="fa-solid fa-spinner fa-spin"></i>Checking what this reversal will change…</div>
+      <div id="rv_content" style="display:none">
+        <div class="al al-info mb12" id="rv_head"></div>
+        <div id="rv_blockers"></div>
+        <div id="rv_issues"></div>
+
+        <div id="rv_chainWrap" style="display:none">
+          <div class="sec-t text-brand">Loan history <span class="text-mut" id="rv_stageCount"></span></div>
+          <div id="rv_stages"></div>
+          <div class="sec-t text-brand">Reversal scope</div>
+          <div id="rv_scope"></div>
+        </div>
+
+        <div id="rv_body">
+          <div class="sec-t text-brand">What will be reversed</div>
+          <div class="dg" id="rv_stats"></div>
+
+          <div class="sec-t text-brand">Member ROI to claw back</div>
+          <div id="rv_roiTable"></div>
+
+          <div id="rv_overWrap" style="display:none">
+            <div class="sec-t text-brand">Overpayment credits to take back from savings</div>
+            <div id="rv_overTable"></div>
+          </div>
+
+          <div id="rv_modeWrap">
+            <div class="sec-t text-brand">After reversal</div>
+            <label class="opt"><input type="radio" name="rvMode" value="cancel" checked>
+              <div><strong>Cancel the loan</strong><div class="hint">Marks every stage Reversed. Nothing counts as active or outstanding.</div></div></label>
+            <label class="opt"><input type="radio" name="rvMode" value="reopen">
+              <div><strong>Send the original back to Pending</strong><div class="hint">Later rollover stages are cancelled; the original returns for re-approval with corrected rate, dates or amount.</div></div></label>
+          </div>
+
+          <div class="fld mt12">
+            <label class="l">Reason <span class="text-bad">*</span></label>
+            <textarea class="inp" id="rv_reason" rows="3" placeholder="Why is this loan being reversed?" oninput="updateReverseBtn()"></textarea>
+          </div>
+          <label class="opt" id="rv_ackWrap" style="display:none">
+            <input type="checkbox" id="rv_ack" onchange="updateReverseBtn()">
+            <span>I've read the warnings above and want to proceed.</span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="mf">
+      <button type="button" class="btn btn-o" onclick="closeM('reverseLoanModal')">Cancel</button>
+      <button type="button" class="btn btn-d" id="rv_btn" onclick="submitLoanReversal()" disabled><i class="fa-solid fa-rotate-left"></i>Reverse Loan</button>
+    </div>
+  </div>
+</div>
+
 <!-- toast -->
 <div id="appToast"><i id="appToastIcon" class="fas" style="font-size:1.1rem;flex-shrink:0"></i><span id="appToastMsg"></span></div>
 
@@ -888,6 +968,10 @@ const loansData = <%- JSON.stringify(loans.map(l => ({
     rejectedAt:         l.rejectedAt         || null,
     paidAt:             l.paidAt             || null,
     overdueAt:          l.overdueAt          || null,
+    reversedAt:     l.reversedAt     || null,
+    reversedByName: l.reversedByName || null,
+    reversalReason: l.reversalReason || '',
+    reversalMode:   l.reversalMode   || '',
     lastPenaltyAppliedAt: l.lastPenaltyAppliedAt || null,
     penaltyWaived:         !!l.penaltyWaived,
     penaltyWaivedAmount:   l.penaltyWaivedAmount   || 0,
@@ -970,7 +1054,7 @@ function fmtD(d)  { return d ? new Date(d).toDateString() : '—'; }
 function capSt(s) { return (s || '').replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase()); }
 function esc(s)   { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function $(id)    { return document.getElementById(id); }
-const stCls = { pending:'b-warn', approved:'b-ok', rejected:'b-bad', overdue:'b-bad', paid:'b-blue', rolled_over:'b-pu' };
+const stCls = { pending:'b-warn', approved:'b-ok', rejected:'b-bad', overdue:'b-bad', paid:'b-blue', rolled_over:'b-pu', reversed:'b-gray' };
 const gCls  = s => s === 'accepted' ? 'b-ok' : s === 'declined' ? 'b-bad' : 'b-warn';
 
 
@@ -1081,7 +1165,7 @@ function computeStats() {
     $('stat-rolled-amount').textContent  = fmtN(rolledAmt);
 }
 function computeFilterCounts() {
-    const c = { all: loansData.length, pending: 0, approved: 0, overdue: 0, rejected: 0, paid: 0, rolled_over: 0 };
+    const c = { all: loansData.length, pending: 0, approved: 0, overdue: 0, rejected: 0, paid: 0, rolled_over: 0, reversed: 0 };
     loansData.forEach(l => { const st = (l.status || '').toLowerCase(); if (c.hasOwnProperty(st)) c[st]++; });
     Object.keys(c).forEach(k => { const el = $(`count-${k}`); if (el) el.textContent = c[k]; });
 }
@@ -1269,6 +1353,17 @@ function viewLoan(loan) {
         rolloverBtnModal.title = '';
     }
 
+    // Reverse is available for active, overdue, rolled-over and already-paid loans
+    $('reverseBtnModal').style.display = ['approved', 'overdue', 'rolled_over', 'paid'].includes(loan.status) ? 'inline-flex' : 'none';
+    const revSec = $('reversalSection');
+    if (loan.reversedAt) {
+        revSec.style.display = '';
+        $('loanReversalText').textContent =
+            `Reversed on ${fmtD(loan.reversedAt)} by ${loan.reversedByName || 'Admin'}` +
+            (loan.reversalMode === 'reopen' ? ' (returned to Pending)' : (loan.reversalMode === 'restore' ? ' (rollover undone, earlier stage restored)' : '')) +
+            `. Reason: ${loan.reversalReason || '—'}`;
+    } else { revSec.style.display = 'none'; }
+
     openM('viewLoanModal');
 }
 
@@ -1276,6 +1371,8 @@ function findLoan(id) { return loansData.find(l => l._id === String(id)); }
 
 document.addEventListener('DOMContentLoaded', () => {
     $('loansTableBody').addEventListener('click', e => {
+        const rv = e.target.closest('.reverseLoanBtn');
+        if (rv) { openReverseLoan(rv.dataset.id); return; }
         const r = e.target.closest('.rolloverLoanBtn');
         if (r) { if (!r.disabled) { const l = findLoan(r.dataset.id); if (l) { selectedLoan = l; openAdminRolloverModal(); } } return; }
         if (e.target.closest('button')) { const v = e.target.closest('.viewLoanBtn'); if (v) { const l = findLoan(v.dataset.id); if (l) viewLoan(l); } return; }
@@ -1669,6 +1766,191 @@ thead th{background:#f1f5f9;text-align:left;padding:6px 10px;font-size:11px;text
     win.focus();
 }
 
+/* ══════════ LOAN REVERSAL (chain-aware) ══════════ */
+let reversePlan = null, reverseLoanId = null, reverseScope = '';
+
+async function openReverseLoan(loanId) {
+    const loan = findLoan(loanId); if (!loan) return;
+    selectedLoan = loan;
+    reverseLoanId = loanId;
+    reverseScope = '';
+    reversePlan = null;
+    $('rv_reason').value = '';
+    $('rv_ack').checked = false;
+    document.querySelector('input[name="rvMode"][value="cancel"]').checked = true;
+    closeM('viewLoanModal');
+    openM('reverseLoanModal');
+    await fetchReversePlan(true);
+}
+
+async function fetchReversePlan(closeOnError) {
+    $('rv_loading').style.display = '';
+    $('rv_content').style.display = 'none';
+    $('rv_btn').disabled = true;
+    try {
+        const q = reverseScope ? `?restoreTo=${encodeURIComponent(reverseScope)}` : '';
+        const res  = await fetch(`/api/loans/${reverseLoanId}/reversal-preview${q}`, { headers: { Accept: 'application/json' } });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || data.reason || 'Could not load the preview.');
+        reversePlan = data;
+        renderReversePlan();
+    } catch (err) {
+        if (closeOnError) closeM('reverseLoanModal');
+        showToast(`Error: ${err.message}`, 'danger');
+    }
+}
+
+function setReverseScope(v) { reverseScope = v; $('rv_ack').checked = false; fetchReversePlan(false); }
+
+function dl(v, pct) {               // signed delta chip
+    if (v == null || Math.abs(v) < 0.005) return '';
+    const s = v > 0 ? '+' : '−', a = Math.abs(v);
+    return `<div class="msub ${v > 0 ? 'text-bad' : 'text-ok'}">${s}${pct ? a + '%' : fmt(a)}</div>`;
+}
+
+function renderReversePlan() {
+    const p = reversePlan, t = p.totals;
+    $('rv_loading').style.display = 'none';
+    $('rv_content').style.display = '';
+
+    $('rv_head').innerHTML = `<strong>${esc(p.loan.borrower)}</strong> · ${esc(capSt(p.loan.status))}` +
+        (p.loan.chainLength > 1 ? ` · rolled over ${p.loan.chainLength - 1}×` : '');
+
+    $('rv_blockers').innerHTML = p.blockers.length
+        ? `<div class="al al-bad mb12"><strong>This loan can't be reversed:</strong><ul style="margin:6px 0 0 18px">${p.blockers.map(b => `<li>${esc(b)}</li>`).join('')}</ul></div>` : '';
+    $('rv_issues').innerHTML = p.issues.length
+        ? `<div class="al al-warn mb12"><strong>Please review:</strong><ul style="margin:6px 0 0 18px">${p.issues.map(b => `<li>${esc(b)}</li>`).join('')}</ul></div>` : '';
+
+    // ── stage timeline (always shown so the admin sees paid/rolled history too) ──
+    $('rv_chainWrap').style.display = '';
+    $('rv_stageCount').textContent = `— ${p.stages.length} stage${p.stages.length > 1 ? 's' : ''}`;
+    $('rv_stages').innerHTML = `<div class="rtw"><table class="rtbl" style="min-width:820px"><thead><tr>
+        <th>Stage</th><th>Status</th><th class="r">Principal</th><th class="r">Rate</th><th class="r">Interest</th>
+        <th class="r">Total repay</th><th class="r">Paid</th><th class="r">Penalty</th><th>Rollover</th><th class="r">ROI paid out</th></tr></thead><tbody>${
+        p.stages.map(s => {
+            const tag = s.undone ? '<span class="bd b-bad">REVERSE</span>' : (s.kept ? '<span class="bd b-ok">RESTORE</span>' : '');
+            const rp = s.rolloverPayment;
+            return `<tr style="${s.undone ? '' : 'opacity:.6'}">
+              <td><div style="font-weight:700">#${s.index} <span class="mono">${esc(s.short)}</span></div><div class="msub">${s.disbursementDate ? fmtD(s.disbursementDate) : '—'}</div></td>
+              <td><span class="bd ${stCls[s.status] || 'b-gray'}">${esc(capSt(s.status))}</span> ${tag}</td>
+              <td class="r">${fmt(s.principal)}${dl(s.principalDelta)}</td>
+              <td class="r">${s.interestRate}%${dl(s.rateDelta, true)}</td>
+              <td class="r">${fmt(s.interestAmount)}</td>
+              <td class="r">${fmt(s.totalRepay)}</td>
+              <td class="r">${fmt(s.paidAmount)}<div class="msub">${s.payments.count} payment${s.payments.count === 1 ? '' : 's'} · ${fmt(s.payments.total)}</div></td>
+              <td class="r ${s.penaltyOutstanding > 0 ? 'text-bad' : ''}">${fmt(s.penaltyOutstanding)}<div class="msub">applied ${fmt(s.penaltyApplied)}</div></td>
+              <td>${rp ? `Paid ${fmt(rp.interestPaid)} int.${rp.penaltyPaid > 0 ? `<div class="msub">+ ${fmt(rp.penaltyPaid)} penalty</div>` : (rp.payPenalty ? '' : '<div class="msub">penalty carried fwd</div>')}${rp.newInterestRate != null ? `<div class="msub">new rate ${rp.newInterestRate}%</div>` : ''}` : '—'}</td>
+              <td class="r">${s.roi ? fmt(s.roi.net) : '—'}</td></tr>`;
+        }).join('')}</tbody></table></div>`;
+
+    // ── scope chooser (only meaningful when there is more than one stage) ──
+    const scopeEl = $('rv_scope');
+    if (p.stages.length > 1) {
+        const opts = [`<label class="opt"><input type="radio" name="rvScope" value="" ${reverseScope === '' ? 'checked' : ''} onchange="setReverseScope(this.value)">
+            <div><strong>Reverse everything — all ${p.stages.length} stages</strong>
+            <div class="hint">Undoes every rollover, repayment, penalty and ROI distribution from the original loan onward.</div></div></label>`];
+        p.stages.slice(0, -1).forEach(s => {
+            if (s.status !== 'rolled_over' && !s.kept) return;
+            opts.push(`<label class="opt"><input type="radio" name="rvScope" value="${s.loanId}" ${reverseScope === s.loanId ? 'checked' : ''} onchange="setReverseScope(this.value)">
+                <div><strong>Undo rollovers after stage #${s.index}</strong>
+                <div class="hint">Stage #${s.index} becomes the live loan again with its balance from before it was rolled over.</div></div></label>`);
+        });
+        scopeEl.innerHTML = opts.join('');
+    } else {
+        scopeEl.innerHTML = '<div class="hint">This loan has never been rolled over, so the whole loan is reversed.</div>';
+    }
+
+    $('rv_body').style.display = p.eligible ? '' : 'none';
+    $('rv_ackWrap').style.display = p.issues.length ? '' : 'none';
+    $('rv_modeWrap').style.display = reverseScope ? 'none' : '';
+
+    $('rv_stats').innerHTML = [
+        ['Stages reversed',            t.stagesUndone, ''],
+        ['Rollovers undone',           t.rolloversUndone, ''],
+        ['Payments reversed',          t.paymentsCount, ''],
+        ['Repayments reversed',        fmt(t.repayments), ''],
+        ['Rollover interest reversed', fmt(t.rolloverInterest), ''],
+        ['Penalties paid → reversed',  fmt(t.penaltyPaid), ''],
+        ['Unpaid penalties waived',    fmt(t.penaltyWaived), 'text-ok'],
+        ['Disbursement returned',      fmt(t.disbursement), ''],
+        ['Company charge reversed',    fmt(t.companyCharge), ''],
+        ['Cash to refund borrower',    fmt(t.cashToRefund), t.cashToRefund > 0 ? 'text-warn' : ''],
+        ['ROI to claw back',           fmt(p.roi.totals.clawable), 'text-ok'],
+        ['ROI not recoverable',        fmt(p.roi.totals.shortfall), p.roi.totals.shortfall > 0 ? 'text-bad' : ''],
+    ].map(([l, v, c]) => `<div class="di"><div class="dl">${l}</div><div class="dv ${c}">${v}</div></div>`).join('');
+
+    $('rv_roiTable').innerHTML = p.roi.rows.length
+        ? `<div class="rtw"><table class="rtbl"><thead><tr><th>Member</th><th>Stage</th><th class="r">ROI received</th><th class="r">Available now</th><th class="r">Will recover</th><th class="r">Shortfall</th></tr></thead><tbody>${
+            p.roi.rows.map(r => `<tr>
+                <td><div style="font-weight:700">${esc(r.name)}</div><div class="msub">${esc(r.membershipID || '')}</div></td>
+                <td class="mono">${esc(r.loan)}</td>
+                <td class="r">${fmt(r.amount)}</td>
+                <td class="r">${fmt(r.available)}</td>
+                <td class="r text-ok"><strong>${fmt(r.clawable)}</strong></td>
+                <td class="r ${r.shortfall > 0 ? 'text-bad' : 'text-mut'}">${r.shortfall > 0 ? fmt(r.shortfall) : '—'}</td></tr>`).join('')
+          }</tbody></table></div>`
+        : '<div class="hint">No per-member ROI records found for the stages being reversed.</div>';
+
+    const ov = p.overpayments;
+    $('rv_overWrap').style.display = ov.rows.length ? '' : 'none';
+    $('rv_overTable').innerHTML = ov.rows.length
+        ? `<div class="rtw"><table class="rtbl"><thead><tr><th>Member</th><th>Reference</th><th class="r">Credited</th><th class="r">Will debit</th><th class="r">Shortfall</th></tr></thead><tbody>${
+            ov.rows.map(r => `<tr>
+                <td><div style="font-weight:700">${esc(r.name)}</div><div class="msub">${esc(r.membershipID || '')}</div></td>
+                <td class="mono">${esc(r.reference)}</td>
+                <td class="r">${fmt(r.amount)}</td>
+                <td class="r text-ok"><strong>${fmt(r.debit)}</strong></td>
+                <td class="r ${r.shortfall > 0 ? 'text-bad' : 'text-mut'}">${r.shortfall > 0 ? fmt(r.shortfall) : '—'}</td></tr>`).join('')
+          }</tbody></table></div>` : '';
+
+    updateReverseBtn();
+}
+
+function updateReverseBtn() {
+    if (!reversePlan) return;
+    const reasonOk = $('rv_reason').value.trim().length >= 5;
+    const ackOk    = !reversePlan.issues.length || $('rv_ack').checked;
+    $('rv_btn').disabled = !(reversePlan.eligible && reasonOk && ackOk);
+}
+
+async function submitLoanReversal() {
+    if (!reversePlan) return;
+    const t = reversePlan.totals;
+    const mode = document.querySelector('input[name="rvMode"]:checked').value;
+    const what = reverseScope
+        ? `Undo ${t.rolloversUndone} rollover(s) and restore the earlier stage`
+        : `Reverse ${t.stagesUndone} loan stage(s) completely`;
+    if (!confirm(`${what} for ${reversePlan.loan.borrower}?\n\n` +
+                 `• ${t.paymentsCount} payment(s) reversed\n` +
+                 `• ${fmt(t.penaltyWaived)} unpaid penalty waived\n` +
+                 `• ${fmt(reversePlan.roi.totals.clawable)} ROI taken back from ${reversePlan.roi.totals.members} member(s)\n` +
+                 `• ${fmt(t.cashToRefund)} to refund to the borrower manually\n\nThis cannot be undone.`)) return;
+
+    const btn = $('rv_btn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>Reversing...';
+    try {
+        const res = await fetch(`/api/loans/${reverseLoanId}/reverse`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                reason: $('rv_reason').value.trim(),
+                mode, restoreTo: reverseScope || null,
+                confirmIssues: $('rv_ack').checked,
+            })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || (data.reason ? `Not permitted (${data.reason})` : 'Reversal failed.'));
+        if (data.warnings && data.warnings.length) showToast(`${data.message} ${data.warnings.length} step(s) need checking — see Admin Logs.`, 'warning');
+        else showToast(data.message || 'Loan reversed.', 'success');
+        closeM('reverseLoanModal');
+        setTimeout(() => location.reload(), 1400);
+    } catch (err) {
+        showToast(`Error: ${err.message}`, 'danger');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-rotate-left"></i>Reverse Loan';
+    }
+}
+
 /* ══════════ REJECT ══════════ */
 $('rejectionReason').addEventListener('change', function () {
     $('otherReasonDiv').style.display = this.value === 'Other' ? 'block' : 'none';
@@ -1837,6 +2119,7 @@ function exportToExcel(useFilter) {
         ['Overdue',              data.filter(l=>l.status==='overdue').length],
         ['Rejected',             data.filter(l=>l.status==='rejected').length],
         ['Paid / Settled',       data.filter(l=>l.status==='paid').length],
+        ['Reversed',             data.filter(l=>l.status==='reversed').length],
         ['', ''],
         ['FINANCIAL TOTALS', ''],
         ['Total Active Amount',            approvedAmt],
@@ -1860,9 +2143,9 @@ function exportToPDF(useFilter) {
     const totalAmt   = data.reduce((s,l)=>s+l.amount,0);
     const activeAmt  = data.filter(l=>l.status==='approved'||l.status==='rolled_over').reduce((s,l)=>s+l.amount,0);
     const overdueAmt = data.filter(l=>l.status==='overdue').reduce((s,l)=>s+l.amount,0);
-    const stColor = { approved:'#059669', pending:'#d97706', rejected:'#dc2626', overdue:'#dc2626', paid:'#1e3a8a', rolled_over:'#7c3aed' };
-    const stBg    = { approved:'#d1fae5', pending:'#fef3c7', rejected:'#fee2e2', overdue:'#fee2e2', paid:'#dbeafe', rolled_over:'#ede9fe' };
-    const counts  = ['pending','approved','overdue','rejected','paid','rolled_over'].reduce((o,k)=>{ o[k]=data.filter(l=>l.status===k).length; return o; }, {});
+    const stColor = { approved:'#059669', pending:'#d97706', rejected:'#dc2626', overdue:'#dc2626', paid:'#1e3a8a', rolled_over:'#7c3aed', reversed:'#64748b' };
+    const stBg    = { approved:'#d1fae5', pending:'#fef3c7', rejected:'#fee2e2', overdue:'#fee2e2', paid:'#dbeafe', rolled_over:'#ede9fe', reversed:'#e2e8f0' };
+    const counts  = ['pending','approved','overdue','rejected','paid','rolled_over','reversed'].reduce((o,k)=>{ o[k]=data.filter(l=>l.status===k).length; return o; }, {});
     const gChipPdf = (s) => {
         const sc = s==='accepted'?'#d1fae5':s==='declined'?'#fee2e2':'#fef3c7';
         const st = s==='accepted'?'#059669':s==='declined'?'#dc2626':'#b45309';
@@ -1933,6 +2216,7 @@ tbody td{padding:7px 9px;border-bottom:1px solid #f1f5f9;vertical-align:middle;}
     <div class="mi p"><span>Rolled Over</span><span>${counts.rolled_over}</span></div>
     <div class="mi r"><span>Rejected</span><span>${counts.rejected}</span></div>
     <div class="mi g"><span>Paid</span><span>${counts.paid}</span></div>
+    <div class="mi"><span>Reversed</span><span>${counts.reversed}</span></div>
     <div class="mi g"><span>Active Total</span><span>₦${activeAmt.toLocaleString('en-NG',{minimumFractionDigits:2})}</span></div>
     <div class="mi r"><span>Overdue Total</span><span>₦${overdueAmt.toLocaleString('en-NG',{minimumFractionDigits:2})}</span></div>
     <div class="mi"><span>Grand Total</span><span>₦${totalAmt.toLocaleString('en-NG',{minimumFractionDigits:2})}</span></div>
