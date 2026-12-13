@@ -3275,6 +3275,148 @@ async function debitAccount(accountId, wanted) {
   return 0;
 }
 
+
+/* ─────────────────────────────────────────────
+   Emails: loan reversal (borrower) + ROI clawback (members)
+───────────────────────────────────────────── */
+const mailEsc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const mailMoney = (n) => "₦" + Number(n || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+async function brevoSend({ email, subject, htmlContent }) {
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "api-key": process.env.BREVO_API_KEY },
+    body: JSON.stringify({
+      sender: {
+        name: process.env.BREVO_SENDER_NAME || "Club De Stars Cooperative",
+        email: process.env.BREVO_SENDER_EMAIL,
+      },
+      to: [{ email }],
+      subject,
+      htmlContent,
+    }),
+  });
+  if (!res.ok) throw new Error(`Brevo send failed: ${res.status} ${await res.text()}`);
+}
+
+const mailShell = (inner) => `
+  <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:32px 24px;background:#f8fafc;">
+    <div style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);border-radius:16px;padding:28px;text-align:center;">
+      <h1 style="color:#fff;font-size:20px;margin:0;">CLUB DE STARS</h1>
+      <p style="color:#dbeafe;font-size:12px;margin:4px 0 0;">Multipurpose Cooperative Society Ltd</p>
+    </div>
+    <div style="background:#fff;border-radius:16px;padding:28px;margin-top:16px;box-shadow:0 1px 3px rgba(0,0,0,0.1);">${inner}</div>
+    <p style="text-align:center;color:#9ca3af;font-size:11px;margin-top:16px;">
+      Club De Stars Multipurpose Cooperative Society Ltd · Powered by JESZ LTD
+    </p>
+  </div>`;
+
+async function sendLoanReversalEmail({ email, name, mode, restored, stages, totals, reference, dashboardUrl }) {
+  if (!email) return;
+  const headline = restored
+    ? "A rollover on your loan has been reversed"
+    : mode === "reopen"
+      ? "Your loan approval has been reversed"
+      : "Your loan has been reversed";
+  const outcome = restored
+    ? "Your loan has been restored to its earlier stage, before the rollover."
+    : mode === "reopen"
+      ? "Your original loan has been returned to <b>Pending</b> for review and re-approval."
+      : "Your loan has been cancelled and no longer counts as active or outstanding.";
+
+  const rows = (stages || []).map(s => `
+    <tr>
+      <td style="padding:5px 0;">#${s.index} · ${mailMoney(s.principal)} @ ${s.interestRate}%</td>
+      <td style="text-align:right;">Repay ${mailMoney(s.totalRepay)}<br><span style="color:#6b7280;">Paid ${mailMoney(s.paidAmount)}</span></td>
+    </tr>`).join("");
+
+  const refundBlock = totals.cashToRefund > 0 ? `
+    <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:14px 16px;margin:16px 0;">
+      <p style="color:#92400e;font-size:13px;line-height:1.6;margin:0;">
+        You paid <b>${mailMoney(totals.cashToRefund)}</b> in repayments, rollover interest and penalties on this loan.
+        The cooperative office will contact you about refunding this amount.
+      </p>
+    </div>` : "";
+
+  await brevoSend({
+    email,
+    subject: `${headline} — Club De Stars`,
+    htmlContent: mailShell(`
+      <h2 style="color:#111827;font-size:18px;margin:0 0 12px;">Hi ${mailEsc(name || "there")},</h2>
+      <p style="color:#4b5563;font-size:14px;line-height:1.6;">
+        As part of ongoing system maintenance and corrections, we have reversed your loan.
+        We sincerely apologise for any inconvenience this may cause.
+      </p>
+      <p style="color:#4b5563;font-size:14px;line-height:1.6;">${outcome}</p>
+
+      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:18px;margin:20px 0;">
+        <p style="color:#6b7280;font-size:11px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.05em;">Loan stage(s) reversed</p>
+        <table style="width:100%;font-size:13px;color:#374151;border-collapse:collapse;">${rows}</table>
+      </div>
+
+      <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:18px;margin:20px 0;">
+        <p style="color:#6b7280;font-size:11px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.05em;">What changed</p>
+        <table style="width:100%;font-size:13px;color:#374151;border-collapse:collapse;">
+          <tr><td style="padding:4px 0;">Payments reversed</td><td style="text-align:right;font-weight:700;">${totals.paymentsCount}</td></tr>
+          <tr><td style="padding:4px 0;">Repayments reversed</td><td style="text-align:right;font-weight:700;">${mailMoney(totals.repayments)}</td></tr>
+          <tr><td style="padding:4px 0;">Rollover interest reversed</td><td style="text-align:right;font-weight:700;">${mailMoney(totals.rolloverInterest)}</td></tr>
+          <tr><td style="padding:4px 0;">Penalties paid, reversed</td><td style="text-align:right;font-weight:700;">${mailMoney(totals.penaltyPaid)}</td></tr>
+          <tr><td style="padding:4px 0;">Unpaid penalties waived</td><td style="text-align:right;font-weight:700;color:#15803d;">${mailMoney(totals.penaltyWaived)}</td></tr>
+          <tr><td style="padding:4px 0;">Rollovers undone</td><td style="text-align:right;font-weight:700;">${totals.rolloversUndone}</td></tr>
+        </table>
+      </div>
+      ${refundBlock}
+
+      <p style="color:#4b5563;font-size:14px;line-height:1.6;">
+        We are still carrying out other maintenance work and appreciate your patience. If anything looks incorrect, please contact the administrator.
+      </p>
+      <p style="color:#9ca3af;font-size:12px;">Reference: ${mailEsc(reference)}</p>
+      <div style="text-align:center;margin:24px 0 8px;">
+        <a href="${dashboardUrl}" style="display:inline-block;background:#1d4ed8;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 28px;border-radius:8px;">View Your Dashboard</a>
+      </div>`),
+  });
+}
+
+async function sendLoanRoiClawbackEmail({ email, firstName, borrowerName, received, clawed, shortfall, roiBefore, roiAfter, reference, dashboardUrl }) {
+  if (!email) return;
+  await brevoSend({
+    email,
+    subject: "Update on your ROI — system maintenance",
+    htmlContent: mailShell(`
+      <h2 style="color:#111827;font-size:18px;margin:0 0 12px;">Hi ${mailEsc(firstName || "there")},</h2>
+      <p style="color:#4b5563;font-size:14px;line-height:1.6;">
+        As part of ongoing system maintenance, a loan${borrowerName ? ` for <b>${mailEsc(borrowerName)}</b>` : ""} was reversed.
+        The ROI that was distributed to you from that loan has therefore been taken back from your ROI earnings.
+        We sincerely apologise for the inconvenience.
+      </p>
+
+      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:18px;margin:20px 0;">
+        <p style="color:#6b7280;font-size:11px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.05em;">ROI from the reversed loan</p>
+        <table style="width:100%;font-size:13px;color:#374151;border-collapse:collapse;">
+          <tr><td style="padding:4px 0;">ROI you received</td><td style="text-align:right;font-weight:700;">${mailMoney(received)}</td></tr>
+          <tr><td style="padding:4px 0;">Taken back</td><td style="text-align:right;font-weight:700;color:#b91c1c;">− ${mailMoney(clawed)}</td></tr>
+          ${shortfall > 0 ? `<tr><td style="padding:4px 0;">Not recovered (already used)</td><td style="text-align:right;font-weight:700;">${mailMoney(shortfall)}</td></tr>` : ""}
+        </table>
+      </div>
+
+      <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:18px;margin:20px 0;">
+        <p style="color:#6b7280;font-size:11px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.05em;">Your ROI balance</p>
+        <table style="width:100%;font-size:13px;color:#374151;border-collapse:collapse;">
+          <tr><td style="padding:4px 0;">Before</td><td style="text-align:right;font-weight:700;">${mailMoney(roiBefore)}</td></tr>
+          <tr><td style="padding:4px 0;">After</td><td style="text-align:right;font-weight:800;color:#15803d;">${mailMoney(roiAfter)}</td></tr>
+        </table>
+      </div>
+
+      <p style="color:#4b5563;font-size:14px;line-height:1.6;">
+        Your savings balance is not affected. We are still carrying out other maintenance work and appreciate your patience and understanding.
+      </p>
+      <p style="color:#9ca3af;font-size:12px;">Reference: ${mailEsc(reference)}</p>
+      <div style="text-align:center;margin:24px 0 8px;">
+        <a href="${dashboardUrl}" style="display:inline-block;background:#1d4ed8;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 28px;border-radius:8px;">View Your Dashboard</a>
+      </div>`),
+  });
+}
+
 // ── GET /api/loans/:loanId/reversal-preview?restoreTo=<loanId> ───────────────
 router.get("/api/loans/:loanId/reversal-preview", ensureAdmin("view_loans"), async (req, res) => {
   try {
@@ -3373,7 +3515,14 @@ router.post("/api/loans/:loanId/reverse", ensureAdmin("approve_loans"), async (r
     }));
 
     // ── 3. Claw back ROI (every undone stage) ──
+        // ── 3. Claw back ROI (every undone stage) ──
+    const roiAccountIds = [...new Set(plan.roi.rows.filter(r => r.accountId).map(r => String(r.accountId)))];
+    const roiBeforeMap = new Map(
+      (await Account.find({ _id: { $in: roiAccountIds } }).select("accumulativeROI").lean())
+        .map(a => [String(a._id), round2(a.accumulativeROI)])
+    );
     let clawedTotal = 0, shortfallTotal = 0;
+
     const clawedByLoan = new Map(), clawedByUser = new Map(), roiResults = [];
     for (const row of plan.roi.rows) {
       let clawed = 0;
@@ -3591,14 +3740,74 @@ router.post("/api/loans/:loanId/reverse", ensureAdmin("approve_loans"), async (r
       meta: { reversalReference: reversalRef, ...summary },
     }));
 
-    return res.json({
+    // ── 13. Build emails (borrower + each member whose ROI was clawed back) ──
+    const dashboardUrl = process.env.DASHBOARD_URL || `${process.env.BASE_URL}/cds-cooperative/dashboard`;
+    const emailJobs = [];
+
+    const borrowerEmail = firstLoan.user?.email || firstLoan.external?.email;
+    if (borrowerEmail) {
+      emailJobs.push({
+        label: `borrower ${borrowerEmail}`,
+        run: () => sendLoanReversalEmail({
+          email: borrowerEmail,
+          name: firstLoan.user ? firstLoan.user.firstName : borrowerName,
+          mode, restored: !!kept,
+          stages: plan.stages.filter(s => s.undone),
+          totals: plan.totals, reference: reversalRef, dashboardUrl,
+        }),
+      });
+    }
+
+    await safe("roi emails", async () => {
+      const roiAfterMap = new Map(
+        (await Account.find({ _id: { $in: roiAccountIds } }).select("accumulativeROI").lean())
+          .map(a => [String(a._id), round2(a.accumulativeROI)])
+      );
+      const perUser = new Map();
+      for (const row of plan.roi.rows) {
+        const k = String(row.userId);
+        const u = perUser.get(k) || { received: 0, accounts: new Set() };
+        u.received = round2(u.received + row.amount);
+        if (row.accountId) u.accounts.add(String(row.accountId));
+        perUser.set(k, u);
+      }
+      const users = await User.find({ _id: { $in: [...perUser.keys()] } }).select("firstName email").lean();
+      const userMap = new Map(users.map(u => [String(u._id), u]));
+
+      for (const [uid, info] of perUser) {
+        const clawed = clawedByUser.get(uid) || 0;
+        const u = userMap.get(uid);
+        if (!u?.email || clawed <= 0) continue;
+        let before = 0, after = 0;
+        info.accounts.forEach(a => { before += roiBeforeMap.get(a) || 0; after += roiAfterMap.get(a) || 0; });
+        emailJobs.push({
+          label: `roi ${u.email}`,
+          run: () => sendLoanRoiClawbackEmail({
+            email: u.email, firstName: u.firstName, borrowerName,
+            received: info.received, clawed, shortfall: round2(info.received - clawed),
+            roiBefore: round2(before), roiAfter: round2(after),
+            reference: reversalRef, dashboardUrl,
+          }),
+        });
+      }
+    });
+
+    res.json({
       success: true,
       message: kept ? "Rollover(s) undone and earlier stage restored." : (mode === "reopen" ? "Loan chain reversed; original returned to Pending." : "Loan chain reversed."),
       reference: reversalRef, summary, warnings: failures,
+      emailsQueued: emailJobs.length,
     });
+
+    // Sent AFTER the response, one at a time, so Brevo isn't flooded and the page doesn't hang
+    for (const job of emailJobs) {
+      try { await job.run(); }
+      catch (e) { console.error("Loan reversal email failed:", job.label, e.message); }
+      await new Promise(r => setTimeout(r, 150));
+    }
   } catch (err) {
     console.error("Loan reversal error:", err);
-    return res.status(500).json({ success: false, message: "Unable to reverse this loan right now." });
+    if (!res.headersSent) return res.status(500).json({ success: false, message: "Unable to reverse this loan right now." });
   }
 });
 

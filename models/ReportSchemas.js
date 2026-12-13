@@ -533,6 +533,7 @@ const adminActionLogSchema = new mongoose.Schema(
         "deposit_reject",
         "deposit_reverse",
         "withdrawal_approve",
+        "loan_reverse",
         "withdrawal_reject",
         "loan_approve",
         "loan_reject",
